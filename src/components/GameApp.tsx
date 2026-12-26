@@ -11,16 +11,19 @@ import {
   currency,
   deathTotal,
   fullName,
+  heirs,
   interact,
   interested,
   jobsOpen,
   jobName,
   joinClub,
   moneyText,
+  monthName,
   nameChild,
   newLife,
   obituary,
   personWork,
+  playAs,
   quitClub,
   quitJob,
   randomName,
@@ -35,13 +38,14 @@ import {
   type HairStyle,
   type Interest,
   type JobId,
+  type JobDef,
   type Life,
   type Person,
 } from "@/game/life";
 import { loveWord, numbersNote, portraitLine, statWord, ui, type Lang } from "@/game/i18n";
 import { ChevronLeft, Plus } from "lucide-react";
 
-const SAVE = "volochaivska-life-v2";
+const SAVE = "volochaivska-life-v3";
 const LANG_KEY = "volochaivska-lang";
 type Screen = "title" | "create" | "play" | "job" | "place" | "people" | "person" | "settings" | "numbers" | "do" | "dead";
 
@@ -92,7 +96,7 @@ function loadSave(): Life | null {
     const raw = localStorage.getItem(SAVE);
     if (!raw) return null;
     const life = JSON.parse(raw) as Life;
-    if (life.version !== 2 || !life.player?.first) return null;
+    if (life.version !== 3 || !life.player?.first || !life.month) return null;
     return life;
   } catch {
     return null;
@@ -123,8 +127,11 @@ export function GameApp() {
 
   useEffect(() => {
     if (!life) return;
-    localStorage.setItem(SAVE, JSON.stringify(life));
-    setHasSave(true);
+    const t = window.setTimeout(() => {
+      localStorage.setItem(SAVE, JSON.stringify(life));
+      setHasSave(true);
+    }, 200);
+    return () => window.clearTimeout(t);
   }, [life]);
 
   const L = life?.lang ?? lang;
@@ -150,8 +157,8 @@ export function GameApp() {
         <div className="flex flex-1 flex-col justify-between px-6 py-8">
           <div>
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#1f7a45]">{ui(L, "kicker")}</p>
-              <button className="text-sm font-semibold text-[#1f7a45]" onClick={() => setScreen("settings")}>{ui(L, "settings")}</button>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0057B8]">{ui(L, "kicker")}</p>
+              <button className="text-sm font-semibold text-[#0057B8]" onClick={() => setScreen("settings")}>{ui(L, "settings")}</button>
             </div>
             <h1 className="mt-3 font-serif text-4xl text-[#14241c]">{ui(L, "title")}</h1>
             <p className="mt-4 text-[17px] leading-relaxed">{ui(L, "blurb")}</p>
@@ -159,7 +166,7 @@ export function GameApp() {
           <div className="space-y-3">
             <Big onClick={() => setScreen("create")}>{ui(L, "newLife")}</Big>
             {hasSave ? <Big tone="ghost" onClick={() => { const saved = loadSave(); if (saved) { setLife(saved); setLangState(saved.lang); setScreen(saved.dead ? "dead" : "play"); } }}>{ui(L, "continue")}</Big> : null}
-            <button className="w-full py-2 text-sm text-[#1f7a45]" onClick={() => setScreen("numbers")}>{ui(L, "numbers")}</button>
+            <button className="w-full py-2 text-sm text-[#0057B8]" onClick={() => setScreen("numbers")}>{ui(L, "numbers")}</button>
           </div>
         </div>
       </Shell>
@@ -171,7 +178,7 @@ export function GameApp() {
       <Shell>
         {screen === "numbers" ? <Numbers lang={L} onBack={() => setScreen(life ? "play" : "title")} /> : (
           <div className="flex-1 overflow-y-auto px-5 py-6">
-            <button className="mb-4 flex items-center gap-1 text-sm text-[#1f7a45]" onClick={() => setScreen(life ? "play" : "title")}><ChevronLeft size={16} /> {ui(L, "back")}</button>
+            <button className="mb-4 flex items-center gap-1 text-sm text-[#0057B8]" onClick={() => setScreen(life ? "play" : "title")}><ChevronLeft size={16} /> {ui(L, "back")}</button>
             <h1 className="font-serif text-3xl">{ui(L, "settings")}</h1>
             <Label>{ui(L, "language")}</Label>
             <div className="grid grid-cols-2 gap-2">
@@ -181,7 +188,7 @@ export function GameApp() {
             <p className="mt-2 text-sm text-black/50">{ui(L, "langNote")}</p>
             <div className="mt-8 space-y-3">
               <Big tone="ghost" onClick={() => setConfirmWipe(true)}>{ui(L, "newLife")}</Big>
-              <button className="w-full py-2 text-sm text-[#1f7a45]" onClick={() => setScreen("numbers")}>{ui(L, "numbers")}</button>
+              <button className="w-full py-2 text-sm text-[#0057B8]" onClick={() => setScreen("numbers")}>{ui(L, "numbers")}</button>
             </div>
             {confirmWipe ? (
               <div className="mt-6 rounded-2xl bg-white p-4 shadow-sm">
@@ -204,7 +211,7 @@ export function GameApp() {
     return (
       <Shell>
         <div className="flex-1 overflow-y-auto px-5 py-5">
-          <button className="mb-3 flex items-center gap-1 text-sm text-[#1f7a45]" onClick={() => setScreen("title")}><ChevronLeft size={16} /> {ui(L, "back")}</button>
+          <button className="mb-3 flex items-center gap-1 text-sm text-[#0057B8]" onClick={() => setScreen("title")}><ChevronLeft size={16} /> {ui(L, "back")}</button>
           <h1 className="font-serif text-3xl">{ui(L, "who")}</h1>
           <p className="mt-1 text-sm text-black/55">{ui(L, "alone")}</p>
           <div className="mt-4 flex flex-col items-center">
@@ -253,7 +260,7 @@ export function GameApp() {
             <input className={field} placeholder={ui(L, "first")} value={draft.first} onChange={(e) => setDraft({ ...draft, first: e.target.value })} />
             <input className={field} placeholder={ui(L, "last")} value={draft.last} onChange={(e) => setDraft({ ...draft, last: e.target.value })} />
           </div>
-          <button className="mt-2 text-sm text-[#1f7a45]" onClick={() => setDraft({ ...draft, ...randomName(draft.gender, L) })}>{ui(L, "random")}</button>
+          <button className="mt-2 text-sm text-[#0057B8]" onClick={() => setDraft({ ...draft, ...randomName(draft.gender, L) })}>{ui(L, "random")}</button>
           <div className="mt-5 pb-6">
             <Big onClick={() => { if (!ready) return; setLife(newLife({ ...draft, first: draft.first.trim(), last: draft.last.trim(), lang: L })); setScreen("play"); }}>{ui(L, "begin")}</Big>
           </div>
@@ -274,7 +281,12 @@ export function GameApp() {
           <p className="mt-4 text-sm leading-relaxed text-black/55">
             {deathTotal(life.year).toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} — {ui(L, "deaths")} {Math.min(life.year, 2022)}. {life.year < 2022 ? ui(L, "donbas") : ui(L, "ukraineWide")}. {childTotal(life.year) === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${childTotal(life.year)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}.`}
           </p>
-          <div className="mt-8"><Big onClick={wipe}>{ui(L, "newLife")}</Big></div>
+          <div className="mt-6 space-y-2">
+            {heirs(life).map((k) => (
+              <Big key={k.id} onClick={() => { setLife(playAs(life, k.id)); setScreen("play"); }}>{ui(L, "continueAs")} {k.first}{k.age ? `, ${k.age}` : ""}</Big>
+            ))}
+            <Big tone="ghost" onClick={wipe}>{ui(L, "newLife")}</Big>
+          </div>
         </div>
       </Shell>
     );
@@ -289,8 +301,8 @@ export function GameApp() {
       {screen === "job" ? <JobScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "place" ? <PlaceScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "people" ? <PeopleScreen life={life} onBack={() => setScreen("play")} onOpen={(id) => { setPersonId(id); setScreen("person"); }} /> : null}
-      {screen === "person" && person ? <PersonScreen life={life} person={person} onBack={() => setScreen("people")} onLife={update} /> : null}
-      {screen === "do" ? <DoScreen life={life} onBack={() => setScreen("play")} onLife={(fn) => { update(fn); setScreen("play"); }} /> : null}
+      {screen === "person" && person ? <PersonScreen life={life} person={person} onBack={() => setScreen("people")} onLife={update} onPlayed={() => setScreen("play")} /> : null}
+      {screen === "do" ? <DoScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "numbers" ? <Numbers lang={L} onBack={() => setScreen("play")} /> : null}
 
       {showNav ? (
@@ -298,7 +310,7 @@ export function GameApp() {
           <Tab label={ui(L, "work")} on={screen === "job"} onClick={() => setScreen("job")} />
           <Tab label={ui(L, "place")} on={screen === "place"} onClick={() => setScreen("place")} />
           <div className="flex justify-center">
-            <button className="mb-1 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-[#1f8a4d] text-white shadow disabled:bg-black/25" disabled={!!life.pending} onClick={() => update(ageUp)}>
+            <button type="button" className="mb-1 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-[#FFD500] text-[#0b2d5c] shadow active:scale-95" onClick={() => update(ageUp)}>
               <Plus size={18} /><span className="text-[10px] font-bold">{ui(L, "age")}</span>
             </button>
           </div>
@@ -315,7 +327,7 @@ export function GameApp() {
                 <h2 className="font-serif text-2xl">{textOf(L, life.pending.title)}</h2>
                 <p className="mt-3 whitespace-pre-wrap text-[16px] leading-relaxed">{textOf(L, life.pending.body)}</p>
                 <input className={`${field} mt-4`} placeholder={ui(L, "first")} value={childName} onChange={(e) => setChildName(e.target.value)} />
-                <button className="mt-2 text-sm text-[#1f7a45]" onClick={() => setChildName(randomName(life.pending && life.pending.kind === "name" ? life.pending.gender : "woman", L).first)}>{ui(L, "suggest")}</button>
+                <button className="mt-2 text-sm text-[#0057B8]" onClick={() => setChildName(randomName(life.pending && life.pending.kind === "name" ? life.pending.gender : "woman", L).first)}>{ui(L, "suggest")}</button>
                 <div className="mt-4"><Big onClick={() => { const name = childName; update((s) => nameChild(s, name)); setChildName(""); }}>{ui(L, "thisName")}</Big></div>
               </>
             ) : (
@@ -326,7 +338,7 @@ export function GameApp() {
                 {life.pending.source ? <p className="mt-3 text-xs leading-relaxed text-black/45">{textOf(L, life.pending.source)}</p> : null}
                 <div className="mt-4 space-y-2">
                   {life.pending.choices.map((c) => (
-                    <button key={c.id} className="w-full rounded-2xl border border-black/10 bg-[#f4f8f5] px-4 py-3 text-left text-[16px] leading-snug" onClick={() => update((s) => choose(s, c.id))}>{textOf(L, c)}</button>
+                    <button key={c.id} className="w-full rounded-2xl border border-black/10 bg-[#eef3fa] px-4 py-3 text-left text-[16px] leading-snug" onClick={() => update((s) => choose(s, c.id))}>{textOf(L, c)}</button>
                   ))}
                 </div>
               </>
@@ -352,11 +364,12 @@ function LifeHome({ life, onSettings }: { life: Life; onSettings: () => void }) 
             <Face {...life.player} happiness={life.player.happiness} size={78} />
             <div className="min-w-0">
               <h1 className="truncate font-serif text-[22px] leading-tight">{fullName(life.player)}</h1>
-              <p className="text-sm text-black/60">{life.player.age} {ui(L, "yearsOld")} · {life.place} · {life.year}</p>
+              <p className="text-sm text-black/60">{life.player.age} {ui(L, "yearsOld")} · {life.place}</p>
+              <p className="text-sm font-semibold">{monthName(life.month, L)} {life.year}</p>
               <p className="text-sm font-semibold tabular-nums">{moneyText(life, life.player.money)}</p>
             </div>
           </div>
-          <button className="shrink-0 text-sm font-semibold text-[#1f7a45]" onClick={onSettings}>{ui(L, "settings")}</button>
+          <button className="shrink-0 text-sm font-semibold text-[#0057B8]" onClick={onSettings}>{ui(L, "settings")}</button>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Stat label={ui(L, "happiness")} word={statWord("happiness", life.player.happiness, L, g)} value={life.player.happiness} />
@@ -369,7 +382,13 @@ function LifeHome({ life, onSettings }: { life: Life; onSettings: () => void }) 
           <p>{life.documents ? ui(L, "passport") : ui(L, "noPapers")} {life.flagged ? ui(L, "flagged") : ""}</p>
           <p>{ui(L, "things")}: {life.actionsLeft}. {ui(L, "ageHint")}</p>
         </div>
-        <div className="mt-2 rounded-xl bg-[#f6efe8] px-3 py-2 text-[12px] leading-snug text-[#3c2e24]">
+        {life.briefing ? (
+          <div className="mt-2 rounded-xl border-l-4 border-[#FFD500] bg-[#0057B8] px-3 py-2 text-[12px] leading-snug text-white">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFD500]">{ui(L, "war")}</p>
+            <p>{textOf(L, life.briefing)}</p>
+          </div>
+        ) : null}
+        <div className="mt-2 rounded-xl bg-[#fff6cc] px-3 py-2 text-[12px] leading-snug text-[#3c2e24]">
           <p>{deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} — {ui(L, "deaths")} {Math.min(life.year, 2022)}. {life.year < 2022 ? ui(L, "donbas") : ui(L, "ukraineWide")}.{life.year > 2022 ? " " + ui(L, "after") : ""}</p>
           <p className="mt-1">{kids === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${kids.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}.`}</p>
         </div>
@@ -378,7 +397,7 @@ function LifeHome({ life, onSettings }: { life: Life; onSettings: () => void }) 
         <ul className="space-y-2">
           {life.log.map((line, i) => (
             <li key={`${line.year}-${i}`} className="rounded-2xl bg-white px-4 py-3 text-[15px] leading-relaxed shadow-sm">
-              <span className="mr-2 text-xs font-semibold text-[#1f7a45]">{line.year}</span>
+              <span className="mr-2 text-xs font-semibold text-[#0057B8]">{monthName(line.month || 1, L)} {line.year}</span>
               {textOf(L, line)}
             </li>
           ))}
@@ -392,34 +411,24 @@ function JobScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; o
   const L = life.lang;
   return (
     <Sub title={ui(L, "work")} onBack={onBack}>
+      <Notice life={life} />
       <p className="text-sm leading-relaxed text-black/65">
         {life.job === "none" ? ui(L, "noJob") : `${jobName(life.job, L, life.player.gender)} · ${life.jobYears} · ${moneyText(life, salaryOf(life))} ${ui(L, "year")}`}
         . {ui(L, "paidIn")} {currency(life)}. {life.place === "Donetsk" && life.year >= 2015 ? ui(L, "rubleNote") : ""}
       </p>
       {life.job !== "none" ? <button className="mt-3 text-sm text-[#8c3b32]" onClick={() => onLife(quitJob)}>{ui(L, "quit")}</button> : null}
       <div className="mt-4 space-y-2">
-        {jobsOpen(life).map((job) => {
-          const factor = life.place === "Poland" && job.id !== "student" ? 1.35 : life.place === "Donetsk" && life.year >= 2015 && job.id !== "student" && job.id !== "admin" ? 0.82 : 1;
-          const monthly = Math.round(job.monthly * factor);
-          const yearly = monthly * 12 - Math.round((job.fee ?? 0));
-          return (
-            <button key={job.id} className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => applyJob(s, job.id as JobId))}>
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="text-[16px]">{L === "uk" ? job.uk : job.en}{life.job === job.id ? ` · ${ui(L, "current")}` : ""}</span>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">{moneyText(life, monthly)} </span>
-              </span>
-              <span className="mt-1 block text-sm text-black/55">{L === "uk" ? job.buk : job.ben}</span>
-              <span className="mt-1 block text-xs text-black/45">
-                {moneyText(life, yearly)} {ui(L, "year")}
-                {job.smarts ? ` · ${ui(L, "needsSmarts")} ${job.smarts}` : ""}
-                {job.danger ? ` · ${ui(L, "danger")}` : ""}
-                {job.needs === "occupation" ? ` · ${ui(L, "occNote")}` : ""}
-                {job.fee ? ` · ${ui(L, "fee")} ${moneyText(life, job.fee)}` : ""}
-              </span>
-            </button>
-          );
-        })}
+        {jobsOpen(life).filter((j) => j.needs !== "ua-force" && j.needs !== "occ-force").map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} />)}
       </div>
+      {jobsOpen(life).some((j) => j.needs === "ua-force" || j.needs === "occ-force") ? (
+        <>
+          <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{ui(L, "mil")}</h2>
+          <p className="mt-1 text-sm text-black/55">{ui(L, "milNote")}</p>
+          <div className="mt-2 space-y-2">
+            {jobsOpen(life).filter((j) => j.needs === "ua-force" || j.needs === "occ-force").map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} />)}
+          </div>
+        </>
+      ) : null}
     </Sub>
   );
 }
@@ -453,8 +462,8 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
                 <p className="text-sm tabular-nums">{moneyText(life, c.dues)} {ui(L, "dues")}</p>
               </div>
               <p className="text-sm text-black/55">{L === "uk" ? c.buk : c.ben}</p>
-              {inIt ? <p className="mt-1 text-sm text-[#1f7a45]">{ui(L, "member")}</p> : null}
-              <button className="mt-2 text-sm font-semibold text-[#1f7a45]" onClick={() => onLife((s) => inIt ? quitClub(s, c.id) : joinClub(s, c.id as ClubId))}>{inIt ? ui(L, "leaveClub") : ui(L, "join")}</button>
+              {inIt ? <p className="mt-1 text-sm text-[#0057B8]">{ui(L, "member")}</p> : null}
+              <button className="mt-2 text-sm font-semibold text-[#0057B8]" onClick={() => onLife((s) => inIt ? quitClub(s, c.id) : joinClub(s, c.id as ClubId))}>{inIt ? ui(L, "leaveClub") : ui(L, "join")}</button>
             </div>
           );
         })}
@@ -466,7 +475,7 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
 function PeopleScreen({ life, onBack, onOpen }: { life: Life; onBack: () => void; onOpen: (id: string) => void }) {
   const L = life.lang;
   const groups: { label: string; people: Person[] }[] = [
-    { label: ui(L, "family"), people: life.people.filter((p) => p.relation === "spouse" || p.relation === "child") },
+    { label: ui(L, "family"), people: life.people.filter((p) => (p.relation === "spouse" || p.relation === "child" || p.relation === "parent" || p.relation === "sibling") && p.alive) },
     { label: ui(L, "seeing"), people: life.people.filter((p) => p.relation === "dating") },
     { label: ui(L, "friends"), people: life.people.filter((p) => p.relation === "friend" && p.alive) },
     { label: ui(L, "past"), people: life.people.filter((p) => p.relation === "ex" || !p.alive) },
@@ -494,7 +503,7 @@ function PeopleScreen({ life, onBack, onOpen }: { life: Life; onBack: () => void
   );
 }
 
-function PersonScreen({ life, person, onBack, onLife }: { life: Life; person: Person; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
+function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; person: Person; onBack: () => void; onLife: (fn: (s: Life) => Life) => void; onPlayed: () => void }) {
   const L = life.lang;
   const fresh = life.people.find((p) => p.id === person.id) ?? person;
   const bothMen = life.player.gender === "man" && fresh.gender === "man";
@@ -519,6 +528,9 @@ function PersonScreen({ life, person, onBack, onLife }: { life: Life; person: Pe
       ) : null}
       {fresh.taken ? <p className="mt-4 text-[16px] leading-relaxed">{fresh.first} — {ui(L, "taken")}. {L === "uk" ? "Адреси вам не сказали." : "You were not told an address."}</p> : null}
       {!fresh.alive ? <p className="mt-4 text-[16px]">{fresh.first} — {ui(L, "dead")}.</p> : null}
+      {fresh.alive && !fresh.taken && (fresh.relation === "child" || fresh.relation === "sibling") ? (
+        <div className="mt-4"><Big onClick={() => { onLife((s) => playAs(s, fresh.id)); onPlayed(); }}>{ui(L, "playAs")}</Big></div>
+      ) : null}
       <div className="mt-4 space-y-2">
         {actions.filter((a) => a.show).map((a) => (
           <button key={a.id} className="block w-full rounded-2xl bg-white px-4 py-3 text-left text-[16px] shadow-sm" onClick={() => onLife((s) => interact(s, fresh.id, a.id))}>{a.label}</button>
@@ -535,6 +547,7 @@ function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; on
   return (
     <Sub title={ui(L, "thisYear")} onBack={onBack}>
       <p className="text-sm text-black/55">{ui(L, "things")}: {life.actionsLeft}. {ui(L, "ageHint")}</p>
+      <Notice life={life} />
       {groups.map((g) => (
         <div key={g} className="mt-4">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, g === "mind" ? "mind" : g === "body" ? "body" : g === "social" ? "social" : g === "money" ? "money" : "city")}</h2>
@@ -562,21 +575,21 @@ function Numbers({ lang, onBack }: { lang: Lang; onBack: () => void }) {
 
 function Stat({ label, word, value }: { label: string; word: string; value: number }) {
   return (
-    <div className="rounded-xl bg-[#f3f7f4] px-3 py-2">
+    <div className="rounded-xl bg-[#eef3fa] px-3 py-2">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-black/40">{label}</p>
       <p className="text-[15px] font-semibold leading-tight">{word}</p>
-      <div className="mt-1 h-1 overflow-hidden rounded-full bg-black/10"><div className="h-full bg-[#1f7a45]" style={{ width: `${value}%` }} /></div>
+      <div className="mt-1 h-1 overflow-hidden rounded-full bg-black/10"><div className="h-full bg-[#0057B8]" style={{ width: `${value}%` }} /></div>
     </div>
   );
 }
 function Shell({ children }: { children: ReactNode }) {
-  return <div className="min-h-dvh bg-[#d5e8dc] text-[#17241c]"><div className="relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-[#f7faf8] shadow-2xl">{children}</div></div>;
+  return <div className="min-h-dvh bg-[#dbe7f5] text-[#17241c]"><div className="relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-[#f4f7fb] shadow-2xl">{children}</div></div>;
 }
 function Sub({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))] pb-2">
-        <button className="flex items-center gap-1 rounded-full px-2 py-2 text-sm text-[#1f7a45]" onClick={onBack}><ChevronLeft size={18} /></button>
+        <button className="flex items-center gap-1 rounded-full px-2 py-2 text-sm text-[#0057B8]" onClick={onBack}><ChevronLeft size={18} /></button>
         <h1 className="font-serif text-2xl">{title}</h1>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">{children}</div>
@@ -589,11 +602,39 @@ function relationLabel(p: Person, L: Lang) {
   if (p.relation === "spouse") return ui(L, "married");
   if (p.relation === "dating") return ui(L, "datingYou");
   if (p.relation === "child") return ui(L, "yourChild");
+  if (p.relation === "parent") return ui(L, "parent");
+  if (p.relation === "sibling") return ui(L, "sibling");
   if (p.relation === "ex") return ui(L, "ex");
   return ui(L, "friend");
 }
 function Tab({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
-  return <button className={`py-2 text-[12px] font-semibold ${on ? "text-[#1f7a45]" : "text-black/55"}`} onClick={onClick}>{label}</button>;
+  return <button type="button" className={`py-3 text-[13px] font-semibold ${on ? "text-[#0057B8]" : "text-black/55"}`} onClick={onClick}>{label}</button>;
+}
+function Notice({ life }: { life: Life }) {
+  const line = life.log[0];
+  if (!line) return null;
+  return <p className="mb-3 rounded-xl bg-[#fff6cc] px-3 py-2 text-sm leading-snug">{textOf(life.lang, line)}</p>;
+}
+function JobRow({ life, job, onLife }: { life: Life; job: JobDef; onLife: (fn: (s: Life) => Life) => void }) {
+  const L = life.lang;
+  const factor = life.place === "Poland" && job.id !== "student" ? 1.35 : life.place === "Donetsk" && life.year >= 2015 && job.id !== "student" && job.id !== "admin" && job.id !== "occforce" ? 0.82 : 1;
+  const monthly = Math.round(job.monthly * factor);
+  return (
+    <button type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm active:scale-[0.99]" onClick={() => onLife((s) => applyJob(s, job.id))}>
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="text-[16px]">{L === "uk" ? job.uk : job.en}{life.job === job.id ? ` · ${ui(L, "current")}` : ""}</span>
+        <span className="shrink-0 text-sm font-semibold tabular-nums">{moneyText(life, monthly)}</span>
+      </span>
+      <span className="mt-1 block text-sm text-black/55">{L === "uk" ? job.buk : job.ben}</span>
+      <span className="mt-1 block text-xs text-black/45">
+        {moneyText(life, monthly)} {ui(L, "month")}
+        {job.smarts ? ` · ${ui(L, "needsSmarts")} ${job.smarts}` : ""}
+        {job.danger ? ` · ${ui(L, "danger")}` : ""}
+        {job.needs === "occupation" || job.needs === "occ-force" ? ` · ${ui(L, "occNote")}` : ""}
+        {job.fee ? ` · ${ui(L, "fee")} ${moneyText(life, job.fee)}` : ""}
+      </span>
+    </button>
+  );
 }
 function Row({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
   return <button className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={onClick}><span className="block text-[16px]">{title}</span><span className="block text-sm text-black/50">{detail}</span></button>;
@@ -603,11 +644,11 @@ function Label({ children }: { children: ReactNode }) {
   return <p className="mt-4 mb-2 text-xs font-semibold uppercase tracking-wider text-black/45">{children}</p>;
 }
 function Pick({ on, children, onClick }: { on: boolean; children: ReactNode; onClick: () => void }) {
-  return <button className={`rounded-2xl px-3 py-3 text-[15px] ${on ? "bg-[#1f8a4d] text-white" : "bg-white"}`} onClick={onClick}>{children}</button>;
+  return <button type="button" className={`rounded-2xl px-3 py-3 text-[15px] active:scale-[0.98] ${on ? "bg-[#0057B8] text-white" : "bg-white"}`} onClick={onClick}>{children}</button>;
 }
 function Dot({ color, on, onClick }: { color: string; on: boolean; onClick: () => void }) {
-  return <button className={`h-9 w-9 rounded-full ring-2 ${on ? "ring-[#1f7a45]" : "ring-transparent"}`} style={{ background: color }} onClick={onClick} />;
+  return <button className={`h-9 w-9 rounded-full ring-2 ${on ? "ring-[#0057B8]" : "ring-transparent"}`} style={{ background: color }} onClick={onClick} />;
 }
 function Big({ children, onClick, tone = "solid" }: { children: ReactNode; onClick: () => void; tone?: "solid" | "ghost" }) {
-  return <button className={`w-full rounded-2xl px-4 py-3.5 text-[17px] font-semibold ${tone === "solid" ? "bg-[#1f8a4d] text-white" : "bg-white"}`} onClick={onClick}>{children}</button>;
+  return <button type="button" className={`w-full rounded-2xl px-4 py-3.5 text-[17px] font-semibold active:scale-[0.99] ${tone === "solid" ? "bg-[#0057B8] text-white" : "bg-white text-[#0b2d5c]"}`} onClick={onClick}>{children}</button>;
 }

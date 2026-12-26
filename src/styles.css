@@ -33,9 +33,15 @@
   body {
     height: 100%;
     margin: 0;
-    background: var(--color-coal);
+    background: #dbe7f5;
     color: var(--color-paper);
+    touch-action: manipulation;
   }
+  button, a, input, label, select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { opacity: 0.75; }
 }
 
 @keyframes rise {
