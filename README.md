@@ -1,10 +1,10 @@
 # Volochaivska 66
 
-This is a website. Open it and it plays. There is nothing to download.
+Play it here: [voloszczuk.github.io/volochaivska-66](https://voloszczuk.github.io/volochaivska-66/)
 
-Friends should get the public link (the address that ends in `.grok.me` after you publish), not this page.
+Open that address. The game starts in the browser. There is nothing to download.
 
-A year-by-year life. You are 18, alone, in a rented room in Kalininskyi, Donetsk, in April 2014. You choose your face, your name, and the language (English or Ukrainian). You work for a real monthly wage, you can join a club, date, marry, and name your children. Leaving is possible. Most attempts are turned back, and some of them cost you your papers, your health, or your name on a list.
+A life, month by month. You are 18, alone, in a rented room in Kalininskyi, Donetsk, in April 2014. You choose your face, your name, and the language (English or Ukrainian). You work for a real monthly wage, you can study, join a club, make friends, date, marry, and name your children. Leaving is possible. Most attempts are turned back, and some of them cost you your papers, your health, or your name on a list.
 
 ## The numbers
 

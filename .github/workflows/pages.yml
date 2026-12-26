@@ -1,0 +1,46 @@
+name: Publish the game
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "index.html"
+      - "favicon.svg"
+      - "assets/**"
+      - ".nojekyll"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build --config vite.pages.config.ts
+      - name: Put the game where GitHub Pages already looks
+        run: |
+          cp dist-pages/index.html index.html
+          cp dist-pages/favicon.svg favicon.svg
+          rm -rf assets
+          cp -a dist-pages/assets assets
+          touch .nojekyll
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git add index.html favicon.svg .nojekyll assets
+          if git diff --cached --quiet; then
+            echo "Game site is already current."
+          else
+            git commit -m "Publish the game"
+            git push
+          fi
