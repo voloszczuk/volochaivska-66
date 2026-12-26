@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@import "@fontsource/literata/400.css";
+@import "@fontsource/literata/600.css";
+@import "@fontsource/literata/cyrillic-400.css";
+@import "@fontsource/literata/cyrillic-600.css";
+@import "@fontsource/source-sans-3/400.css";
+@import "@fontsource/source-sans-3/600.css";
+@import "@fontsource/source-sans-3/cyrillic-400.css";
+@import "@fontsource/source-sans-3/cyrillic-600.css";
+
+@theme {
+  --color-coal: #1a1612;
+  --color-ink: #241e19;
+  --color-panel: #14110e;
+  --color-paper: #efe6d6;
+  --color-plaster: #d9cbb3;
+  --color-muted: #b3a38c;
+  --color-faint: #7d7468;
+  --color-rust: #8c3b32;
+  --color-tungsten: #e0a15a;
+  --color-glass: #8aa0ae;
+  --color-line: #3c342c;
+  --font-serif: "Literata", "Iowan Old Style", Palatino, Georgia, serif;
+  --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    background: var(--color-coal);
+    color: var(--color-paper);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}

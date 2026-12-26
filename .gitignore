@@ -1,0 +1,14 @@
+node_modules
+dist
+.output
+.vinxi
+.nitro
+.vercel
+screenshots
+*.log
+.env
+.env.*
+.DS_Store
+.grok/preview.log
+.grok/og-pending
+
