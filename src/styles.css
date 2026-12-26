@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source "./**/*.{ts,tsx}";
+@source "../pages/**/*.{ts,tsx}";
 @import "@fontsource/literata/400.css";
 @import "@fontsource/literata/600.css";
 @import "@fontsource/literata/cyrillic-400.css";
@@ -34,7 +36,7 @@
     height: 100%;
     margin: 0;
     background: #dbe7f5;
-    color: var(--color-paper);
+    color: #17241c;
     touch-action: manipulation;
   }
   button, a, input, label, select {
