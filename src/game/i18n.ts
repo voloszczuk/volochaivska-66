@@ -1,0 +1,224 @@
+export type Lang = "en" | "uk";
+export type Gender = "woman" | "man";
+
+export function tx(lang: Lang, en: string, uk: string) {
+  return lang === "uk" ? uk : en;
+}
+
+const UI = {
+  kicker: { en: "Donetsk · 2014", uk: "Донецьк · 2014" },
+  title: { en: "A life", uk: "Життя" },
+  blurb: {
+    en: "You are 18. You live alone in Kalininskyi. You work, meet people, join a club, marry, have children and name them. Leaving the city is possible. It is not likely. The war is not a menu. It is where you are.",
+    uk: "Вам 18. Ви живете самі в Калінінському районі. Ви працюєте, знайомитесь, ходите в секцію, одружуєтесь, народжуєте дітей і даєте їм імена. Виїхати з міста можна. Легко не буде. Війна не окремий розділ. Вона там, де ви є.",
+  },
+  newLife: { en: "New life", uk: "Нове життя" },
+  continue: { en: "Continue", uk: "Продовжити" },
+  numbers: { en: "How the numbers work", uk: "Звідки цифри" },
+  settings: { en: "Settings", uk: "Налаштування" },
+  language: { en: "Language", uk: "Мова" },
+  english: { en: "English", uk: "English" },
+  ukrainian: { en: "Українська", uk: "Українська" },
+  who: { en: "Who are you?", uk: "Хто ви?" },
+  alone: { en: "18. Donetsk. A rented room. Alone.", uk: "18. Донецьк. Винайнята кімната. Самі." },
+  gender: { en: "Gender", uk: "Стать" },
+  woman: { en: "Woman", uk: "Жінка" },
+  man: { en: "Man", uk: "Чоловік" },
+  interested: { en: "Interested in", uk: "Цікавитеся" },
+  women: { en: "Women", uk: "Жінками" },
+  men: { en: "Men", uk: "Чоловіками" },
+  either: { en: "Either", uk: "Байдуже" },
+  skin: { en: "Skin", uk: "Шкіра" },
+  hair: { en: "Hair", uk: "Волосся" },
+  hairColor: { en: "Hair colour", uk: "Колір волосся" },
+  eyes: { en: "Eyes", uk: "Очі" },
+  build: { en: "Build", uk: "Статура" },
+  glasses: { en: "Glasses", uk: "Окуляри" },
+  beard: { en: "Beard", uk: "Борода" },
+  freckles: { en: "Freckles", uk: "Веснянки" },
+  shirt: { en: "Shirt", uk: "Сорочка" },
+  yes: { en: "Yes", uk: "Так" },
+  no: { en: "No", uk: "Ні" },
+  name: { en: "Name", uk: "Ім'я" },
+  first: { en: "First", uk: "Ім'я" },
+  last: { en: "Last", uk: "Прізвище" },
+  random: { en: "Random name", uk: "Випадкове ім'я" },
+  begin: { en: "Begin in April 2014", uk: "Почати у квітні 2014" },
+  back: { en: "Back", uk: "Назад" },
+  work: { en: "Work", uk: "Робота" },
+  place: { en: "Place", uk: "Дім" },
+  people: { en: "People", uk: "Люди" },
+  do: { en: "Do", uk: "Дії" },
+  age: { en: "AGE", uk: "РІК" },
+  yearsOld: { en: "years old", uk: "років" },
+  things: { en: "Things left this year", uk: "Дій лишилося цього року" },
+  ageHint: { en: "The green button starts the next year.", uk: "Зелена кнопка починає наступний рік." },
+  noJob: { en: "No job", uk: "Без роботи" },
+  month: { en: "a month", uk: "на місяць" },
+  year: { en: "a year", uk: "на рік" },
+  quit: { en: "Quit this job", uk: "Звільнитися" },
+  current: { en: "current", uk: "зараз" },
+  paidIn: { en: "Paid in", uk: "Платять у" },
+  rubleNote: { en: "In occupied Donetsk that is rubles, and the wage is often late.", uk: "В окупованому Донецьку це рублі, і зарплату часто затримують." },
+  needsSmarts: { en: "Needs smarts", uk: "Потрібен розум" },
+  clubs: { en: "Clubs", uk: "Секції" },
+  join: { en: "Join", uk: "Записатися" },
+  leaveClub: { en: "Leave the club", uk: "Піти з секції" },
+  dues: { en: "dues", uk: "внесок" },
+  member: { en: "You are in this club.", uk: "Ви в цій секції." },
+  twoClubs: { en: "Two clubs is the limit.", uk: "Дві секції — межа." },
+  home: { en: "Home", uk: "Житло" },
+  car: { en: "Car", uk: "Машина" },
+  papers: { en: "Papers", uk: "Документи" },
+  passport: { en: "Ukrainian passport in the bag.", uk: "Український паспорт у сумці." },
+  noPapers: { en: "No Ukrainian papers.", uk: "Українських документів немає." },
+  flagged: { en: "The checkpoint has your name.", uk: "На блокпосту є ваше прізвище." },
+  clear: { en: "The checkpoint does not have you on a list.", uk: "На блокпосту вас у списку немає." },
+  moneyNote: { en: "The sign is the money people were paid in where you are. The number is your savings, not an exchange rate.", uk: "Знак — це гроші, якими платили там, де ви є. Число — ваші збереження, не курс." },
+  family: { en: "Family", uk: "Родина" },
+  seeing: { en: "Seeing", uk: "Зустрічаєтесь" },
+  friends: { en: "Friends", uk: "Друзі" },
+  past: { en: "Past", uk: "Колишні" },
+  nobody: { en: "You don't know anyone yet. Go out, or look for a date.", uk: "Ви ще нікого не знаєте. Вийдіть у місто або шукайте побачення." },
+  spend: { en: "Spend time", uk: "Побути разом" },
+  gift: { en: "Give a gift", uk: "Зробити подарунок" },
+  ask: { en: "Ask to date", uk: "Запропонувати зустрічатися" },
+  propose: { en: "Propose", uk: "Освідчитися" },
+  baby: { en: "Try for a child", uk: "Спробувати народити" },
+  adopt: { en: "Apply to adopt", uk: "Подати на усиновлення" },
+  argue: { en: "Argue", uk: "Посваритися" },
+  split: { en: "End it", uk: "Розірвати" },
+  separate: { en: "Separate", uk: "Розійтися" },
+  search: { en: "Try to bring them back", uk: "Спробувати повернути" },
+  feels: { en: "How they feel about you", uk: "Як вони до вас ставляться" },
+  met: { en: "met in", uk: "знайомі з" },
+  taken: { en: "taken", uk: "забрали" },
+  dead: { en: "dead", uk: "померли" },
+  married: { en: "married to you", uk: "у шлюбі з вами" },
+  datingYou: { en: "seeing you", uk: "зустрічається з вами" },
+  yourChild: { en: "your child", uk: "ваша дитина" },
+  ex: { en: "ex", uk: "колишні" },
+  friend: { en: "friend", uk: "друг" },
+  obituary: { en: "Obituary", uk: "Некролог" },
+  close: { en: "Close", uk: "Закрити" },
+  thisYear: { en: "This year", uk: "Цей рік" },
+  mind: { en: "Mind", uk: "Голова" },
+  body: { en: "Body", uk: "Тіло" },
+  social: { en: "People", uk: "Люди" },
+  money: { en: "Money", uk: "Гроші" },
+  city: { en: "City", uk: "Місто" },
+  happiness: { en: "Happiness", uk: "Настрій" },
+  health: { en: "Health", uk: "Здоров'я" },
+  smarts: { en: "Smarts", uk: "Розум" },
+  looks: { en: "Looks", uk: "Зовнішність" },
+  wipeTitle: { en: "Start a new life?", uk: "Почати нове життя?" },
+  wipe: { en: "The life on this phone will be erased.", uk: "Життя на цьому телефоні буде стерте." },
+  cancel: { en: "Cancel", uk: "Скасувати" },
+  erase: { en: "Erase it", uk: "Стерти" },
+  langNote: { en: "The whole life switches, including the years already written.", uk: "Перемикається все життя, включно з уже написаними роками." },
+  suggest: { en: "Suggest a name", uk: "Запропонувати ім'я" },
+  thisName: { en: "This is the name", uk: "Це ім'я" },
+  childSchool: { en: "School, if it comes, will ask you in the year it happens.", uk: "Якщо буде школа, рік сам про це запитає." },
+  stipend: { en: "Stipend", uk: "Стипендія" },
+  fee: { en: "Fee", uk: "Плата" },
+  danger: { en: "This work gets people hurt.", uk: "На цій роботі людей калічать." },
+  occNote: { en: "You would be working for the occupation. People will know.", uk: "Ви працюватимете на окупацію. Люди це знатимуть." },
+  deaths: { en: "Civilian deaths, running UN total, end of", uk: "Загиблі цивільні, сума ООН, кінець" },
+  kidsHidden: { en: "Children deported or transferred: the register has not started.", uk: "Депортовані чи переміщені діти: реєстр ще не почався." },
+  kids: { en: "Children deported or transferred, register", uk: "Депортовані чи переміщені діти, реєстр" },
+  donbas: { en: "Donbas, UN record", uk: "Донбас, дані ООН" },
+  ukraineWide: { en: "Ukraine, UN record", uk: "Україна, дані ООН" },
+  after: { en: "The counter stops at the end of 2022.", uk: "Лічильник зупиняється на кінці 2022." },
+  haveCar: { en: "You have a used car. It helps a little on a road. It is not armour.", uk: "У вас стара машина. На дорозі вона трохи допомагає. Це не броня." },
+  noCar: { en: "You have no car.", uk: "Машини немає." },
+  ownFlat: { en: "You own a small flat. No rent.", uk: "Мала квартира ваша. Оренди немає." },
+  rentRoom: { en: "You rent a room.", uk: "Ви винаймаєте кімнату." },
+  nowhere: { en: "You have nowhere to sleep.", uk: "Спати ніде." },
+  perYearTaken: { en: "a year, taken when you age.", uk: "на рік, знімають, коли минає рік." },
+} as const;
+
+export type UiKey = keyof typeof UI;
+
+export function ui(lang: Lang, key: UiKey) {
+  return UI[key][lang];
+}
+
+export type PlaceId = "Donetsk" | "Dnipro" | "Kyiv" | "Kharkiv" | "Lviv" | "Mariupol" | "Russia" | "Poland";
+
+function agree(word: string, gender: Gender) {
+  if (gender !== "woman") return word;
+  if (word.endsWith("ий")) return word.slice(0, -2) + "а";
+  if (word.endsWith("ій")) return word.slice(0, -2) + "я";
+  return word;
+}
+
+const STATS = {
+  happiness: {
+    en: ["Miserable", "Unhappy", "Low", "Okay", "Content", "Happy", "Joyful"],
+    uk: ["Зневірений", "Нещасливий", "Пригнічений", "Так собі", "Спокійний", "Щасливий", "Радісний"],
+  },
+  health: {
+    en: ["Dying", "Sick", "Weak", "Fair", "Well", "Strong", "Excellent"],
+    uk: ["Вмирає", "Хворий", "Слабкий", "Середньо", "Нормальний", "Міцний", "Відмінний"],
+  },
+  smarts: {
+    en: ["Very low", "Low", "Average", "Sharp", "Bright", "Learned", "Brilliant"],
+    uk: ["Дуже низький", "Низький", "Середній", "Кмітливий", "Тямущий", "Освічений", "Блискучий"],
+  },
+  looks: {
+    en: ["Plain", "Ordinary", "Average", "Pleasant", "Attractive", "Striking", "Beautiful"],
+    uk: ["Невиразний", "Звичайний", "Середній", "Приємний", "Привабливий", "Яскравий", "Вродливий"],
+  },
+} as const;
+
+export type StatKind = keyof typeof STATS;
+
+export function statWord(kind: StatKind, value: number, lang: Lang, gender: Gender) {
+  const i = value <= 15 ? 0 : value <= 30 ? 1 : value <= 45 ? 2 : value <= 60 ? 3 : value <= 75 ? 4 : value <= 90 ? 5 : 6;
+  const word = STATS[kind][lang][i];
+  return lang === "uk" ? agree(word, gender) : word;
+}
+
+export function loveWord(value: number, lang: Lang, gender: Gender) {
+  const en = ["Hostile", "Cold", "Uneasy", "Warm", "Close", "Devoted"];
+  const uk = ["Ворожий", "Холодний", "Насторожений", "Теплий", "Близький", "Відданий"];
+  const i = value <= 15 ? 0 : value <= 30 ? 1 : value <= 45 ? 2 : value <= 60 ? 3 : value <= 80 ? 4 : 5;
+  return lang === "uk" ? agree(uk[i], gender) : en[i];
+}
+
+export function numbersNote(lang: Lang) {
+  return lang === "uk"
+    ? "Загиблі цивільні йдуть за річними підсумками місії ООН з прав людини по Донбасу з 2014 по 2021: 2 084 у 2014-му, включно з усіма 298 людьми з MH17 17 липня, потім 954 у 2015-му, далі менші річні числа до 2021-го. Разом 3 404. З 2022-го цифра перемикається на загальноукраїнський цивільний підрахунок ООН за рік повномасштабного вторгнення: 8 428 за 2022-й, додані зверху.\n\nЛічильник дітей схований до 2022-го. Тоді починається український реєстр депортованих і примусово переміщених дітей. Число за 2022-й тут — 13 800, у межах того, що називали, поки реєстр ріс. Це не повний список. 80 дітей, які загинули на MH17, лишаються в підрахунку смертей за 2014-й. Їх не переносять у пізніший реєстр.\n\nРік у цій грі — це життя, не архів. Події прив'язані до справжніх місяців. Люди, яких ви зустрічаєте, вигадані."
+    : "Civilian deaths follow the UN human-rights mission's yearly totals for the Donbas from 2014 through 2021: 2,084 in 2014, including all 298 people killed on MH17 on 17 July, then 954 in 2015, then the smaller yearly totals through 2021. Those years sum to 3,404. From 2022 the figure switches to the UN's countrywide civilian toll for the full-scale invasion, 8,428 recorded for 2022, added on top.\n\nThe children counter stays hidden until 2022. That is when the Ukrainian register of deported and forcibly transferred children begins. The number shown for 2022 is 13,800, inside the range officials cited as the register grew. It is not a complete list. The 80 children who died on MH17 stay inside the 2014 death toll. They are not moved into the later register.\n\nA year in this game is a life, not an archive. The events are dated to real months. The people you meet are invented.";
+}
+
+export function portraitLine(
+  p: { gender: Gender; eyes: "brown" | "green" | "blue" | "grey"; hairStyle: "short" | "long" | "tied" | "buzz" | "curls"; hairColor: number; build: "slight" | "average" | "solid"; glasses: boolean; beard: boolean; freckles: boolean },
+  lang: Lang,
+) {
+  const eyes = {
+    brown: ["brown", "карі"],
+    green: ["green", "зелені"],
+    blue: ["blue", "блакитні"],
+    grey: ["grey", "сірі"],
+  }[p.eyes];
+  const colors = [
+    ["black", "чорне"],
+    ["brown", "каштанове"],
+    ["auburn", "руде"],
+    ["blonde", "біляве"],
+    ["dark blonde", "темно-русе"],
+  ];
+  const color = colors[p.hairColor] ?? colors[0];
+  const stylesEn: Record<string, string> = { short: "short", long: "long", tied: "tied-back", buzz: "very short", curls: "curly" };
+  const stylesUk: Record<string, string> = { short: "коротке", long: "довге", tied: "зібране", buzz: "дуже коротке", curls: "кучеряве" };
+  const buildEn = p.build === "slight" ? "a slight build" : p.build === "solid" ? "a solid build" : "an average build";
+  const buildUk = p.build === "slight" ? "тендітної статури" : p.build === "solid" ? "міцної статури" : "середньої статури";
+  const extraEn = [p.glasses ? "glasses" : "", p.beard ? "a beard" : "", p.freckles ? "freckles" : ""].filter(Boolean).join(", ");
+  const extraUk = [p.glasses ? "окуляри" : "", p.beard ? "борода" : "", p.freckles ? "веснянки" : ""].filter(Boolean).join(", ");
+  const whoEn = p.gender === "woman" ? "A woman" : "A man";
+  const whoUk = p.gender === "woman" ? "Жінка" : "Чоловік";
+  const en = `${whoEn} with ${buildEn}, ${eyes[0]} eyes, and ${stylesEn[p.hairStyle]} ${color[0]} hair${extraEn ? ", " + extraEn : ""}.`;
+  const uk = `${whoUk} ${buildUk}, ${eyes[1]} очі, ${stylesUk[p.hairStyle]} ${color[1]} волосся${extraUk ? ", " + extraUk : ""}.`;
+  return tx(lang, en, uk);
+}
