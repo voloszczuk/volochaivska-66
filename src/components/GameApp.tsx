@@ -119,6 +119,7 @@ export function GameApp() {
   }
 
   function lockRoom() {
+    if (window.matchMedia("(pointer: coarse)").matches) return;
     const s = stateRef.current;
     if (s.mode !== "play" || s.card || s.quietNote) return;
     const canvas = canvasRef.current;
@@ -131,7 +132,7 @@ export function GameApp() {
   }
 
   const playing = state.mode === "play";
-  const showHud = playing && !state.quietNote;
+  const showHud = playing && !state.quietNote && !state.card;
   const deaths = civilianDeaths(state.date);
   const dDeath = deathDelta(state.date);
   const held = detained(state.date);
@@ -149,6 +150,8 @@ export function GameApp() {
           (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
           e.currentTarget.dataset.lx = String(e.clientX);
           e.currentTarget.dataset.ly = String(e.clientY);
+          e.currentTarget.dataset.sx = String(e.clientX);
+          e.currentTarget.dataset.sy = String(e.clientY);
           e.currentTarget.dataset.pid = String(e.pointerId);
         }}
         onPointerMove={(e) => {
@@ -162,13 +165,18 @@ export function GameApp() {
           el.dataset.ly = String(e.clientY);
         }}
         onPointerUp={(e) => {
-          if (e.currentTarget.dataset.pid === String(e.pointerId)) e.currentTarget.dataset.pid = "";
+          const el = e.currentTarget;
+          if (el.dataset.pid !== String(e.pointerId)) return;
+          const lx = Number(el.dataset.sx || e.clientX);
+          const ly = Number(el.dataset.sy || e.clientY);
+          el.dataset.pid = "";
+          if (Math.hypot(e.clientX - lx, e.clientY - ly) < 12) useTarget();
         }}
       />
 
       {showHud && (
         <>
-          <header className="pointer-events-none absolute left-0 top-0 max-w-[16rem] p-4 sm:p-5">
+          <header className="pointer-events-none absolute left-0 top-0 max-w-[58%] p-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:max-w-[16rem] sm:p-5">
             <p className="font-serif text-sm text-plaster">
               {weekday(state.date)} · {longDate(state.date)}
             </p>
@@ -182,7 +190,7 @@ export function GameApp() {
             )}
           </header>
 
-          <aside className="pointer-events-none absolute right-0 top-0 w-36 p-4 text-right sm:w-44">
+          <aside className="pointer-events-none absolute right-0 top-0 w-[42%] max-w-36 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-right sm:w-44 sm:p-4">
             <Meter label="You" a={state.player.hunger} b={state.player.thirst} c={state.player.fatigue} />
             <Meter label={`${HOUSE.child}, ${ageOn(state.date)}`} a={state.child.hunger} b={state.child.thirst} c={state.child.fear} fear />
             <p className="mt-2 text-[11px] leading-snug text-faint">
@@ -197,13 +205,19 @@ export function GameApp() {
             <div className="absolute left-0 top-1/2 h-px w-3 -translate-y-1/2 bg-paper/80" />
           </div>
 
+          {coarse && !state.card && (
+            <p className="pointer-events-none absolute bottom-40 left-1/2 w-[min(18rem,70vw)] -translate-x-1/2 text-center text-xs text-plaster">
+              Drag to look. The stick walks. Tap what you are facing.
+            </p>
+          )}
+
           {!locked && !coarse && !state.card && (
             <p className="pointer-events-none absolute bottom-28 left-1/2 w-[min(28rem,90vw)] -translate-x-1/2 text-center text-sm text-plaster">
               Click the room to look. WASD to walk. E to use what you are facing.
             </p>
           )}
 
-          {lookLabel && !state.card && (
+          {lookLabel && !state.card && !coarse && (
             <button
               type="button"
               onClick={useTarget}
@@ -213,12 +227,14 @@ export function GameApp() {
             </button>
           )}
 
-          <div className="absolute left-3 top-1/2 flex -translate-y-1/2 flex-col gap-2">
-            <Tiny onClick={() => setState((s) => drink(s, "you"))}>Drink</Tiny>
-            <Tiny onClick={() => setState((s) => drink(s, "her"))}>Her cup</Tiny>
-            <Tiny onClick={() => setState((s) => medicine(s))}>Dose</Tiny>
-            <Tiny onClick={() => setNotebook(true)}>Record</Tiny>
-          </div>
+          {!coarse && (
+            <div className="absolute left-3 top-1/2 flex -translate-y-1/2 flex-col gap-2">
+              <Tiny onClick={() => setState((s) => drink(s, "you"))}>Drink</Tiny>
+              <Tiny onClick={() => setState((s) => drink(s, "her"))}>Her cup</Tiny>
+              <Tiny onClick={() => setState((s) => medicine(s))}>Dose</Tiny>
+              <Tiny onClick={() => setNotebook(true)}>Record</Tiny>
+            </div>
+          )}
         </>
       )}
 
@@ -232,7 +248,7 @@ export function GameApp() {
       )}
 
       {state.quietNote && playing && (
-        <Sheet kicker="The nights you slept" title="You were not playing. You were still here." source="Each line is a morning. The toll is the running UN record, interpolated inside each year.">
+        <Sheet kicker="The nights you slept" title="You were not playing. You were still here." source="Each line is a morning. The toll is the running UN record, spread across the days of that year.">
           <p className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink">{state.quietNote}</p>
           <button type="button" className="mt-4 min-h-11 w-full bg-coal px-3 py-3 text-left text-paper" onClick={() => setState((s) => dismissQuiet(s))}>
             Face this morning
@@ -292,12 +308,13 @@ export function GameApp() {
             <p className="mt-4 font-serif text-lg text-plaster">Flat 14. A fictional household. A real street.</p>
             <div className="mt-6 space-y-3 font-serif text-[15px] leading-relaxed text-paper/95">
               <p>
-                You are {HOUSE.player}. Your daughter {HOUSE.child} is four. Her father, {HOUSE.husband}, is in Dnipro and said he would send for you. It is 6 April 2014. By tomorrow the men in the regional administration will proclaim a republic.
+                You are {HOUSE.player}, librarian at the school two streets over. Your daughter {HOUSE.child} is four. Her father, {HOUSE.husband}, is in Dnipro and said he would send for you. It is 6 April 2014. By tomorrow the men in the regional administration will proclaim a republic.
               </p>
               <p>
                 The corner keeps a count. Civilian deaths follow the UN record for the Donbas, then — from 24 February 2022 — for all of Ukraine. People detained or missing are an incomplete tally. Children deported or transferred are not shown until 2022, because that is when that record starts.
               </p>
-              <p>You cook, wash, and sleep in the flat. The next day does not happen until you sleep. The aim is to leave with her. Some doors are only a shop. Some are a basement.</p>
+              <p>You cook, wash, and sleep in the flat. The next day does not happen until you sleep. The aim is to leave with her.</p>
+              <p>On a phone, drag the picture to look and use the stick to walk. Nothing to install. It plays in the browser.</p>
               <p className="text-muted">This is not a game you are meant to enjoy. Shelling is audible. You can turn that off.</p>
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -363,12 +380,27 @@ export function GameApp() {
       )}
 
       {coarse && playing && !state.card && !state.quietNote && (
-        <Stick
-          onChange={(x, y) => {
-            input.current.moveX = x;
-            input.current.moveY = y;
-          }}
-        />
+        <>
+          <Stick
+            onChange={(x, y) => {
+              input.current.moveX = x;
+              input.current.moveY = y;
+            }}
+          />
+          <div className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-3 z-10 flex max-w-[58%] flex-col items-end gap-2">
+            {lookLabel && (
+              <button type="button" onClick={useTarget} className="min-h-12 bg-paper px-4 py-3 text-left font-serif text-base text-coal">
+                {lookLabel}
+              </button>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Tiny onClick={() => setState((s) => drink(s, "you"))}>Drink</Tiny>
+              <Tiny onClick={() => setState((s) => drink(s, "her"))}>Her cup</Tiny>
+              <Tiny onClick={() => setState((s) => medicine(s))}>Dose</Tiny>
+              <Tiny onClick={() => setNotebook(true)}>Record</Tiny>
+            </div>
+          </div>
+        </>
       )}
     </main>
   );
@@ -391,7 +423,7 @@ function Count({
 }) {
   return (
     <div className="mt-3">
-      <p className={`font-serif text-2xl tabular-nums ${warn ? "text-tungsten" : "text-paper"}`}>{n.toLocaleString("en-GB")}</p>
+      <p className={`font-serif text-xl tabular-nums sm:text-2xl ${warn ? "text-tungsten" : "text-paper"}`}>{n.toLocaleString("en-GB")}</p>
       <p className="text-[11px] uppercase tracking-widest text-muted">{label}</p>
       <p className="text-[11px] text-faint">
         {note}
@@ -443,8 +475,8 @@ function Sheet({
   children: ReactNode;
 }) {
   return (
-    <div className="absolute inset-0 z-10 flex items-end justify-center p-3 sm:items-center">
-      <article className="max-h-[86dvh] w-full max-w-lg overflow-y-auto bg-paper p-4 text-coal sm:p-6" style={{ animation: "rise 180ms ease-out" }}>
+    <div className="absolute inset-0 z-10 flex items-end justify-center p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:items-center sm:p-3">
+      <article className="max-h-[78dvh] w-full max-w-lg overflow-y-auto bg-paper p-4 text-coal sm:p-6" style={{ animation: "rise 180ms ease-out" }}>
         <p className="text-[11px] uppercase tracking-widest text-rust">{kicker}</p>
         <h2 className="mt-1 font-serif text-2xl leading-tight">{title}</h2>
         <div className="mt-3">{children}</div>
@@ -456,31 +488,44 @@ function Sheet({
 
 function Stick({ onChange }: { onChange: (x: number, y: number) => void }) {
   const base = useRef<HTMLDivElement>(null);
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
+  function report(x: number, y: number) {
+    setKnob({ x, y });
+    onChange(x, y);
+  }
   return (
     <div
       ref={base}
-      className="absolute bottom-6 left-4 h-28 w-28 rounded-full border border-line bg-coal/70"
+      className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 z-10 h-32 w-32 rounded-full border border-plaster/40 bg-coal/55"
       style={{ touchAction: "none" }}
       onPointerDown={(e) => {
+        e.stopPropagation();
         e.currentTarget.setPointerCapture(e.pointerId);
-        move(e, base.current, onChange);
+        const v = stickValue(e, base.current);
+        report(v.x, v.y);
       }}
       onPointerMove={(e) => {
         if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-        move(e, base.current, onChange);
+        const v = stickValue(e, base.current);
+        report(v.x, v.y);
       }}
-      onPointerUp={() => onChange(0, 0)}
-      onPointerCancel={() => onChange(0, 0)}
-    />
+      onPointerUp={() => report(0, 0)}
+      onPointerCancel={() => report(0, 0)}
+    >
+      <div
+        className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full bg-paper/90"
+        style={{ transform: `translate(calc(-50% + ${knob.x * 32}px), calc(-50% + ${-knob.y * 32}px))` }}
+      />
+    </div>
   );
 }
 
-function move(e: PointerEvent<HTMLDivElement>, el: HTMLDivElement | null, onChange: (x: number, y: number) => void) {
-  if (!el) return;
+function stickValue(e: PointerEvent<HTMLDivElement>, el: HTMLDivElement | null) {
+  if (!el) return { x: 0, y: 0 };
   const r = el.getBoundingClientRect();
   const x = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
   const y = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-  onChange(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, -y)));
+  return { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, -y)) };
 }
 
 function clock(hour: number) {

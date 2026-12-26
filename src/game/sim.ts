@@ -4,7 +4,7 @@ import { addDays, ageOn, isWinter, longDate, phaseOf, unit } from "./dates";
 import { ENDINGS } from "./endings";
 import { HOUSE, type Bag, type Card, type Effect, type GameState, type Special } from "./types";
 
-const SAVE = "volochaivska66-v1";
+const SAVE = "volochaivska66-v2";
 
 function clamp(n: number, a: number, b: number): number {
   return Math.max(a, Math.min(b, n));
@@ -113,7 +113,7 @@ export function toEnding(s: GameState, id: string): GameState {
       "\n\nSofia spent years in the occupation school. You undid what you could in the kitchen. You did not undo all of it. That is also in the bag, whatever else you carried.";
   }
   if (id === "escaped-east" && s.flags.inRussianList) {
-    bodyExtra += "\n\nThey photographed her birth certificate. The list is not a metaphor.";
+    bodyExtra += "\n\nThey photographed her birth certificate. You still have the paper. They have a copy, and a list.";
   }
   const ending = ENDINGS[id] ?? ENDINGS["death-you"];
   return {
@@ -543,14 +543,14 @@ function stoveCard(s: GameState): GameState {
       kicker: "Kitchen",
       title: "The stove",
       body: s.flags.gas
-        ? "The burner still answers. One portion will feed both of you if you pretend you are less hungry than you are."
+        ? "The burner still lights. One portion will feed both of you if you eat less than you want."
         : s.supplies.gasCan > 0
-          ? `The mains are dead. You have ${s.supplies.gasCan} canister charge.`
-          : "Nothing will catch. The click is the whole meal.",
+          ? `The city gas is off. You have ${s.supplies.gasCan} canister charge left.`
+          : "The burner clicks and does not light. There is no gas. You cannot cook.",
       choices: [
         { id: "cook", label: "Cook a portion for both of you", hint: "An hour. One portion. Water.", special: "cook", disabled: s.supplies.food < 1 || (!s.flags.gas && s.supplies.gasCan < 1) },
         { id: "boil", label: "Boil tap water into the bottles", hint: "Needs a tap and a flame.", special: "boil", disabled: !s.flags.tap || (!s.flags.gas && s.supplies.gasCan < 1) },
-        { id: "bread", label: "Skip the stove. Eat something cold.", hint: "Worse food. No gas.", disabled: s.supplies.food < 1, effect: { clearCard: true, dFood: -1, dHunger: -28, dChildHunger: -24, hours: 0.4, log: "You ate cold food.", banner: "It is cold and it is enough to push the hunger back a step. She does not complain. You log that, privately, as a bad sign and a mercy." } },
+        { id: "bread", label: "Skip the stove. Eat something cold.", hint: "Worse food. No gas.", disabled: s.supplies.food < 1, effect: { clearCard: true, dFood: -1, dHunger: -28, dChildHunger: -24, hours: 0.4, log: "You ate cold food.", banner: "It is cold, and it is enough to push the hunger back a step. She does not complain. You are glad, and you worry that she has stopped asking." } },
         { id: "close", label: "Leave it", effect: { clearCard: true } },
       ],
     },
@@ -600,7 +600,7 @@ function sofaCard(s: GameState): GameState {
         : "The war is still counting in days, not months. You can sleep a short stretch of quiet nights. You cannot skip the airport, the plane, or a knock.",
       choices: [
         { id: "quiet", label: long ? "Sleep the quiet nights" : "Sleep a few quiet nights", hint: canSubsist(s) ? "Stops early if the record, a knock, or the cupboard intervenes." : "You don't have the food and water to leave the days unattended.", special: "quiet", disabled: !canSubsist(s) },
-        { id: "wait", label: "Sit for an hour", effect: { clearCard: true, hours: 1, dFilth: 1, log: "You sat for an hour.", banner: "You sit. The clock is the only thing in the flat that is obedient. Sofia comes and goes from the doorway, checking you are still a person." } },
+        { id: "wait", label: "Sit for an hour", effect: { clearCard: true, hours: 1, dFilth: 1, log: "You sat for an hour.", banner: "You sit. The clock is the only thing in the flat that does what it is supposed to. Sofia comes to the doorway, checks that you are still there, and goes again." } },
         { id: "close", label: "Get up", effect: { clearCard: true } },
       ],
     },
@@ -646,8 +646,8 @@ function openPack(s: GameState): GameState {
         { id: "p-docs", label: b.docs ? "Take the documents out" : "Put in the passport and her certificate", disabled: !b.docs && (!s.flags.passport || !s.flags.birthCert || room < 1), effect: b.docs ? { clearCard: false, bag: { docs: false }, banner: "Documents back in the dresser.", log: "You unpacked the documents." } : { bag: { docs: true }, banner: "The papers are in the bag.", log: "You packed the documents." } },
         { id: "p-food", label: "Move one meal into the bag", disabled: s.supplies.food < 1 || room < 1, effect: { dFood: -1, bag: { food: b.food + 1 }, banner: "One meal, in the bag, no longer in the pot.", log: "You packed food." } },
         { id: "p-water", label: "Move one liter into the bag", disabled: s.supplies.water < 1 || room < 1, effect: { dWater: -1, bag: { water: b.water + 1 }, banner: "A liter leaves the kitchen.", log: "You packed water." } },
-        { id: "p-photo", label: b.photos ? "Take the photo out" : "Pack the photograph", disabled: !b.photos && room < 1, effect: b.photos ? { bag: { photos: false }, banner: "The photo goes back to the drawer." } : { bag: { photos: true }, banner: "Andriy's face is weight now.", log: "You packed the photograph." } },
-        { id: "p-out", label: "Empty food and water back into the flat", effect: { dFood: b.food, dWater: b.water, bag: { food: 0, water: 0 }, banner: "The bag is lighter. The kitchen is not richer than it was; it is only honest again.", log: "You unpacked supplies." } },
+        { id: "p-photo", label: b.photos ? "Take the photo out" : "Pack the photograph", disabled: !b.photos && room < 1, effect: b.photos ? { bag: { photos: false }, banner: "The photo goes back to the drawer." } : { bag: { photos: true }, banner: "Andriy's photograph goes in the bag.", log: "You packed the photograph." } },
+        { id: "p-out", label: "Empty food and water back into the flat", effect: { dFood: b.food, dWater: b.water, bag: { food: 0, water: 0 }, banner: "The food and water are back in the kitchen. You have not gained any.", log: "You unpacked supplies." } },
         { id: "close", label: "Close the bag", effect: { clearCard: true } },
       ],
     },
@@ -686,12 +686,12 @@ function doorCard(s: GameState): GameState {
 
 function phoneAct(s: GameState): GameState {
   if (s.supplies.phone < 12) {
-    return { ...s, banner: "The phone is a dark glass. Charge it, or accept the silence." };
+    return { ...s, banner: "The phone is a dark piece of glass. Charge it, or accept that nobody can reach you." };
   }
   if (!s.flags.power && unit(s.date + "bars") < 0.4) {
     let n = structuredClone(s);
     n.supplies.phone = clamp(n.supplies.phone - 10, 0, 100);
-    n.banner = "The call fails. A woman's voice in Russian says the number is not available, in the tone reserved for numbers that still exist.";
+    n.banner = "The call fails. A recorded voice says the number is not available. The number still exists. The call does not.";
     return n;
   }
   let n = structuredClone(s);
@@ -713,10 +713,10 @@ function comfort(s: GameState): GameState {
   n.child.fear = clamp(n.child.fear - 12, 0, 100);
   const line =
     age < 6
-      ? "«Мама, кто стреляет?» — Mama, who is shooting? You say: far. You say: not us. She checks your face to see if far is a place."
+      ? "«Мама, кто стреляет?» — Mama, who is shooting? You say: far. You say: not us. She looks at your face to see if far means safe."
       : age < 10
-        ? "She asks if the school is telling the truth. You say schools are buildings where adults put sentences. She asks if you are an adult. You say yes. The conversation ends in a draw."
-        : "She says she can pack faster than you. She is not boasting. You let her show you, because competence is the only safety you can still hand her.";
+        ? "She asks if the school is telling the truth. You say the school says what the men in charge want said. She asks if you are one of those adults. You say you are an adult. You do not say you are one of them."
+        : "She says she can pack faster than you. She is not boasting. You let her show you. Being able to pack is one of the few useful things you can still give her.";
   n.banner = line;
   pushLog(n, "You sat with Sofia.");
   return n;
@@ -729,8 +729,8 @@ function balcony(s: GameState): GameState {
     return {
       ...s,
       banner: s.flags.cracked
-        ? "The balcony door sticks where the frame shifted. The courtyard is poplars, a drunk shed, somebody's laundry. Ordinary, which is not the same as safe."
-        : "Courtyard, poplars, a row of panel blocks the same color as a tooth. Laundry. A child who is not yours on a bicycle. You stay one step inside the frame.",
+        ? "The balcony door sticks where the frame shifted. The courtyard is poplars, a shed, somebody's laundry. Ordinary, which is not the same as safe."
+        : "Courtyard, poplars, a row of panel blocks the color of old teeth. Laundry. A child who is not yours on a bicycle. You stay one step inside the frame.",
     };
   }
   return {
@@ -739,7 +739,7 @@ function balcony(s: GameState): GameState {
       id: "balc",
       kicker: "Open air",
       title: "The balcony",
-      body: "Two walls is the rule because a balcony is none. You can see which district is burning, sometimes. You can also be the thing the courtyard adds to the toll.",
+      body: "The rule is two walls between you and the street. A balcony has none. From it you can sometimes see which district is burning. You can also become one more name in the count.",
       choices: [
         {
           id: "step",
@@ -749,7 +749,7 @@ function balcony(s: GameState): GameState {
             clearCard: true,
             hours: 0.2,
             log: "You stepped onto the balcony.",
-            banner: "You count impacts the way other people count trams. Nothing with your name on it. You come back in because Sofia says your name in the voice she uses for dogs that might bite.",
+            banner: "You count the impacts the way other people count trams. None of them has your name on it. You come back in because Sofia says your name the way she says it for a dog that might bite.",
             pFail: { p: phase === "invasion" ? 0.12 : 0.08, salt: "balc", fail: { ending: "death-shell", log: "The balcony." } },
           },
         },
@@ -770,7 +770,7 @@ function windowLook(s: GameState): GameState {
 function calendar(s: GameState): GameState {
   return {
     ...s,
-    banner: `${longDate(s.date)}. Sofia is ${ageOn(s.date)}. The paper calendar is three years out of date and you keep it because the numbers are still shaped like numbers. Today's toll, civilian deaths: ${civilianDeaths(s.date).toLocaleString("en-GB")} (${deathDelta(s.date) >= 0 ? "+" : ""}${deathDelta(s.date)} since yesterday). Detained or missing, incomplete: ${detained(s.date).toLocaleString("en-GB")}.`,
+    banner: `${longDate(s.date)}. Sofia is ${ageOn(s.date)}. The paper calendar is three years out of date. You keep it because you can still read the numbers. Today's toll, civilian deaths: ${civilianDeaths(s.date).toLocaleString("en-GB")} (${deathDelta(s.date) >= 0 ? "+" : ""}${deathDelta(s.date)} since yesterday). Detained or missing, incomplete: ${detained(s.date).toLocaleString("en-GB")}.`,
   };
 }
 
@@ -784,10 +784,10 @@ function tv(s: GameState): GameState {
       id: "tv",
       kicker: "The set",
       title: s.flags.power ? "A picture, if you want it" : "A dark screen",
-      body: "The television still works when the power does. It also sells, to a man who pays in rubles and does not ask why a family would rather eat.",
+      body: "The television still works when the power does. A man will also buy it, in rubles, and he will not ask why a family would rather eat.",
       choices: [
-        { id: "charge", label: "Charge the phone here", special: undefined, disabled: !s.flags.power || s.supplies.phone > 95, effect: { clearCard: true, hours: 1.5, dPhone: 100, log: "You charged the phone.", banner: "You sit while it drinks. An hour and a half in which you do nothing heroic. The battery reaches the top and you unplug it like a small victory, which you refuse to mock." } },
-        { id: "sell", label: "Sell the set", effect: { clearCard: true, set: { soldTv: true }, dRub: s.date >= "2015-01-01" ? 2200 : 0, dUah: s.date >= "2015-01-01" ? 0 : 900, log: "You sold the television.", banner: "A man carries it down the stairs as if it were a sheep. Sofia does not cry. She asks where the voices will come from now. You say the radio, and your mouth." } },
+        { id: "charge", label: "Charge the phone here", special: undefined, disabled: !s.flags.power || s.supplies.phone > 95, effect: { clearCard: true, hours: 1.5, dPhone: 100, log: "You charged the phone.", banner: "You sit while it charges. An hour and a half in which you do nothing heroic. The battery reaches the top. You unplug it and refuse to call that a victory." } },
+        { id: "sell", label: "Sell the set", effect: { clearCard: true, set: { soldTv: true }, dRub: s.date >= "2015-01-01" ? 2200 : 0, dUah: s.date >= "2015-01-01" ? 0 : 900, log: "You sold the television.", banner: "A man carries it down the stairs as if it might break. Sofia does not cry. She asks where the voices will come from now. You say the radio, and you." } },
         { id: "close", label: "Leave it", effect: { clearCard: true } },
       ],
     },
@@ -818,9 +818,9 @@ function bathCard(s: GameState): GameState {
       title: "Water, on a body",
       body: "Washing is a campaign. Two liters, soap if you have it, an hour in which nobody is allowed to knock. The hall is the fallback if they do.",
       choices: [
-        { id: "wash-c", label: "Wash Sofia", disabled: s.supplies.water < 2, hint: s.supplies.water < 2 ? "Not enough water." : "Two liters.", effect: { clearCard: true, hours: 1, dWater: -2, dSoap: s.supplies.soap > 0 ? -0.25 : 0, dChildHygiene: -40, dChildFear: -6, log: "You washed Sofia.", banner: "She complains about the cold water and then goes quiet in the way that means the complaint was a ritual, not a refusal. You dry her with a shirt that used to be Andriy's." } },
-        { id: "wash-y", label: "Wash yourself", disabled: s.supplies.water < 2, effect: { clearCard: true, hours: 0.8, dWater: -2, dHygiene: -35, log: "You washed.", banner: "You wash like a person who does not trust the hour. It helps. Not enough. Enough." } },
-        { id: "clothes", label: "Wash clothes in the basin", disabled: s.supplies.water < 3, effect: { clearCard: true, hours: 1.2, dWater: -3, dFilth: -12, dHygiene: -8, log: "You washed clothes.", banner: "The basin goes grey. You hang things in the kitchen because the balcony is a rumor you don't feed. The flat smells like wet cloth and soap. You allow this smell to mean civilization." } },
+        { id: "wash-c", label: "Wash Sofia", disabled: s.supplies.water < 2, hint: s.supplies.water < 2 ? "Not enough water." : "Two liters.", effect: { clearCard: true, hours: 1, dWater: -2, dSoap: s.supplies.soap > 0 ? -0.25 : 0, dChildHygiene: -40, dChildFear: -6, log: "You washed Sofia.", banner: "She complains about the cold water, then goes quiet. The complaint was habit, not a refusal. You dry her with a shirt that used to be Andriy's." } },
+        { id: "wash-y", label: "Wash yourself", disabled: s.supplies.water < 2, effect: { clearCard: true, hours: 0.8, dWater: -2, dHygiene: -35, log: "You washed.", banner: "You wash quickly, because you do not trust how long the water will last. It helps a little." } },
+        { id: "clothes", label: "Wash clothes in the basin", disabled: s.supplies.water < 3, effect: { clearCard: true, hours: 1.2, dWater: -3, dFilth: -12, dHygiene: -8, log: "You washed clothes.", banner: "The basin goes grey. You hang the clothes in the kitchen. You do not use the balcony. The flat smells of wet cloth and soap, which is the best it has smelled in days." } },
         { id: "close", label: "Not now", effect: { clearCard: true } },
       ],
     },
@@ -867,7 +867,7 @@ export function drink(s: GameState, who: "you" | "her"): GameState {
 
 export function medicine(s: GameState): GameState {
   if (s.card || s.mode !== "play") return s;
-  if (s.supplies.medicine < 1) return { ...s, banner: "The cabinet is a story you already spent." };
+  if (s.supplies.medicine < 1) return { ...s, banner: "The medicine box is empty." };
   if (!s.child.ill && s.child.health > 80) return { ...s, banner: "She isn't ill enough for the box. Save it. You will hate this sentence later if you are wrong." };
   const n = structuredClone(s);
   n.supplies.medicine -= 1;

@@ -16,7 +16,7 @@ export const PHASE_FACT: Record<Phase, string> = {
   invasion:
     "On 24 February 2022 Russia begins the full-scale invasion. Donetsk is already occupied, so the morning is not a surprise takeover. It is mobilization, a harder filtration system on the roads east, and the start of a policy of taking children to Russia and to Russian-controlled camps. Mariupol, in this same oblast, is being destroyed. The death count in the corner switches: it is no longer only the Donbas war.",
   held:
-    "The front has moved west. Donetsk remains under occupation. Men are still taken for the units. The Ukrainian register of deported and forcibly transferred children keeps growing; the figure in this flat is a curve through that incomplete list, not a daily census. Shelling still reaches the city. Leaving west means crossing a battlefield. Leaving east means a filtration point.",
+    "The front has moved west. Donetsk remains under occupation. Men are still taken for the units. The Ukrainian register of deported and forcibly transferred children keeps growing. The figure in the corner follows that incomplete list. It is not a daily census. Shelling still reaches the city. Leaving west means crossing a battlefield. Leaving east means a filtration point.",
 };
 
 const ON_DATE: Record<string, (s: GameState) => Card> = {
@@ -26,11 +26,11 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-0406",
       "What the radio has, before the shops open",
       "The regional administration",
-      `It is Sunday. Crowds in Donetsk have seized the oblast administration building. They have not, this morning, said one clear demand. By tomorrow the men inside will proclaim a republic. The school where you keep the library has not called. Sofia is on the kitchen chair in a sweater she has outgrown, eating the heel of yesterday's bread.\n\n${HOUSE.husband} is in Dnipro. He left in March for a wiring contract and said he would send for you when he had a bed. The phone still has a charge.`,
+      `It is Sunday. Crowds in Donetsk have seized the oblast administration building. They have not, this morning, said one clear demand. By tomorrow the men inside will proclaim a republic.\n\nYou work in the library at the school two streets over. It is your day off, so the school was never going to phone. Nobody has said whether you should come in tomorrow.\n\nSofia is on the kitchen chair in a sweater she has outgrown, eating the heel of yesterday's bread.\n\n${HOUSE.husband} is in Dnipro. He left in March for a wiring contract and said he would send for you when he had a bed. The phone still has a charge.`,
       "Contemporary reporting on the seizure of the Donetsk Oblast State Administration, 6 April 2014.",
       [
         choice("stay", "Stay inside with her", "The day does not get braver. It gets longer.", fx({ hours: 1, dChildFear: -4, log: "You stayed in. The radio stayed on." })),
-        choice("school", "Walk to the school", "Two hours. She stays with Tetiana upstairs.", fx({ hours: 3, dFatigue: 8, dChildFear: 10, banner: "The school is locked. A colleague smoking by the bins says: don't bring her tomorrow. You don't know if she means the children or the library.", log: "The school was locked." })),
+        choice("school", "Walk to the school", "See if anyone is there. Two hours. Sofia stays with Tetiana upstairs.", fx({ hours: 3, dFatigue: 8, dChildFear: 10, banner: "The building is locked. Hanna, who shelves with you, is smoking by the bins. She says don't bring Sofia tomorrow. You don't know if she means the pupils or your shift.", log: "The school was locked." })),
         choice("square", "Go toward the square", "You can be hurt. She will be alone until you are back.", {
           ...fx({ hours: 4, dFatigue: 16, dChildFear: 22, dMarked: 6, dHealth: -4, banner: "You get as far as the crowd and no further. A man with a bat asks which building you sleep in. You give a building that is not this one. You are not sure he believes you. Your shoulder will be purple tomorrow.", log: "You went toward the square and came back." }),
           pFail: { p: 0.08, salt: "square", fail: fx({ ending: "detained", log: "They did not let you leave the square." }) },
@@ -71,7 +71,7 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
           ...fx({ dPhone: -12, log: "You asked Andriy to come.", banner: "He says he will try on Thursday. Thursday becomes a silence. You will not know, for a while, if that is the road or the phone." }),
           pFail: { p: 0.15, salt: "andriy", fail: fx({ banner: "A text arrives at dusk from his boss's number: he turned around at a checkpoint outside Pokrovsk. They took the car battery and let him walk back to a bus. He is alive. He is not here.", log: "Andriy turned around." }) },
         }),
-        choice("nothing", "Ask for money and don't talk about leaving", fx({ dPhone: -12, dUah: 800, log: "Andriy sent money.", banner: "He wires what he can. Eight hundred hryvnia will reach the bank tomorrow if the bank is open. You tell Sofia he is busy. She is four. She knows busy is a kind of absence." })),
+        choice("nothing", "Ask for money and don't talk about leaving", fx({ dPhone: -12, dUah: 800, log: "Andriy sent money.", banner: "He wires what he can. Eight hundred hryvnia will reach the bank tomorrow if the bank is open. You tell Sofia he is busy. She is four. She already knows that busy means he is not coming." })),
       ],
     ),
   "2014-04-28": (s) =>
@@ -83,9 +83,9 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       `In the afternoon a pro-unity rally in Donetsk is attacked. People are beaten. Some are taken. Hanna, who shelves with you, phones from a stairwell that isn't hers. She got out. She says they took a boy she had been standing next to. She asks to come to your kitchen until the trams feel ordinary.\n\nLetting her in is a fact the landing can hear.`,
       "Attack on a pro-unity rally in Donetsk, 28 April 2014.",
       [
-        choice("hide-h", "Bring her up the back way", "If they are looking, your door is now a door.", fx({ hours: 2, dMarked: 12, dFood: -1, dChildFear: 6, log: "Hanna hid in the kitchen.", banner: "She sleeps two hours sitting up, then leaves at dusk by the courtyards. She puts a child's book on the table without explaining. Sofia will not let it go." })),
+        choice("hide-h", "Bring her up the back way", "If they are looking for her, they may come back to this door.", fx({ hours: 2, dMarked: 12, dFood: -1, dChildFear: 6, log: "Hanna hid in the kitchen.", banner: "She sleeps two hours sitting up, then leaves at dusk by the courtyards. She puts a child's book on the table without explaining. Sofia will not let it go." })),
         choice("no-h", "Tell her to go to the station", "You keep the flat unmarked. You keep her in the street.", fx({ dChildFear: 2, log: "You told Hanna to go to the station.", banner: "She says she understands. You will not know if that is true, because she does not call again this month. The kettle boils over." })),
-        choice("walk-h", "Go out and walk her to a bus", "You are two women and a reason for a patrol to stop.", {
+        choice("walk-h", "Go out and walk her to a bus", "Sofia stays upstairs. You are two women a patrol can stop.", {
           ...fx({ hours: 2, dFatigue: 10, dMarked: 6, dChildFear: 12, log: "You walked Hanna to a bus.", banner: "A bus is still running toward the west side. You put her on it. A man writes something in a notebook and does not stop you. Sofia is furious that you left, and then falls asleep on Tetiana's coat." }),
           pFail: { p: 0.14, salt: "hanna", fail: fx({ ending: "detained", dHealth: -10, log: "The patrol did not let you walk back." }) },
         }),
@@ -97,11 +97,11 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-0511",
       "The referendum is not a referendum",
       "Ballot",
-      `Today the armed groups hold a vote on 'self-rule.' There are no voter lists you would recognize, no neutral count, no observers who can follow a ballot from a box to a number. They will announce an overwhelming yes. Kyiv, the OSCE, and the governments that still answer your husband's phone will not recognize it.\n\nA polling place has been set in a school two streets over. People are going because everyone is going, and because not going is a kind of speech.`,
+      `Today the armed groups hold a vote on 'self-rule.' There are no voter lists you would recognize, no neutral count, no observers who can follow a ballot from a box to a number. They will announce an overwhelming yes. Kyiv and the OSCE will not recognize it. Neither will anyone ${HOUSE.husband} can still reach by phone from Dnipro.\n\nA polling place has been set in a school two streets over. People are going because everyone is going. Staying home is also noticed.`,
       "The 11 May 2014 'referendum' in Donetsk, unrecognized and unverified.",
       [
         choice("home11", "Keep Sofia away from the windows", fx({ hours: 2, dChildFear: 4, dMarked: 5, log: "You did not go to the referendum.", banner: "By evening the loudspeakers are already celebrating a result. Tetiana comes down and says her brother went, not because he believes it, because his shift boss was standing at the door. She asks if you have flour. You do not." })),
-        choice("vote11", "Go, and be seen going", "It marks you as obedient. That is useful and it is a stain.", fx({ hours: 3, dMarked: -8, dFatigue: 8, dChildFear: 8, log: "You were seen at the ballot.", banner: "You take a paper and put it in a box. Nobody checks a register. A woman you know from the library nods at you as if you have agreed to something. You have not. You were seen. In this month, seen is a currency." })),
+        choice("vote11", "Go, and be seen going", "People will remember that you went. That can protect you, and it can stain you.", fx({ hours: 3, dMarked: -8, dFatigue: 8, dChildFear: 8, log: "You were seen at the ballot.", banner: "You take a paper and put it in a box. Nobody checks a register. Hanna, from the library, nods at you as if you have agreed to something. You have not. You were seen. This month, being seen is useful and it costs something." })),
         choice("leave11", "Try the bus west today instead", "Leaving on a day they are counting heads is conspicuous.", {
           ...fx({ next: "route-road-1", route: "road", log: "You tried to leave on referendum day." }),
           pFail: { p: 0.2, salt: "may11", fail: fx({ ending: "detained", banner: "They are checking the bus stop. A man with the strip of cloth on his arm takes you out of the queue because you will not say you voted." }) },
@@ -122,8 +122,8 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
           ...fx({ hours: 2, dChildFear: 16, set: { cracked: true }, log: "A blast cracked the kitchen window.", banner: "A concussion you feel in your teeth. The kitchen window becomes a white star. Nobody is cut. Sofia stops asking about planes." }),
           pFail: { p: 0.06, salt: "win", fail: fx({ ending: "death-shell" }) },
         }),
-        choice("balc", "Step out. You need to know where it is.", "This is how people lose the thread of a family.", {
-          ...fx({ hours: 0.4, dHealth: -18, dChildFear: 20, set: { cracked: true }, log: "You went onto the balcony during the airport battle.", banner: "You are outside for less than a minute. A shard from the next entrance, or from your own frame, opens your arm. You get back in. She is screaming the way children do when a parent bleeds, which is the same scream as hunger, only older." }),
+        choice("balc", "Step out. You need to know where it is.", "This is how a child ends up alone.", {
+          ...fx({ hours: 0.4, dHealth: -18, dChildFear: 20, set: { cracked: true }, log: "You went onto the balcony during the airport battle.", banner: "You are outside for less than a minute. A shard from the next entrance, or from your own frame, opens your arm. You get back in. She screams. You have heard a smaller version of that scream when she is hungry. This one is worse." }),
           pFail: { p: 0.22, salt: "bal", fail: fx({ ending: "death-shell" }) },
         }),
       ],
@@ -162,10 +162,10 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-0824",
       "Independence Day, under a different flag",
       "A drawing",
-      `Ukraine's independence day. In this district the day is not celebrated out loud. Sofia has used the blue pencil and the yellow pencil because they were the longest ones in the tin. She has made a flag without knowing the weight of it, and she has put it on the fridge with Tetiana's magnet.\n\nA knock would make this a different kind of problem. There is no knock yet. There is a drawing.`,
+      `Ukraine's independence day. In this district nobody celebrates it out loud. Sofia used the blue pencil and the yellow pencil because they were the longest ones in the tin. She has drawn a Ukrainian flag without knowing what it costs to have it on a fridge, and she has put it up with Tetiana's magnet.\n\nIf someone knocks, the drawing becomes a problem. Nobody has knocked. The drawing is still there.`,
       "24 August 2014. Ukrainian Independence Day fell in the middle of the hottest fighting.",
       [
-        choice("fridge", "Leave it up", "The kitchen tells the truth. The landing might hear it.", fx({ set: { drawing: "fridge" }, dMarked: 8, dChildFear: -8, log: "The drawing stayed on the fridge.", banner: "She is proud in the specific way of a person who has been taken seriously. You move the table so the drawing is not opposite the door. This is the compromise of a coward and a mother, which is to say it is a plan." })),
+        choice("fridge", "Leave it up", "Anyone who comes into the kitchen will see it.", fx({ set: { drawing: "fridge" }, dMarked: 8, dChildFear: -8, log: "The drawing stayed on the fridge.", banner: "She is proud, because you took the drawing seriously. You move the table so it does not face the door. It is a small, slightly ashamed plan." })),
         choice("hide", "Take it down. Tell her it is for the drawer.", fx({ set: { drawing: "hidden" }, dChildFear: 8, log: "You hid the drawing.", banner: "She asks if it was ugly. You say it was beautiful and not for the fridge, and she can hear the crack between those sentences. The drawing goes under the birth certificate. Two things you are not ready to show." })),
         choice("burn", "Burn it in the sink", "She will remember the sink.", fx({ set: { drawing: "burned" }, dChildFear: 16, dMarked: -2, log: "You burned the drawing.", banner: "The paper takes a second to catch and then it is nothing. She does not cry. That is worse. She puts the blue pencil back in the tin in the wrong place, which is her version of a slammed door." })),
       ],
@@ -181,7 +181,7 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       [
         choice("go-minsk", "Use the lull. Try the road west.", fx({ next: "route-road-1", route: "road", log: "You tried to leave in the Minsk lull." })),
         choice("stay-minsk", "Stay the winter. See if the paper holds.", fx({ dChildFear: -4, log: "You stayed after Minsk.", banner: "You wash her hair for the first time in four days, because a ceasefire feels like a reason to use the water. The taps run brown, then clear. She sings. You do not recognize the song. It is the advertisement from before." })),
-        choice("phone-minsk", "Tell Andriy to come now, during this", fx({ dPhone: -15, log: "You told Andriy the lull was the moment.", banner: "He says he can get to Pokrovsk and no further, and you can come to him. That is another way of saying the lull is a corridor with your name missing from it. You tell him you will think. Thinking is how the week closes." })),
+        choice("phone-minsk", "Tell Andriy to come now, during this", fx({ dPhone: -15, log: "You told Andriy the lull was the moment.", banner: "He says he can get as far as Pokrovsk and no further. You would have to go to him. The lull is a road for him, not a road to this flat. You tell him you will think about it. The week ends with you still here." })),
       ],
     ),
   "2015-01-22": (s) =>
@@ -190,12 +190,12 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-0115",
       "January does not care what was signed",
       "The corridor at night",
-      `Minsk did not hold. Donetsk is being hit hard this month: residential blocks, not only the airport ruin. Tonight the booms walk closer across the districts. The heating in your entrance is sulking. The rule is the same as in May. Two walls. Coats. Water in a bottle. Sofia's boots on, even in the hall, because you may have to go down to the basement of the building if the pitch changes.\n\nShe is five in twelve days. She negotiates as if that matters to artillery.`,
+      `Minsk did not hold. Donetsk is being hit hard this month: residential blocks, not only the airport ruin. Tonight the booms walk closer across the districts. The heating in your entrance is barely on. The rule is the same as in May. Two walls. Coats. Water in a bottle. Sofia's boots on, even in the hall, because you may have to go down to the basement if the pitch of the shelling changes.\n\nShe is five in twelve days. She argues about the boots as if a birthday could talk artillery out of anything.`,
       "Heavy shelling of Donetsk residential districts, January 2015, in the weeks before Debaltseve and Minsk II.",
       [
-        choice("hall-night", "Hall. Coats. No heroics.", fx({ hours: 6, dChildFear: 10, dHunger: 8, dThirst: 10, set: { warmKitchen: false }, log: "You spent the night in the hall.", banner: "You doze in shifts you invented. Nothing comes through the wall. In the morning the courtyard has a new absence where a shed was. The shed was not a person. You still count it, privately, which is how a person starts to fray." })),
+        choice("hall-night", "Hall. Coats. No heroics.", fx({ hours: 6, dChildFear: 10, dHunger: 8, dThirst: 10, set: { warmKitchen: false }, log: "You spent the night in the hall.", banner: "You doze in shifts you made up. Nothing comes through the wall. In the morning a shed in the courtyard is gone. The shed was not a person. You count it anyway. That is how you notice you are fraying." })),
         choice("basement", "Take her down to the building basement", "Safer from shells. Not safer from people.", {
-          ...fx({ hours: 7, dFilth: 10, dChildFear: 6, dHygiene: 8, log: "You went to the basement.", banner: "Half the entrance is already there. Somebody has a primus. Somebody is drunk and loud about politics until a woman tells him she will kill him herself if he draws a patrol. You believe her. Sofia sleeps under a coat that is not yours and wakes up kind." }),
+          ...fx({ hours: 7, dFilth: 10, dChildFear: 6, dHygiene: 8, log: "You went to the basement.", banner: "Half the entrance is already there. Somebody has a primus stove. Somebody is drunk and loud about politics until a woman tells him she will kill him herself if he draws a patrol. You believe her. Sofia sleeps under a coat that is not yours and wakes up quiet." }),
           pFail: { p: 0.08, salt: "base", fail: fx({ dMarked: 10, banner: "A man in the basement asks why you never put a ribbon on the door. You say you have a child and no ribbons. He remembers your floor.", log: "You were noticed in the basement." }) },
         }),
         choice("stay-bed", "Keep her in her own bed. Moving scares her more.", "The bed is against an outside wall.", {
@@ -210,12 +210,12 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-0212",
       "Minsk again",
       "The second paper",
-      `A second package is signed in Minsk, heavier than the first: a ceasefire to start on the 15th, withdrawal, a promise about the line. Debaltseve is still being ground down while the pens move. In Donetsk the radio uses the word peace as if it were a place you could get to by tram.\n\nYou have ${Math.floor(s.supplies.uah)} hryvnia and ${Math.floor(s.supplies.rub)} rubles. Shops are already bored of the hryvnia. By spring the ruble will be the money that buys bread.`,
+      `A second package is signed in Minsk, heavier than the first: a ceasefire to start on the 15th, withdrawal, a promise about the line. Debaltseve is still being shelled while they sign. In Donetsk the radio says peace as if you could take a tram there.\n\nYou have ${Math.floor(s.supplies.uah)} hryvnia and ${Math.floor(s.supplies.rub)} rubles. Shops are already refusing hryvnia. By spring the ruble is what buys bread.`,
       "Minsk II, signed 12 February 2015.",
       [
         choice("cross-now", "Leave before the next failure", fx({ next: "route-road-1", route: "road", log: "You headed for the crossing after Minsk II." })),
         choice("exchange", "Change the hryvnia while a man will still take it", { special: "exchange" }),
-        choice("doubt", "Assume the paper fails. Buy what keeps.", { ...fx({ hours: 2, log: "You shopped as if the ceasefire would fail.", banner: "You come back with buckwheat, candles, and soap that smells like a hospital. Sofia is offended by the soap. You tell her soap is a kind of weapon. She accepts this, because she is five." }), special: "shop" }),
+        choice("doubt", "Assume the ceasefire fails. Buy food and soap.", { ...fx({ hours: 2, log: "You shopped as if the ceasefire would fail.", banner: "You come back with buckwheat, candles, and soap that smells like a hospital. Sofia hates the soap. You tell her it is so you do not get sick. She accepts that, because she is five." }), special: "shop" }),
       ],
     ),
   "2016-09-01": (s) =>
@@ -224,7 +224,7 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-school",
       "She is six. They want her in a desk.",
       "The first of September",
-      `The school year starts under the administration that holds the city. The books will not say what you would say about the flag, the plane, or the word for the country on her birth certificate. If she stays home, someone will notice a child who does not arrive. If she goes, she will repeat things in the kitchen without knowing they are a test.\n\nYou can still try a crossing: parents do, for schools on the other side, and the queues are a day long, and the birth certificate is the whole argument.`,
+      `The school year starts under the administration that holds the city. The books will not match what you would tell her about the flag, the plane, or the country named on her birth certificate. If she stays home, someone will notice a child who does not arrive. If she goes, she will come home repeating sentences, and you will not know which ones are safe to correct out loud.\n\nYou can still try to leave. Parents do, for schools on the other side. The queues take a day. The birth certificate is the paper they will argue over.`,
       "Occupation schools in DPR-held Donetsk replaced the Ukrainian curriculum.",
       [
         choice("enrol", "Send her. Correct it at home, quietly.", fx({ set: { enrolled: true, job: "school" }, dChildFear: 10, dMarked: -6, dRub: 400, log: "Sofia started at the occupation school. You took work in the office.", banner: "They offer you hours in the school office because you are a librarian and they need someone who can file. The pay is in rubles. The filing cabinet has a drawer with the wrong name for the country already printed on the folders. You take the job. You hate the job. The cupboard stops being empty." })),
@@ -238,7 +238,7 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-lang",
       "She brings a word home",
       "Language",
-      `Sofia is eight. She says a sentence in Ukrainian in the kitchen — a line from a song she heard in a clip she was not supposed to open. She is pleased with herself. She wants you to answer in it.\n\nThe window is open. The landing in this building has opinions. At home you have always spoken Russian, which was ordinary on this street and is not a confession. Ukrainian, now, is a knock.`,
+      `Sofia is eight. She says a sentence in Ukrainian in the kitchen — a line from a song in a clip she was not supposed to open. She is pleased with herself. She wants you to answer in Ukrainian.\n\nThe window is open. People on the landing have opinions. At home you have always spoken Russian. That was ordinary on this street before the war, and it is not a confession. Ukrainian, said with the window open, can bring a knock.`,
       "Under occupation, Ukrainian-language schooling was suppressed. Russian remained the language of most kitchens in Donetsk, as it had been before the war.",
       [
         choice("answer-uk", "Answer her. Close the window first.", fx({ dChildFear: -6, dMarked: 4, log: "You answered Sofia in Ukrainian, with the window shut.", banner: "You shut the window. You answer. She glows as if you have joined a game. You tell her the game is for the kitchen, not the landing, not the school. She understands secrecy faster than you wanted her to." })),
@@ -252,11 +252,11 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-pass",
       "A passport with a different coat of arms",
       "The decree",
-      `Moscow has simplified the issuing of Russian citizenship to people in the occupied Donbas. The queue is already a rumor with a street attached. A Russian passport makes some checkpoints kinder and some futures narrower. Your Ukrainian passport is still the one with Sofia's father in the marriage stamp.\n\nNobody in the kitchen is a citizen of a theory. You are a woman with a child and two documents that cannot both be shown to the same man.`,
+      `Moscow has made it easier for people in occupied Donetsk and Luhansk to get Russian citizenship. People are already naming the street where the queue forms. A Russian passport makes some checkpoints easier and closes some roads later. Your Ukrainian passport is the one with ${HOUSE.husband}'s name in the marriage stamp.\n\nYou are not choosing a country in the abstract. You have a child, and two documents you cannot show to the same man.`,
       "24 April 2019 decree simplifying Russian passports for residents of occupied Donetsk and Luhansk.",
       [
-        choice("refuse-p", "Don't go. Keep the blue passport hidden and valid.", fx({ dMarked: 6, log: "You refused the Russian passport.", banner: "You stay home. Tetiana goes and comes back ashamed and relieved, which is the local combination. She says the photo is ugly. She says she can visit her son in Taganrog without a bribe now. She does not ask what you will do at a checkpoint." })),
-        choice("take-p", "Take it. Hide the Ukrainian one deeper.", fx({ set: { russianPassport: true }, dMarked: -10, hours: 6, dFatigue: 20, dChildFear: 8, log: "You took a Russian passport.", banner: "The queue is bored and bureaucratic, which is its own kind of threat. You come home with a document that makes Sofia ask why the eagle is different. You say it is for the road. You do not say which road." })),
+        choice("refuse-p", "Don't go. Keep the blue passport hidden and valid.", fx({ dMarked: 6, log: "You refused the Russian passport.", banner: "You stay home. Tetiana goes and comes back ashamed and relieved, which is how people come back from that queue. She says the photo is ugly. She says she can visit her son in Taganrog without a bribe now. She does not ask what you will do at a checkpoint." })),
+        choice("take-p", "Take it. Hide the Ukrainian one deeper.", fx({ set: { russianPassport: true }, dMarked: -10, hours: 6, dFatigue: 20, dChildFear: 8, log: "You took a Russian passport.", banner: "The queue is dull, and they are writing names down. That is the threat. You come home with a document that makes Sofia ask why the eagle is different. You say it is for travel. You do not say which border." })),
         choice("both-p", "Take it, and try the Ukrainian crossing this month before the lists thicken", fx({ set: { russianPassport: true }, next: "route-road-1", route: "road", hours: 5, log: "You took the Russian passport and turned toward a Ukrainian crossing." })),
       ],
     ),
@@ -266,13 +266,13 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-covid",
       "The crossings close",
       "Quarantine",
-      `The entry-exit checkpoints along the line are suspending passage. They call it quarantine. For a lot of people it is a locked door between a pension, a hospital, a parent, and a child. Sofia has a cough that is probably a cough. Medicine in the pharmacy is already a negotiation.\n\nIf you were going to leave this spring, the calendar has closed its hand.`,
+      `The entry-exit checkpoints along the line are suspending passage. They call it quarantine. For a lot of people it is a locked door between a pension, a hospital, a parent, and a child. Sofia has a cough that is probably only a cough. The pharmacy is already bargaining over the little it has left.\n\nIf you meant to leave this spring, the crossings have shut.`,
       "EECP crossings along the line of contact were closed in March 2020 for COVID quarantine.",
       [
         choice("meds", "Spend what you have at the pharmacy", fx({ hours: 2, dRub: -350, dUah: -100, dMedicine: 1, dChildFear: 4, log: "You bought medicine.", banner: "The pharmacist sells you what she has, not what the cough would want in a different country. Sofia takes it in jam. The jam is the last of the jam." })),
         choice("wait-c", "Keep her in and don't spend yet", fx({ ill: true, dChildFear: 6, log: "Sofia got ill while the crossings were shut.", banner: "The cough settles into her at night. You count the spaces between them like a person who has no doctor. The crossings stay shut. The radio talks about discipline." })),
         choice("try-c", "Go to the crossing anyway", "They are not letting people through.", {
-          ...fx({ hours: 8, dFatigue: 24, dChildFear: 14, dHealth: -6, log: "You went to a closed crossing.", banner: "You stand in a kind of queue that is really a refusal. A soldier on the Ukrainian side is a rumor past a strip of concrete. On this side a man says come back when they say the word. Sofia sleeps on your feet. You get home in the dark having spent a day becoming no one at a barrier." }),
+          ...fx({ hours: 8, dFatigue: 24, dChildFear: 14, dHealth: -6, log: "You went to a closed crossing.", banner: "You stand in what looks like a queue and is really a refusal. You cannot see the Ukrainian side. A man on this side tells you to come back when they reopen. Sofia sleeps on your feet. You get home in the dark, having spent the day being turned away." }),
         }),
       ],
     ),
@@ -282,7 +282,7 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-2224",
       "The war stops pretending it is only here",
       "24 February",
-      `Before dawn, the full-scale invasion begins. Missiles, columns, a speech. Donetsk was already on the wrong side of a line drawn in 2014, so nobody comes to conquer your stairwell this morning. The stairwell conquers itself: men shouting about units, a car with no plates, Tetiana crying because her nephew in Kharkiv is not picking up.\n\nThe corner of the screen changes. Civilian deaths are now the UN's count for the whole country, added to the Donbas years. A third number appears: children deported or forcibly transferred. It starts at zero because the register starts today, not because nobody has taken a child before. It will not stay at zero.\n\nSofia is twelve. She is old enough to be told, and young enough to be put on a bus by adults who have practiced the sentence.`,
+      `Before dawn, the full-scale invasion begins. Missiles, columns, a speech. Donetsk was already occupied, so nobody comes to take your stairwell this morning. What arrives is the stairwell itself: men shouting about units, a car with no plates, Tetiana crying because her nephew in Kharkiv is not picking up.\n\nThe numbers in the corner change. Civilian deaths are now the UN's count for the whole country, added to the Donbas years. A third number appears: children deported or forcibly transferred. It starts at zero because the register starts today, not because nobody has taken a child before. It will not stay at zero.\n\nSofia is twelve. She is old enough to be told what is happening, and young enough that a calm adult with a form can still put her on a bus.`,
       "Full-scale invasion, 24 February 2022. The children's deportation register is a 2022 record.",
       [
         choice("west-22", "Try to go west today, before the front hardens further", "This road is a battlefield within days.", fx({ next: "route-road-1", route: "road", log: "You tried to leave west on 24 February 2022." })),
@@ -299,10 +299,10 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       `The mobilization that the occupation authorities have threatened for years is in the street. They want men. You are not the person they grab first. The danger is the door, the list of who lives here, and the question of where ${HOUSE.husband} is — a man of military age registered to a flat he does not sleep in. Some women answer. Some women say the husband is dead. Both answers have a price.\n\nA clerk with two soldiers is working your entrance from the ground floor up.`,
       "Forcible mobilization in occupied Donetsk intensified as the full-scale invasion began.",
       [
-        choice("dead", "Say Andriy died in 2015", "A lie they may already be able to check.", fx({ dMarked: 4, dChildFear: 8, log: "You told them Andriy was dead.", banner: "The clerk writes it without looking up. Sofia, behind the bathroom door, hears you bury her father in a sentence. Later she will ask if it is true. You will have to unbury him with your hands." })),
+        choice("dead", "Say Andriy died in 2015", "A lie they may already be able to check.", fx({ dMarked: 4, dChildFear: 8, log: "You told them Andriy was dead.", banner: "The clerk writes it without looking up. Sofia, behind the bathroom door, hears you say her father is dead. Later she will ask if it is true. You will have to tell her you lied, after she has already heard the other version." })),
         choice("dnipro", "Say he is in Dnipro, working, since March 2014", "True. It marks the flat as having a man on the other side.", fx({ dMarked: 16, dChildFear: 10, log: "You told the truth about Andriy.", banner: "The soldier looks at the ceiling as if Dnipro were up there. He says you will hear from them. The clerk does not take Sofia's name. She takes yours, slowly, which is worse." })),
         choice("silent25", "Don't open. The list can skip a silent door, or kick it.", {
-          ...fx({ dMarked: 12, set: { searchTomorrow: true }, log: "You did not open for mobilization.", banner: "They bang, swear, move to Tetiana. You hear her voice, bright and false, offering tea. They do not come back tonight. You owe her a debt you cannot put in the cupboard." }),
+          ...fx({ dMarked: 12, set: { searchTomorrow: true }, log: "You did not open for mobilization.", banner: "They bang, swear, move to Tetiana. You hear her voice, bright and false, offering tea. They do not come back tonight. You owe her, and food will not cover it." }),
         }),
       ],
     ),
@@ -312,7 +312,7 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       "h-bus",
       "A bus for the children",
       "Camp",
-      `Tetiana has heard of a bus. Children, to a camp in Rostov oblast, away from the shelling, ten days, the woman said. Maybe longer if the city gets worse. Papers handled on the other side. Sofia is on a list the woman is making in a notebook with flowers on the cover.\n\nThis is the shape of the transfer: a rest, a camp, a handover of documents, a child who does not come back on the day the notebook promised. Not every bus was that. This offer has the smell of it. The register in the corner is how the state your daughter belongs to is trying to count what this kind of bus did.`,
+      `Tetiana has heard of a bus. Children, to a camp in Rostov oblast, away from the shelling, ten days, the woman said. Maybe longer if the city gets worse. Papers handled on the other side. Sofia is on a list the woman is making in a notebook with flowers on the cover.\n\nThis is how a lot of the transfers worked: a rest, a camp, documents handed over, a child who does not come back on the day that was promised. Not every bus was that. This offer sounds like one of those. The number in the corner is Ukraine trying to count children taken this way. The count is incomplete.`,
       "From 2022, Ukrainian authorities and later the ICC described a state policy of deporting and forcibly transferring children. Camps in Russia were documented by investigators including the Yale Humanitarian Research Lab.",
       [
         choice("nobus", "Take her name out of the notebook", fx({ dMarked: 10, dChildFear: 6, log: "You refused the bus.", banner: "You scratch the name out yourself before the woman can argue. She says you are hysterical, which is a word men used and now women use for each other. Sofia, who wanted the ten days to include a lake, will not speak to you at supper. She eats. You can survive not being spoken to." })),
@@ -329,9 +329,9 @@ const ON_DATE: Record<string, (s: GameState) => Card> = {
       `Putin announces a partial mobilization. In occupied Donetsk the hunting of men never really paused; the decree makes it louder. A boy of seventeen from the next stairwell is taken in the afternoon. Sofia watches from the kitchen window until you pull her back. She is twelve. She asks, very calmly, when they start taking girls.\n\nYou do not have a good answer. You have a door.`,
       "Russian partial mobilization announced 21 September 2022. Forced conscription in occupied territory continued through the year.",
       [
-        choice("hide-s", "Keep her out of the stairwell. Pack the bag again tonight.", fx({ dChildFear: 12, hours: 2, log: "You packed again after the boy was taken.", banner: "You check the birth certificate twice, like a person who does not trust paper to stay paper. The boy does not come back that night. His mother wails once, then stops, because wailing brings another knock." })),
+        choice("hide-s", "Keep her out of the stairwell. Pack the bag again tonight.", fx({ dChildFear: 12, hours: 2, log: "You packed again after the boy was taken.", banner: "You check the birth certificate twice. The boy does not come back that night. His mother wails once, then stops, because wailing brings another knock." })),
         choice("leave-mob", "Leave east before the lists get to this floor", fx({ next: "route-east-1", route: "east", log: "You left east during mobilization." })),
-        choice("leave-west-mob", "Try the west anyway. A battlefield is not a list.", fx({ next: "route-road-1", route: "road", log: "You tried the western road during mobilization." })),
+        choice("leave-west-mob", "Try the west anyway. Shells, not a conscription office.", fx({ next: "route-road-1", route: "road", log: "You tried the western road during mobilization." })),
       ],
     ),
 };
@@ -366,9 +366,9 @@ function slip(s: GameState): Card {
   const kids = childrenTaken(s.date);
   const kidLine =
     kids === null
-      ? "The children's register is not on the wall yet."
+      ? "There is no count of deported children yet. That record starts in 2022."
       : `Children deported or transferred, incomplete register: ${kids.toLocaleString("en-GB")}.`;
-  const body = `${PHASE_FACT[phase]}\n\nIn the flat: ${utilityLine(s)} ${rumor(s)}\n\nSince yesterday the civilian toll is ${delta === 0 ? "unchanged in this interpolation" : "up by " + delta}. Detained or missing, incomplete: ${det >= 0 ? "+" : ""}${det}. ${kidLine}\n\nNothing else is pinned to this exact date in the record this game carries. The stairwell is still a stairwell.`;
+  const body = `${PHASE_FACT[phase]}\n\nIn the flat: ${utilityLine(s)} ${rumor(s)}\n\nSince yesterday the civilian toll in this count is ${delta === 0 ? "the same" : "up by " + delta}. Detained or missing, incomplete: ${det >= 0 ? "+" : ""}${det}. ${kidLine}\n\nNothing else in the record this game carries is tied to this exact date. The stairwell is still a stairwell.`;
   return {
     id: "slip",
     kicker: `${weekday(s.date)} · ${longDate(s.date)}`,
@@ -394,7 +394,7 @@ function utilityLine(s: GameState): string {
   const bits = [
     s.flags.power ? "The power is on." : "The power is out.",
     s.flags.tap ? "The tap runs." : "The tap is dry.",
-    s.flags.gas ? "The gas answers the stove." : "The gas is dead.",
+    s.flags.gas ? "The gas works." : "The gas is off.",
     s.flags.heat ? "The radiators are lukewarm." : "The radiators are cold.",
   ];
   return bits.join(" ");
@@ -412,7 +412,7 @@ const RUMORS = [
 
 function rumor(s: GameState): string {
   const line = RUMORS[Math.floor(unit(s.date + "rumor") * RUMORS.length)];
-  return `In the stairwell they are saying: ${line} Treat that as a stairwell, not as a wire report.`;
+  return `In the stairwell they are saying: ${line} Treat that as gossip from the stairs, not as news.`;
 }
 
 function birthday(s: GameState): Card {
@@ -422,10 +422,10 @@ function birthday(s: GameState): Card {
     "birthday",
     "A birthday is a supply problem",
     `${HOUSE.child} turns ${age}`,
-    `She was born on 12 January 2010, in a hospital that still answers to the same city. Today she is ${age}. The war has had her since she was four. You can spend food on a kind of cake, or you can spend a truth, or you can sing with what the cupboard actually contains.\n\nOutside, ${PHASE_FACT[phaseOf(s.date)].split(". ")[0].toLowerCase()}.`,
+    `She was born on 12 January 2010, in a hospital in this city. Today she is ${age}. The war has had her since she was four. You can spend food on something like a cake, or you can just sing, or you can promise her you will try to leave.\n\nOutside, ${PHASE_FACT[phaseOf(s.date)].split(". ")[0].toLowerCase()}.`,
     "Sofia's birthday is fiction. The date's place in the war is not.",
     [
-      choice("cake", "Make a cake out of bread, jam if you have it, a candle", "Costs food.", fx({ dFood: -1, dChildFear: -14, dChildHunger: -20, hours: 1.2, log: `You made a bad cake for Sofia's ${age}th.`, banner: "It is not a cake. She treats it as one, which is a discipline you did not teach her. She blows the candle out and asks for one wish to be her father and the other to be a dog. You say wishes are not a menu." })),
+      choice("cake", "Make a cake out of bread, jam if you have it, a candle", "Costs food.", fx({ dFood: -1, dChildFear: -14, dChildHunger: -20, hours: 1.2, log: `You made a bad cake for Sofia's ${age}th.`, banner: "It is not really a cake. She treats it as one anyway. She blows the candle out and asks for one wish to be her father and the other to be a dog. You tell her she gets one wish, not a list." })),
       choice("sing", "Sing. Don't spend the food.", fx({ dChildFear: -6, dChildHunger: 6, log: "You sang instead of a cake.", banner: "Your voice is not good. She leans into your side anyway. The candle stays in the drawer." })),
       choice("promise", "Promise her you will try to leave this month", fx({ dChildFear: 4, log: "You promised to try to leave.", banner: "She nods like a person being given a job. Promises in this flat have a half-life. She will remember this one longer than the cake." })),
     ],
@@ -438,10 +438,10 @@ function searchCard(s: GameState): Card {
     "search",
     "They said they would come back",
     "The return",
-    `The knock is not curious this time. They have your floor. Sofia is already in the bathroom without being told, which is the education you never wanted to give her.\n\nMarked, in the only sense that matters: they have been here before.`,
+    `The knock is not a neighbor this time. They know the floor. Sofia is already in the bathroom without being told, which is a habit you never wanted her to learn.\n\nThey have been here before. That is why they know the door.`,
     "Return visits after a refused search were a common fear in occupied apartment blocks. This visit is dramatized.",
     [
-      choice("open-s", "Open. Be boring. Show the Ukrainian passport.", fx({ hours: 1, dMarked: -4, dChildFear: 12, log: "You showed the passport.", banner: "Boring works halfway. They look at the passport as if it were a symptom. They do not take it. They take the good knife. Sofia stays behind the door and does not make a sound. You will be proud of that and sick about it in the same breath." })),
+      choice("open-s", "Open. Be boring. Show the Ukrainian passport.", fx({ hours: 1, dMarked: -4, dChildFear: 12, log: "You showed the passport.", banner: "Being dull works halfway. They look at the Ukrainian passport as if it were evidence. They do not take it. They take the good knife. Sofia stays behind the door and does not make a sound. You are proud of that, and sick about it." })),
       choice("rub-s", "Open. Show the Russian passport if you have it.", s.flags.russianPassport ? "You have it." : "You don't have one.", s.flags.russianPassport
         ? fx({ hours: 0.6, dMarked: -8, dChildFear: 8, log: "The Russian passport shortened the visit.", banner: "The document changes the temperature of the room. They still look in the wardrobe. They leave faster. Sofia asks why you have two countries in a drawer. You say later." })
         : fx({ hours: 0.4, dMarked: 6, banner: "You pat a drawer that does not help you. They notice the pat.", log: "You bluffed a passport you don't have." })),
@@ -472,17 +472,17 @@ function incidentFor(s: GameState): Card | null {
 function water(s: GameState): Card {
   return card(s, "inc-water", "The tap", "Brown, then nothing", `The tap coughs and gives you a colour you don't cook with. People are already in the courtyard with buckets, which is how you learn a main has gone. Sofia is thirsty in the specific, accusing way of children.`, "Water cuts followed shelling and infrastructure failure across Donetsk from 2014 on.", [
     choice("bucket", "Take the buckets down", "An hour in the open.", {
-      ...fx({ hours: 1.5, dWater: 8, dFatigue: 10, dChildFear: 6, log: "You carried water up.", banner: "The queue is polite and ugly. You get eight liters that will need boiling. Your shoulders file a complaint." }),
+      ...fx({ hours: 1.5, dWater: 8, dFatigue: 10, dChildFear: 6, log: "You carried water up.", banner: "The queue is polite and ugly. You get eight liters that will need boiling. Your shoulders hurt on the stairs." }),
       pFail: { p: phaseOf(s.date) === "hot" || phaseOf(s.date) === "winter" || phaseOf(s.date) === "invasion" ? 0.12 : 0.03, salt: "bucket", fail: fx({ ending: "death-shell", log: "The queue was in the open." }) },
     }),
     choice("save", "Ration what is already in the flat", fx({ dChildThirst: 12, dThirst: 10, log: "You rationed water.", banner: "You pour a cup for her and a smaller cup for you. She notices the sizes. She does not argue. That hurts more than an argument." })),
-    choice("tetiana-w", "Ask Tetiana. She has a bathtub full from last night.", fx({ hours: 0.5, dWater: 4, dMarked: 1, log: "Tetiana shared water.", banner: "She gives you four liters and the news, which is mostly fear. You leave her half a bar of soap. It is not enough. It is a relationship." })),
+    choice("tetiana-w", "Ask Tetiana. She has a bathtub full from last night.", fx({ hours: 0.5, dWater: 4, dMarked: 1, log: "Tetiana shared water.", banner: "She gives you four liters and the news, which is mostly fear. You leave her half a bar of soap. It is not a fair trade. It is how the two of you stay neighbors." })),
   ]);
 }
 
 function fever(s: GameState): Card {
   return card(s, "inc-fever", "Night", "She is hot", `Sofia's forehead is a bad thermometer: too hot, and she is trying not to make a fuss, which is when you worry. The pharmacy may have something. It may have a queue and a price.`, "Childhood fever in a city with a broken supply of medicine. Dramatized.", [
-    choice("pharm", "Go to the pharmacy", shopHint(s), fx({ hours: 2, dMedicine: 1, dRub: -200, dUah: -80, ill: false, dChildHealth: 8, log: "You got medicine for the fever.", banner: "You get a box. The pharmacist does not meet your eye, as if fever were political. You dose Sofia by the clock. By evening she is merely ill, which is a promotion." })),
+    choice("pharm", "Go to the pharmacy", shopHint(s), fx({ hours: 2, dMedicine: 1, dRub: -200, dUah: -80, ill: false, dChildHealth: 8, log: "You got medicine for the fever.", banner: "You get a box. The pharmacist does not meet your eye, as if a child's fever were a political question. You dose Sofia by the clock. By evening she is only ill, not in danger." })),
     choice("cloth", "Cool cloths. Save the money.", fx({ hours: 3, ill: true, dChildHealth: -6, dChildFear: 8, log: "You treated the fever with cloths.", banner: "The cloths help until they don't. She sleeps. You don't. In the morning she is still here, which is the only metric you trust." })),
     choice("both-f", "Cloths now, pharmacy if she is worse at noon", fx({ hours: 4, dMedicine: 1, dUah: -50, dChildHealth: 4, ill: false, log: "You watched the fever and then went.", banner: "Noon is worse. You go. The waiting is the part you will remember, not the walk." })),
   ]);
@@ -508,12 +508,12 @@ function market(s: GameState): Card {
   return card(s, "inc-mkt", "The row", "Prices", `The woman who sells from a crate says buckwheat is a different number than yesterday. She also says a seat in a car to the crossing is a number. Sofia holds your coat and does the arithmetic of wanting an apple.`, "Occupation markets and checkpoint seats were a real economy. Prices here are dramatized.", [
     choice("buy-m", "Buy food. Skip the apple if you must.", undefined, { special: "shop" }),
     choice("seat-m", "Ask about the seat in the car", fx({ next: "route-road-1", route: "road", dUah: -200, dRub: -300, log: "You paid for a rumor of a seat." })),
-    choice("walk-m", "Walk home with nothing. Don't let her see you hesitate.", fx({ dChildFear: 6, dChildHunger: 8, log: "You bought nothing.", banner: "The apple stays on the crate. Sofia does not ask. You talk about the puddles all the way home, a conversation shaped like a hole." })),
+    choice("walk-m", "Walk home with nothing. Don't let her see you hesitate.", fx({ dChildFear: 6, dChildHunger: 8, log: "You bought nothing.", banner: "The apple stays on the crate. Sofia does not ask. You talk about the puddles all the way home so neither of you has to mention it." })),
   ]);
 }
 
 function glass(s: GameState): Card {
-  return card(s, "inc-glass", "The window", "A star in the glass", `Something lands close enough to put a star in the bedroom glass. Not a direct hit. The difference between those sentences is a few meters and the rest of a life. Sofia is ${s.child.fear > 60 ? "already on the floor" : "standing, which you correct"}.`, "Residential damage in Donetsk from indirect fire, 2014–2022.", [
+  return card(s, "inc-glass", "The window", "A star in the glass", `Something lands close enough to crack the bedroom glass. Not a direct hit. A few meters over and it would have been the room, not the window. Sofia is ${s.child.fear > 60 ? "already on the floor" : "standing, so you pull her down"}.`, "Residential damage in Donetsk from indirect fire, 2014–2022.", [
     choice("tape", "Tape it. Inner room. Don't go look at the crater.", fx({ hours: 1, set: { cracked: true }, dChildFear: 10, log: "You taped the glass and stayed in.", banner: "Tape, cardboard, a blanket. The room looks like a wound dressed by a person with no training. It holds." })),
     choice("look-g", "Go down and see where it hit", "The courtyard is open.", {
       ...fx({ hours: 0.6, set: { cracked: true }, dChildFear: 8, log: "You went down to look.", banner: "A tree is split. A car alarm does the mourning. No body in the courtyard. You go back up before your luck notices you." }),
@@ -524,7 +524,7 @@ function glass(s: GameState): Card {
 }
 
 function phone(s: GameState): Card {
-  return card(s, "inc-phone", "A number you know", HOUSE.husband, `The phone rings. It is ${HOUSE.husband}, or a recording of his habit of saying your name before anything else. The line is a country long and full of other people listening, or nobody, you can never tell.`, "Calls across the line were intermittent from 2014 and worse after 2022.", [
+  return card(s, "inc-phone", "A number you know", HOUSE.husband, `The phone rings. It is ${HOUSE.husband}. He still says your name before anything else. The line crosses a border, and you never know who else is listening.`, "Calls across the line were intermittent from 2014 and worse after 2022.", [
     choice("talk-p", "Talk. Put Sofia on.", fx({ dPhone: -18, dChildFear: -10, log: "Sofia spoke to Andriy.", banner: "He sounds older. He asks practical questions you experience as tenderness. She tells him about a cat that does not exist, to entertain him. He believes in the cat. Let him." })),
     choice("plan-p", "Tell him you are coming. Make him meet you.", fx({ dPhone: -18, next: "route-road-1", route: "road", log: "You told Andriy you were coming." })),
     choice("short-p", "Keep it short. The battery and the listeners.", fx({ dPhone: -8, log: "You kept the call short.", banner: "You say alive, Sofia alive, don't come, send money if the channel exists. He says I love you in the flat voice of a man in an office. You believe him because the alternative is expensive." })),
@@ -534,17 +534,17 @@ function phone(s: GameState): Card {
 function cold(s: GameState): Card {
   return card(s, "inc-cold", "The radiators", "Winter in a panel block", `The heat is a rumor. Breath shows in the kitchen. Sofia sleeps in two sweaters and still hunts your side of the blanket in her sleep. You can burn the night on the gas if the gas is alive, or go down to Tetiana, who has a heater and a nephew who asks questions.`, "Winter heating failures were recurrent in damaged districts.", [
     choice("gas-c", "Sleep in the kitchen with the stove lit", s.flags.gas || s.supplies.gasCan > 0 ? "Uses gas." : "You have no gas.", {
-      ...fx({ hours: 8, set: { warmKitchen: true }, dGasCan: s.flags.gas ? 0 : -1, dChildHealth: 4, dChildFear: -4, log: "You slept by the stove.", banner: "You doze sitting up like a guard who loves the prisoner. In the morning the windows are painted with frost and she is the right temperature. You count that as a wage." }),
+      ...fx({ hours: 8, set: { warmKitchen: true }, dGasCan: s.flags.gas ? 0 : -1, dChildHealth: 4, dChildFear: -4, log: "You slept by the stove.", banner: "You doze sitting up so you will wake if the flame goes out. In the morning the windows are painted with frost and she is warm. You count that as the night's work." }),
       disabled: !s.flags.gas && s.supplies.gasCan <= 0,
     }),
-    choice("tet-c", "Go to Tetiana's for the night", fx({ hours: 8, dChildFear: 2, dMarked: 2, dChildHealth: 3, log: "You slept at Tetiana's.", banner: "Her nephew is sixteen and already speaking in slogans he doesn't own. You say nothing. Sofia sleeps. Warmth is also a politics, and tonight you take the warmth." })),
-    choice("endure-c", "Stay in your own beds. Save the debt.", fx({ dChildHealth: -8, dHealth: -6, dChildFear: 6, log: "You endured the cold.", banner: "You get through it. In the morning her lips are wrong and you rub them with your thumbs and hate the heroism of rubbing." })),
+    choice("tet-c", "Go to Tetiana's for the night", fx({ hours: 8, dChildFear: 2, dMarked: 2, dChildHealth: 3, log: "You slept at Tetiana's.", banner: "Her nephew is sixteen and already repeating slogans he does not understand. You say nothing about them. Sofia sleeps. You take the warmth." })),
+    choice("endure-c", "Stay in your own beds. Save the debt.", fx({ dChildHealth: -8, dHealth: -6, dChildFear: 6, log: "You endured the cold.", banner: "You get through it. In the morning her lips are the wrong color. You rub them with your thumbs and know it is not enough." })),
   ]);
 }
 
 function job(s: GameState): Card {
-  return card(s, "inc-job", "A wage", "Someone needs hands", `A woman who runs a stall on the row needs a second pair of hands three mornings a week. The pay is rubles, under the table of a table that is a crate. The other offer, if you are not already in the school office, is filing there. One of these jobs feeds a child. Both of them put your face where administrators can see it.`, "Household economies under occupation. Dramatized wages.", [
-    choice("market-job", "Take the stall", fx({ set: { job: "market" }, dRub: 500, dMarked: 2, log: "You took work on the market row.", banner: "Your hands crack. The money is real. Sofia comes sometimes and is good at making change, which is not a childhood you ordered." })),
+  return card(s, "inc-job", "A wage", "Someone needs hands", `A woman who sells from a crate needs a second pair of hands three mornings a week. The pay is rubles, off the books. The other offer, if you are not already in the school office, is filing there. Either job feeds a child. Both put your face where administrators can see it.`, "Household economies under occupation. Dramatized wages.", [
+    choice("market-job", "Take the stall", fx({ set: { job: "market" }, dRub: 500, dMarked: 2, log: "You took work on the market row.", banner: "Your hands crack. The money is real. Sofia comes sometimes and is good at making change. That is not the childhood you wanted for her." })),
     choice("school-job", "Take the school office", fx({ set: { job: "school", enrolled: true }, dRub: 700, dMarked: -4, log: "You took the school office.", banner: "The folders multiply. Sofia is enrolled because you cannot file children all day and leave yours as an absence. In the evening you undo one sentence of what the day taught her. Some evenings you are too tired, and the sentence stays." })),
     choice("no-job", "Refuse both. Stay unlisted a little longer.", fx({ dMarked: 4, log: "You refused the work.", banner: "You keep the day. You do not keep the money. The cupboard is not impressed by your principles." })),
   ]);
@@ -567,7 +567,7 @@ export function forcedMorning(s: GameState): boolean {
 
 export function cardById(id: string, s: GameState): Card | null {
   if (id === "inc-knock-2") {
-    return card(s, "inc-knock-2", "He still won't say his name", "Open, or make a problem", `You asked. He answered with the door. Sofia is holding the bathroom handle from the inside.`, "Dramatized.", [
+    return card(s, "inc-knock-2", "He still won't say his name", "Open, or make a problem", `You asked who it was. He told you to open the door. Sofia is holding the bathroom handle from the inside.`, "Dramatized.", [
       choice("open2", "Open", undefined, {
         ...fx({ hours: 0.7, dMarked: 6, dChildFear: 12, log: "You opened after asking.", banner: "They do the rounds of the rooms with their eyes. They like the drawing if it is burned and dislike it if it is on the fridge. They leave you your child." }),
         pFail: { p: 0.1, salt: "k2b", fail: fx({ ending: "detained" }) },
@@ -617,7 +617,7 @@ function routeCard(id: string, s: GameState): Card | null {
     ]);
   }
   if (id === "route-road-3") {
-    return card(s, id, "The other side", "She is through", `Past the last bored man there is a road that is merely a road. Sofia is shaking and then she is hungry, which is how you know the worst minute is over. Somewhere ahead is a registration desk for displaced people, a school, a rent, a war that is not finished.\n\n${HOUSE.husband} ${unit(s.date + "andriywait") > 0.45 ? "is on the platform at the first station, thinner, holding a bag of tangerines like a fool. You let him be a fool." : "is not there. His phone rings in a pocket you cannot see. You are still out."}`, "IDP registration was how people from Donetsk re-entered Ukrainian administration.", [
+    return card(s, id, "The other side", "She is through", `Past the last bored man there is a road that is only a road. Sofia is shaking, and then she is hungry, which is how you know the worst minute is over. Ahead is a desk where displaced people register, then a school, a rent, and a war that is not finished.\n\n${HOUSE.husband} ${unit(s.date + "andriywait") > 0.45 ? "is on the platform at the first station, thinner, holding a bag of tangerines. You let him." : "is not there. His phone rings somewhere you cannot see. You are still out."}`, "IDP registration was how people from Donetsk re-entered Ukrainian administration.", [
       choice("arrive", "Hold her hand and walk toward the desk", fx({ ending: "escaped-west" })),
     ]);
   }
@@ -634,7 +634,7 @@ function routeCard(id: string, s: GameState): Card | null {
     ]);
   }
   if (id === "route-mari-2") {
-    return card(s, id, "The sea is not the point", "You reach Ukrainian-held ground", `The city, in the years it holds, is not gentle. It is under Ukrainian administration. That was the task. Sofia wakes and asks if this is Dnipro. You say not yet. Yet is a large word, and you spend it carefully.`, undefined, [
+    return card(s, id, "The sea is not the point", "You reach Ukrainian-held ground", `The city, in the years it holds, is not gentle. It is under Ukrainian administration. That was the task. Sofia wakes and asks if this is Dnipro. You say not yet, and you do not name a day.`, undefined, [
       choice("m-end", "Stay on this side of the line", fx({ ending: "escaped-west" })),
     ]);
   }
@@ -656,7 +656,7 @@ function routeCard(id: string, s: GameState): Card | null {
   }
   if (id === "route-east-2") {
     const late = s.date >= "2022-02-24";
-    return card(s, id, "Rostov side", "Alive, listed or not", `You are across. Sofia is with you. ${late ? "They photographed the birth certificate. That is a kind of theft that leaves the paper in your hand." : "The stamp is ugly and ordinary."} A gymnasium floor, a relative of a relative, a meal that is too salty. In the morning someone will talk to you about school.`, undefined, [
+    return card(s, id, "Rostov side", "Alive, listed or not", `You are across. Sofia is with you. ${late ? "They photographed the birth certificate. You still have the paper. They have the copy." : "The stamp is ugly and ordinary."} A gymnasium floor, a relative of a relative, a meal that is too salty. In the morning someone will talk to you about school.`, undefined, [
       choice("e-stay", "Stay. Sleep. Let the game call this what it is.", fx({ ending: "escaped-east" })),
       choice("e-loop", s.date < "2016-01-01" ? "Try to loop north and back into Ukraine" : "That route is a story from the first year. Don't.", s.date < "2016-01-01" ? "People did this. It often failed." : "Too late for the casual loop.", s.date < "2016-01-01"
         ? { ...fx({ next: "route-road-3" }), pFail: { p: 0.4, salt: "loop", fail: fx({ ending: "detained", banner: "The second border keeps you." }) } }
@@ -670,7 +670,7 @@ function routeCard(id: string, s: GameState): Card | null {
     ]);
   }
   if (id === "route-train-2") {
-    return card(s, id, "The carriage", "A man asks if she is yours", `He is not in a uniform you recognize. He likes the question more than he likes the answer. Other passengers study the ads above the windows.`, undefined, [
+    return card(s, id, "The carriage", "A man asks if she is yours", `He is not wearing a uniform you recognize. He enjoys the question. The other passengers study the advertisements above the windows.`, undefined, [
       choice("t-yes", "Yes. Here is the birth certificate.", s.flags.birthCert ? undefined : "You don't have it in the bag.", s.flags.birthCert
         ? fx({ next: "route-train-3", banner: "He reads the patronymic twice and loses interest. Boredom saves you." })
         : fx({ dChildFear: 10, next: "route-train-3", banner: "You say the certificate is at home. He sits down across the aisle. He does not get off at the next stop." })),
@@ -681,7 +681,7 @@ function routeCard(id: string, s: GameState): Card | null {
     ]);
   }
   if (id === "route-train-3") {
-    return card(s, id, "Past the last suburb", "Ukrainian uniforms", `At a stop that is really a check, the uniforms change. You are more frightened of the relief than of the rifles, because relief makes people sloppy. They look at the passport. They let the train go.`, undefined, [
+    return card(s, id, "Past the last suburb", "Ukrainian uniforms", `At a stop that is really a check, the uniforms change. You are more afraid of your own relief than of the rifles, because relief makes people careless. They look at the passport. They let the train go.`, undefined, [
       choice("t-end", "Stay on until the city", fx({ ending: "escaped-west" })),
     ]);
   }
@@ -766,7 +766,7 @@ The 14,000 figure sometimes quoted for these years is the UN's estimate of all c
 
 From 24 February 2022 the corner adds the UN's countrywide civilian toll for the full-scale invasion, 8,428 recorded for 2022, weighted toward March and April. That number is Ukraine, not only this district. Mariupol is in Donetsk oblast. Most of the dead are not.
 
-Detained or missing is an incomplete curve, not a blotter. It gestures at OHCHR and OSCE reporting on arbitrary detention, torture, and disappearance — hundreds already in 2014, thousands across the occupation, a sharp rise with filtration in 2022. It does not claim to know today.
+Detained or missing is an incomplete estimate, not a day-by-day list. It follows OHCHR and OSCE reporting on arbitrary detention, torture, and disappearance — hundreds already in 2014, thousands across the occupation, a sharp rise with filtration in 2022. It does not claim to know who was taken on a given morning.
 
 Children deported or forcibly transferred stays hidden until 24 February 2022. That is when the policy, and the Ukrainian register of it, begin. The curve passes through rough public estimates and ends the year at 13,800, inside the range officials cited as the register grew. It is not a daily census. Eighty children died on MH17 in 2014. They are inside the death toll for 17 July. They are not moved into the later register. Different crimes.
 

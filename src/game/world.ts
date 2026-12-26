@@ -85,6 +85,7 @@ export function createWorld(
 
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
+  const texs: THREE.Texture[] = [];
   const walls: Wall[] = [];
 
   function mat(m: THREE.Material) {
@@ -114,6 +115,20 @@ export function createWorld(
   const wallMat = mat(new THREE.MeshStandardMaterial({ map: stripeTex(), roughness: 0.9 }));
   const rugM = mat(new THREE.MeshStandardMaterial({ color: 0x6e2e2a, roughness: 0.95 }));
   const crackMat = mat(new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.4, transparent: true, opacity: 0.0 }));
+
+  const plasterMap = plasterTex();
+  (plaster as THREE.MeshStandardMaterial).map = plasterMap;
+  (plaster as THREE.MeshStandardMaterial).color.set(0xffffff);
+  (plasterB as THREE.MeshStandardMaterial).map = plasterMap;
+  (plasterB as THREE.MeshStandardMaterial).color.set(0xf2e6d4);
+  const lino = linoleumTex();
+  (floorM as THREE.MeshStandardMaterial).map = lino;
+  (floorM as THREE.MeshStandardMaterial).color.set(0xffffff);
+  (floorM as THREE.MeshStandardMaterial).roughness = 0.72;
+  const grain = woodTex();
+  (wood as THREE.MeshStandardMaterial).map = grain;
+  (wood as THREE.MeshStandardMaterial).color.set(0xffffff);
+  texs.push(plasterMap, lino, grain);
 
   function addMesh(mesh: THREE.Mesh) {
     scene.add(mesh);
@@ -221,6 +236,110 @@ export function createWorld(
   block(dark, -1.15, 1.3, 4.55, 0.12, 1.1, 0.4);
   // Calendar
   block(new THREE.MeshStandardMaterial({ map: paperTex(), roughness: 0.9 }), -1.6, 1.7, 0.72, 0.02, 0.42, 0.32);
+
+  dressFlat();
+
+  function dressFlat() {
+    const enamel = mat(new THREE.MeshStandardMaterial({ color: 0xe7e2d8, roughness: 0.42, metalness: 0.08 }));
+    const cooktop = mat(new THREE.MeshStandardMaterial({ color: 0x1c1b1a, roughness: 0.35, metalness: 0.4 }));
+    const chrome = mat(new THREE.MeshStandardMaterial({ color: 0xd5d8dc, roughness: 0.22, metalness: 0.85 }));
+    const burner = mat(new THREE.MeshStandardMaterial({ color: 0x3a3532, roughness: 0.55, metalness: 0.4 }));
+    const pillow = mat(new THREE.MeshStandardMaterial({ color: 0xf0e6d4, roughness: 0.92 }));
+    const cushion = mat(new THREE.MeshStandardMaterial({ color: 0x6a5344, roughness: 0.9 }));
+    const curtain = mat(new THREE.MeshStandardMaterial({ color: 0xc4b59a, roughness: 0.88, side: THREE.DoubleSide }));
+    const radioM = mat(new THREE.MeshStandardMaterial({ color: 0x6d4a32, roughness: 0.7 }));
+    const speaker = mat(new THREE.MeshStandardMaterial({ color: 0x241c18, roughness: 0.8 }));
+
+    function tube(m: THREE.Material, x: number, y: number, z: number, r: number, len: number, axis: "x" | "y" | "z") {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m);
+      mesh.position.set(x, y, z);
+      if (axis === "x") mesh.rotation.z = Math.PI / 2;
+      if (axis === "z") mesh.rotation.x = Math.PI / 2;
+      addMesh(mesh);
+    }
+    function ring(m: THREE.Material, x: number, y: number, z: number, r: number) {
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 6, 16), m);
+      mesh.position.set(x, y, z);
+      mesh.rotation.x = Math.PI / 2;
+      addMesh(mesh);
+    }
+
+    // Stove: enamel body is already there. Cooktop, four burners, oven door, handle.
+    block(cooktop, -3.85, 0.92, -0.35, 0.66, 0.02, 0.58);
+    ring(burner, -4.0, 0.94, -0.5, 0.07);
+    ring(burner, -3.7, 0.94, -0.5, 0.07);
+    ring(burner, -4.0, 0.94, -0.22, 0.055);
+    ring(burner, -3.7, 0.94, -0.22, 0.055);
+    block(enamel, -3.85, 0.48, -0.05, 0.58, 0.42, 0.02);
+    tube(chrome, -3.85, 0.48, -0.02, 0.012, 0.36, "x");
+    block(chrome, -3.48, 0.7, -0.35, 0.03, 0.16, 0.04);
+
+    // Fridge door seam and handle
+    block(enamel, -3.4, 1.15, 1.7, 0.02, 1.15, 0.5);
+    tube(chrome, -3.38, 1.15, 1.95, 0.014, 0.42, "y");
+
+    // Sink: basin cut, faucet, two taps
+    block(chrome, -3.9, 1.37, 0.55, 0.36, 0.02, 0.26);
+    block(cooktop, -3.9, 1.38, 0.55, 0.28, 0.015, 0.18);
+    tube(chrome, -3.9, 1.52, 0.4, 0.015, 0.22, "y");
+    tube(chrome, -3.9, 1.62, 0.48, 0.012, 0.16, "z");
+
+    // Wall cupboard over the sink
+    block(frame, -4.15, 2.05, 0.55, 0.32, 0.55, 0.7);
+    block(enamel, -3.98, 2.05, 0.55, 0.02, 0.48, 0.62);
+
+    // Table needs the other two legs. A chair for Sofia.
+    block(wood, -2.55, 0.36, 0.8, 0.08, 0.7, 0.08);
+    block(wood, -2.05, 0.36, 0.3, 0.08, 0.7, 0.08);
+    block(wood, -1.72, 0.32, 1.05, 0.08, 0.64, 0.08);
+    block(wood, -1.95, 0.32, 1.05, 0.08, 0.64, 0.08);
+    block(wood, -1.83, 0.62, 1.05, 0.34, 0.04, 0.34);
+    block(wood, -1.83, 0.86, 0.92, 0.34, 0.32, 0.04);
+
+    // Curtains either side of the kitchen window
+    block(curtain, -4.22, 1.5, -0.28, 0.02, 1.15, 0.16);
+    block(curtain, -4.22, 1.5, 0.98, 0.02, 1.15, 0.16);
+    tube(wood, -4.2, 2.12, 0.35, 0.015, 1.55, "z");
+
+    // Sofa arms and a separate seat cushion so it isn't one brick
+    block(sofaM, 1.42, 0.5, 1.15, 0.16, 0.55, 0.72);
+    block(sofaM, 2.88, 0.5, 1.15, 0.16, 0.55, 0.72);
+    block(cushion, 2.15, 0.68, 1.2, 1.28, 0.1, 0.55);
+    block(cushion, 1.7, 0.78, 0.9, 0.42, 0.28, 0.1);
+    block(cushion, 2.55, 0.78, 0.9, 0.42, 0.28, 0.1);
+
+    // Television bezel, screen, legs
+    block(cooktop, 3.5, 1.15, -0.55, 0.04, 0.48, 0.78);
+    block(new THREE.MeshStandardMaterial({ color: 0x1a2830, roughness: 0.25, metalness: 0.15 }), 3.47, 1.15, -0.55, 0.02, 0.4, 0.68);
+    block(wood, 3.4, 0.78, -0.85, 0.06, 0.08, 0.06);
+    block(wood, 3.4, 0.78, -0.25, 0.06, 0.08, 0.06);
+
+    // Radio on the side cabinet
+    block(radioM, 1.15, 0.92, -0.15, 0.28, 0.16, 0.16);
+    block(speaker, 1.15, 0.92, -0.06, 0.08, 0.08, 0.01);
+    tube(chrome, 1.22, 1.08, -0.15, 0.004, 0.16, "y");
+
+    // Bed: headboard, pillow, folded blanket
+    block(wood, -2.5, 0.55, -5.05, 1.42, 0.55, 0.08);
+    block(pillow, -2.5, 0.56, -4.75, 0.7, 0.1, 0.32);
+    block(cloth, -2.5, 0.54, -3.45, 1.2, 0.08, 0.45);
+    block(wood, 2.15, 0.5, -5.05, 1.22, 0.42, 0.08);
+    block(pillow, 2.15, 0.52, -4.8, 0.5, 0.08, 0.28);
+
+    // Nightstand under the phone, so it isn't floating
+    block(wood, -3.45, 0.32, -3.35, 0.38, 0.55, 0.34);
+    block(cooktop, -3.28, 0.64, -3.35, 0.12, 0.02, 0.06);
+
+    // Bathroom: basin rim and a bucket
+    block(enamel, -3.15, 0.66, 4.15, 0.7, 0.06, 0.42);
+    tube(chrome, -3.15, 0.82, 3.95, 0.012, 0.18, "y");
+    block(metal, -3.45, 0.16, 4.65, 0.22, 0.28, 0.22);
+
+    // Coat hooks, not a floating slab
+    tube(wood, -1.15, 1.85, 4.55, 0.012, 0.36, "z");
+    block(dark, -1.22, 1.35, 4.4, 0.06, 0.7, 0.08);
+    block(cloth, -1.08, 1.25, 4.62, 0.06, 0.85, 0.1);
+  }
 
   // Outside
   block(concrete, -9.5, 4, 0, 4, 10, 14);
@@ -374,7 +493,7 @@ export function createWorld(
     const onRoute = !!state.route;
 
     if (!paused) {
-      yaw -= input.lookDx * 0.004;
+  yaw -= input.lookDx * 0.0058;
       pitch -= input.lookDy * 0.004;
       input.lookDx = 0;
       input.lookDy = 0;
@@ -546,6 +665,7 @@ export function createWorld(
       ro.disconnect();
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
+      texs.forEach((t) => t.dispose());
       renderer.dispose();
       if (window.__controlsTest === probe) delete window.__controlsTest;
     },
@@ -564,6 +684,75 @@ function roomAt(x: number, z: number) {
   if (z < -1.05) return "Sofia's room";
   if (x < -0.05) return "Kitchen";
   return "Living room";
+}
+
+function plasterTex() {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#e3d5c0";
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 700; i++) {
+    const a = Math.random() * 0.09;
+    g.fillStyle = `rgba(70,50,30,${a})`;
+    g.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2, 1 + Math.random() * 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2.5, 2);
+  return t;
+}
+
+function linoleumTex() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#c4a27a";
+  g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      g.fillStyle = (x + y) % 2 === 0 ? "#b8926a" : "#d4b48a";
+      g.fillRect(x * 32 + 1, y * 32 + 1, 30, 30);
+      g.strokeStyle = "rgba(70,45,25,0.25)";
+      g.strokeRect(x * 32 + 1, y * 32 + 1, 30, 30);
+    }
+  }
+  for (let i = 0; i < 80; i++) {
+    g.fillStyle = "rgba(60,40,20,0.08)";
+    g.fillRect(Math.random() * 256, Math.random() * 256, 8, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(5, 7);
+  return t;
+}
+
+function woodTex() {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 64;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#7a5236";
+  g.fillRect(0, 0, 128, 64);
+  g.strokeStyle = "rgba(40,22,12,0.35)";
+  for (let y = 4; y < 64; y += 7) {
+    g.beginPath();
+    g.moveTo(0, y);
+    for (let x = 0; x <= 128; x += 8) g.lineTo(x, y + Math.sin(x * 0.2 + y) * 1.5);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1, 1);
+  return t;
 }
 
 function stripeTex() {

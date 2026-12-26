@@ -1,7 +1,7 @@
 export const ENDINGS: Record<string, { title: string; body: string }> = {
   "death-you": {
     title: "The flat goes quiet",
-    body: "Your health gives out before you get her out. Sofia is four, or older, depending on the year you let the cupboard stay empty. A neighbor will find one of you. The record will not have your name. The corner of the screen will still go up tomorrow, because it was never only this kitchen.",
+    body: "Your health gives out before you get her out. Sofia is four, or older, depending on the year you let the cupboard stay empty. A neighbor will find one of you. The record will not have your name. The count in the corner will still go up tomorrow, because it was never only this kitchen.",
   },
   "death-child": {
     title: "Sofia",
@@ -13,15 +13,15 @@ export const ENDINGS: Record<string, { title: string; body: string }> = {
   },
   "death-road": {
     title: "The road",
-    body: "You do not arrive. The road out of Donetsk in those years was a checkpoint, a field, and somebody else's weapon. Sofia is with you in the car, and then the record stops being a game. Corridors were announced and still shelled. Turning back was sometimes the whole skill.",
+    body: "You do not arrive. The road out of Donetsk in those years was a checkpoint, a field, and somebody else's weapon. Sofia is with you in the car, and then there is no next choice. Corridors were announced and still shelled. Turning back was sometimes the whole skill.",
   },
   detained: {
     title: "They keep you",
-    body: "You are taken. In 2014 that usually meant a basement run by the armed groups in the city: questions, a beating, no lawyer, no clock. Later it meant a filtration point and a list. Some people came home. This time the door of flat 14 stays shut, and Sofia's name is no longer next to yours. The detained count in the corner is an incomplete curve, not a promise that you will be found.",
+    body: "You are taken. In 2014 that usually meant a basement run by the armed groups in the city: questions, a beating, no lawyer, no clock. Later it meant a filtration point and a list. Some people came home. This time the door of flat 14 stays shut, and Sofia's name is no longer next to yours. The detained count in the corner is an incomplete estimate, not a promise that you will be found.",
   },
   "child-taken": {
     title: "The bus",
-    body: "They said camp. They said rest, away from the shelling. Sofia gets on because you put her on, or because you were no longer in the room when the list was read. From 2022, Ukrainian authorities kept a register of children deported or forcibly transferred to Russia and to occupied territory. The ICC later issued arrest warrants over that policy. The number in the corner is a curve through an incomplete register, not a roll call. She is on it. You are still at Volochaivska 66.",
+    body: "They said camp. They said rest, away from the shelling. Sofia gets on because you put her on, or because you were no longer in the room when the list was read. From 2022, Ukrainian authorities kept a register of children deported or forcibly transferred to Russia and to occupied territory. The ICC later issued arrest warrants over that policy. The number in the corner is drawn from that incomplete register, not a roll call. She is on it. You are still at Volochaivska 66.",
   },
   "escaped-west": {
     title: "Government-held Ukraine",
@@ -33,6 +33,6 @@ export const ENDINGS: Record<string, { title: string; body: string }> = {
   },
   stayed: {
     title: "1 January 2023",
-    body: "You are still in flat 14. Sofia is twelve, turning thirteen in twelve days. The city has been out of Ukrainian administration for almost nine years. The full-scale invasion is ten months old. The children's register in the corner is in the tens of thousands and still incomplete. The civilian toll is no longer a Donbas figure; it is a country. You cooked, and washed, and slept, and did not go. That was one of the real choices. It is not the end of the war. It is only as far as this flat is willing to play.",
+    body: "You are still in flat 14. Sofia is twelve, turning thirteen in twelve days. The city has been out of Ukrainian administration for almost nine years. The full-scale invasion is ten months old. The children's register in the corner is in the tens of thousands and still incomplete. The civilian toll is no longer a Donbas figure; it is a country. You cooked, and washed, and slept, and did not go. That was one of the real choices. It is not the end of the war. It is only as far as this flat goes.",
   },
 };
