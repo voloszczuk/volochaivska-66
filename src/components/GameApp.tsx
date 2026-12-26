@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import {
   ACTIVITIES,
   CLUBS,
@@ -10,13 +10,18 @@ import {
   choose,
   currency,
   deathTotal,
+  dropStudies,
+  enroll,
   fullName,
+  HAIR_STYLES,
   heirs,
   interact,
   interested,
   jobsOpen,
   jobName,
   joinClub,
+  MAJORS,
+  majorName,
   moneyText,
   monthName,
   nameChild,
@@ -42,19 +47,19 @@ import {
   type Life,
   type Person,
 } from "@/game/life";
-import { loveWord, numbersNote, portraitLine, statWord, ui, type Lang } from "@/game/i18n";
+import { loveWord, hairWord, numbersNote, portraitLine, statWord, ui, type Lang } from "@/game/i18n";
 import { ChevronLeft, Plus } from "lucide-react";
 
 const SAVE = "volochaivska-life-v3";
 const LANG_KEY = "volochaivska-lang";
-type Screen = "title" | "create" | "play" | "job" | "place" | "people" | "person" | "settings" | "numbers" | "do" | "dead";
+type Screen = "title" | "create" | "play" | "job" | "study" | "place" | "people" | "person" | "settings" | "numbers" | "do" | "dead";
 
 const SKINS = ["#f6d7bd", "#efc39a", "#d29a62", "#8d5a3c", "#5c3a2a"];
-const HAIRS = ["#1a1410", "#4a2c1a", "#8d3d22", "#e0b15c", "#6e5844"];
+const HAIRS = ["#1a1410", "#4a2c1a", "#8d3d22", "#e0b15c", "#6e5844", "#b9b4ae", "#c0392b"];
 const SHIRTS = ["#1f6b45", "#2a4f86", "#6b4a32", "#8c3b32", "#2c2c2c", "#efeae2"];
 const EYE: Record<Eyes, string> = { brown: "#6a3b1f", green: "#2f6b45", blue: "#2c629c", grey: "#6a727a" };
 
-function Face({
+const Face = memo(function Face({
   gender, skin, hairStyle, hairColor, eyes, glasses, beard, freckles, shirt, happiness, size = 96,
 }: {
   gender: Gender; skin: number; hairStyle: HairStyle; hairColor: number; eyes: Eyes;
@@ -64,16 +69,24 @@ function Face({
   const h = HAIRS[hairColor] ?? HAIRS[0];
   const mouth = happiness > 62 ? "M30 66 Q40 76 50 66" : happiness < 38 ? "M30 72 Q40 64 50 72" : "M32 68 H48";
   const eye = EYE[eyes];
+  const top = "M18 44 Q16 18 40 16 Q64 18 62 44 Q50 26 40 26 Q30 26 18 44";
   return (
     <svg width={size} height={size} viewBox="0 0 80 96" aria-hidden>
       <path d="M18 78 Q40 70 62 78 L68 96 H12 Z" fill={SHIRTS[shirt] ?? SHIRTS[0]} />
+      {hairStyle === "afro" ? <circle cx="40" cy="42" r="28" fill={h} /> : null}
+      {hairStyle === "long" || hairStyle === "braid" ? <path d="M16 46 Q12 92 30 92 L28 50 Q20 40 16 46" fill={h} /> : null}
+      {hairStyle === "long" ? <path d="M64 46 Q68 92 50 92 L52 50 Q60 40 64 46" fill={h} /> : null}
       <circle cx="40" cy="46" r="22" fill={s} />
-      {hairStyle === "long" || hairStyle === "tied" ? <path d="M18 44 Q14 86 28 88 L26 50 Q20 40 18 44" fill={h} /> : null}
-      {hairStyle === "long" || hairStyle === "tied" ? <path d="M62 44 Q66 86 52 88 L54 50 Q60 40 62 44" fill={h} /> : null}
-      {hairStyle === "buzz" ? <path d="M22 40 Q40 24 58 40 Q50 32 40 32 Q30 32 22 40" fill={h} /> : null}
-      {hairStyle === "curls" ? <path d="M16 48 Q14 22 40 18 Q66 22 64 48 Q70 36 58 28 Q40 18 22 28 Q10 36 16 48" fill={h} /> : null}
-      {hairStyle === "short" || hairStyle === "tied" ? <path d="M18 44 Q16 18 40 16 Q64 18 62 44 Q50 26 40 26 Q30 26 18 44" fill={h} /> : null}
-      {hairStyle === "tied" ? <circle cx="40" cy="18" r="6" fill={h} /> : null}
+      {hairStyle === "bald" ? <path d="M26 38 Q40 32 54 38" fill="none" stroke={h} strokeWidth="1.2" opacity="0.45" /> : null}
+      {hairStyle === "buzz" ? <path d="M20 42 Q40 22 60 42 Q52 30 40 30 Q28 30 20 42" fill={h} /> : null}
+      {hairStyle === "bob" ? <path d="M16 58 Q14 22 40 18 Q66 22 64 58 Q56 50 40 48 Q24 50 16 58" fill={h} /> : null}
+      {hairStyle === "curls" ? <path d="M14 52 Q10 18 40 14 Q70 18 66 52 Q74 32 56 24 Q40 14 24 24 Q6 32 14 52" fill={h} /> : null}
+      {hairStyle === "undercut" ? <path d="M26 40 Q30 16 52 15 Q68 18 64 36 Q52 20 38 28 Q28 32 26 40" fill={h} /> : null}
+      {hairStyle === "bun" ? <><path d="M22 44 Q18 24 40 22 Q62 24 58 44 Q48 32 40 32 Q32 32 22 44" fill={h} /><circle cx="40" cy="14" r="8" fill={h} /></> : null}
+      {hairStyle === "pony" ? <><path d={top} fill={h} /><path d="M34 18 Q18 4 16 22 Q28 16 40 20" fill={h} /></> : null}
+      {hairStyle === "braid" ? <><path d={top} fill={h} /><path d="M56 40 Q66 62 58 88 Q50 70 54 48" fill={h} /></> : null}
+      {hairStyle === "short" || hairStyle === "tied" || hairStyle === "long" ? <path d={top} fill={h} /> : null}
+      {hairStyle === "tied" ? <circle cx="40" cy="14" r="6" fill={h} /> : null}
       <ellipse cx="33" cy="48" rx="3.2" ry="3.4" fill={eye} />
       <ellipse cx="47" cy="48" rx="3.2" ry="3.4" fill={eye} />
       <circle cx="33" cy="48" r="1.3" fill="#1a120c" />
@@ -89,7 +102,7 @@ function Face({
       <path d={mouth} fill="none" stroke="#6b3a3a" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
-}
+});
 
 function loadSave(): Life | null {
   try {
@@ -97,6 +110,8 @@ function loadSave(): Life | null {
     if (!raw) return null;
     const life = JSON.parse(raw) as Life;
     if (life.version !== 3 || !life.player?.first || !life.month) return null;
+    if (life.major === undefined) life.major = null;
+    life.used = life.used ?? [];
     return life;
   } catch {
     return null;
@@ -130,7 +145,7 @@ export function GameApp() {
     const t = window.setTimeout(() => {
       localStorage.setItem(SAVE, JSON.stringify(life));
       setHasSave(true);
-    }, 200);
+    }, 700);
     return () => window.clearTimeout(t);
   }, [life]);
 
@@ -233,9 +248,12 @@ export function GameApp() {
           <Label>{ui(L, "skin")}</Label>
           <div className="flex gap-2">{SKINS.map((c, i) => <Dot key={c} color={c} on={draft.skin === i} onClick={() => setDraft({ ...draft, skin: i })} />)}</div>
           <Label>{ui(L, "hair")}</Label>
-          <div className="flex flex-wrap gap-2">
-            {(["short", "long", "tied", "buzz", "curls"] as HairStyle[]).map((h) => (
-              <Pick key={h} on={draft.hairStyle === h} onClick={() => setDraft({ ...draft, hairStyle: h })}>{h === "short" ? (L === "uk" ? "Коротке" : "Short") : h === "long" ? (L === "uk" ? "Довге" : "Long") : h === "tied" ? (L === "uk" ? "Зібране" : "Tied") : h === "buzz" ? (L === "uk" ? "Дуже коротке" : "Buzz") : (L === "uk" ? "Кучері" : "Curls")}</Pick>
+          <div className="grid grid-cols-4 gap-2">
+            {HAIR_STYLES.map((h) => (
+              <button type="button" key={h} className={`flex flex-col items-center rounded-2xl bg-white py-1 ${draft.hairStyle === h ? "ring-2 ring-[#0057B8]" : ""}`} onClick={() => setDraft({ ...draft, hairStyle: h })}>
+                <Face {...draft} hairStyle={h} happiness={60} size={56} />
+                <span className="text-[10px]">{hairWord(h, L)}</span>
+              </button>
             ))}
           </div>
           <Label>{ui(L, "hairColor")}</Label>
@@ -293,14 +311,15 @@ export function GameApp() {
   }
 
   const person = life.people.find((p) => p.id === personId) ?? null;
-  const showNav = screen === "play" || screen === "job" || screen === "place" || screen === "people" || screen === "do";
+  const showNav = screen === "play" || screen === "job" || screen === "study" || screen === "place" || screen === "people" || screen === "do";
 
   return (
     <Shell>
-      {screen === "play" ? <LifeHome life={life} onSettings={() => setScreen("settings")} /> : null}
+      {screen === "play" ? <LifeHome life={life} onSettings={() => setScreen("settings")} onPlace={() => setScreen("place")} /> : null}
       {screen === "job" ? <JobScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
+      {screen === "study" ? <StudyScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "place" ? <PlaceScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
-      {screen === "people" ? <PeopleScreen life={life} onBack={() => setScreen("play")} onOpen={(id) => { setPersonId(id); setScreen("person"); }} /> : null}
+      {screen === "people" ? <PeopleScreen life={life} onBack={() => setScreen("play")} onOpen={(id) => { setPersonId(id); setScreen("person"); }} onLife={update} /> : null}
       {screen === "person" && person ? <PersonScreen life={life} person={person} onBack={() => setScreen("people")} onLife={update} onPlayed={() => setScreen("play")} /> : null}
       {screen === "do" ? <DoScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "numbers" ? <Numbers lang={L} onBack={() => setScreen("play")} /> : null}
@@ -308,7 +327,7 @@ export function GameApp() {
       {showNav ? (
         <nav className="grid shrink-0 grid-cols-5 items-end border-t border-black/10 bg-white px-1 pt-1 pb-[max(8px,env(safe-area-inset-bottom))]">
           <Tab label={ui(L, "work")} on={screen === "job"} onClick={() => setScreen("job")} />
-          <Tab label={ui(L, "place")} on={screen === "place"} onClick={() => setScreen("place")} />
+          <Tab label={ui(L, "studyTab")} on={screen === "study"} onClick={() => setScreen("study")} />
           <div className="flex justify-center">
             <button type="button" className="mb-1 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-[#FFD500] text-[#0b2d5c] shadow active:scale-95" onClick={() => update(ageUp)}>
               <Plus size={18} /><span className="text-[10px] font-bold">{ui(L, "age")}</span>
@@ -350,7 +369,7 @@ export function GameApp() {
   );
 }
 
-function LifeHome({ life, onSettings }: { life: Life; onSettings: () => void }) {
+function LifeHome({ life, onSettings, onPlace }: { life: Life; onSettings: () => void; onPlace: () => void }) {
   const L = life.lang;
   const deaths = deathTotal(life.year);
   const kids = childTotal(life.year);
@@ -364,7 +383,7 @@ function LifeHome({ life, onSettings }: { life: Life; onSettings: () => void }) 
             <Face {...life.player} happiness={life.player.happiness} size={78} />
             <div className="min-w-0">
               <h1 className="truncate font-serif text-[22px] leading-tight">{fullName(life.player)}</h1>
-              <p className="text-sm text-black/60">{life.player.age} {ui(L, "yearsOld")} · {life.place}</p>
+              <button type="button" className="text-left text-sm text-[#0057B8]" onClick={onPlace}>{life.player.age} {ui(L, "yearsOld")} · {life.place}</button>
               <p className="text-sm font-semibold">{monthName(life.month, L)} {life.year}</p>
               <p className="text-sm font-semibold tabular-nums">{moneyText(life, life.player.money)}</p>
             </div>
@@ -378,9 +397,10 @@ function LifeHome({ life, onSettings }: { life: Life; onSettings: () => void }) 
           <Stat label={ui(L, "looks")} word={statWord("looks", life.player.looks, L, g)} value={life.player.looks} />
         </div>
         <div className="mt-3 space-y-1 text-[13px] leading-snug text-black/70">
-          <p>{life.job === "none" ? ui(L, "noJob") : `${jobName(life.job, L, g)} · ${moneyText(life, Math.round((pay ?? 0) / 12))} ${ui(L, "month")}`}</p>
+          <p>{life.job === "student" ? `${ui(L, "studyingNow")}: ${majorName(life.major, L)}` : life.job === "none" ? ui(L, "noJob") : `${jobName(life.job, L, g)} · ${moneyText(life, Math.round((pay ?? 0) / 12))} ${ui(L, "month")}`}</p>
+          {life.university && life.major ? <p>{ui(L, "finishedDegree")}: {majorName(life.major, L)}</p> : null}
           <p>{life.documents ? ui(L, "passport") : ui(L, "noPapers")} {life.flagged ? ui(L, "flagged") : ""}</p>
-          <p>{ui(L, "things")}: {life.actionsLeft}. {ui(L, "ageHint")}</p>
+          <p>{ui(L, "ageHint")}</p>
         </div>
         {life.briefing ? (
           <div className="mt-2 rounded-xl border-l-4 border-[#FFD500] bg-[#0057B8] px-3 py-2 text-[12px] leading-snug text-white">
@@ -404,6 +424,42 @@ function LifeHome({ life, onSettings }: { life: Life; onSettings: () => void }) 
         </ul>
       </div>
     </>
+  );
+}
+
+function StudyScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
+  const L = life.lang;
+  const studyActs = ACTIVITIES.filter((a) => a.group === "study");
+  return (
+    <Sub title={ui(L, "studyTab")} onBack={onBack}>
+      <Notice life={life} />
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{ui(L, "course")}</h2>
+      {life.university && life.major ? <p className="mt-1 text-[16px]">{ui(L, "finishedDegree")}: {majorName(life.major, L)}</p> : null}
+      {life.job === "student" ? (
+        <p className="mt-1 text-[16px]">{ui(L, "studyingNow")}: {majorName(life.major, L)}. {Math.min(48, life.jobMonths)}/48</p>
+      ) : <p className="mt-1 text-sm text-black/55">{ui(L, "pickCourse")}</p>}
+      {life.job === "student" ? <button className="mt-2 text-sm text-[#8c3b32]" onClick={() => onLife(dropStudies)}>{ui(L, "dropCourse")}</button> : null}
+      {!life.university ? (
+        <div className="mt-3 space-y-2">
+          {MAJORS.map((m) => (
+            <button key={m.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => enroll(s, m.id))}>
+              <span className="block text-[16px]">{L === "uk" ? m.uk : m.en}{life.major === m.id && life.job === "student" ? ` · ${ui(L, "current")}` : ""}</span>
+              <span className="block text-sm text-black/55">{L === "uk" ? m.buk : m.ben}</span>
+              <span className="block text-xs text-black/45">{ui(L, "needsSmarts")} {m.smarts}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "mind")}</h2>
+      <div className="mt-2 space-y-2">
+        {studyActs.map((a) => (
+          <button key={a.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => act(s, a.id))}>
+            <span className="block text-[16px]">{L === "uk" ? a.uk : a.en}</span>
+            <span className="block text-sm text-black/50">{L === "uk" ? a.duk : a.den}</span>
+          </button>
+        ))}
+      </div>
+    </Sub>
   );
 }
 
@@ -472,7 +528,7 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
   );
 }
 
-function PeopleScreen({ life, onBack, onOpen }: { life: Life; onBack: () => void; onOpen: (id: string) => void }) {
+function PeopleScreen({ life, onBack, onOpen, onLife }: { life: Life; onBack: () => void; onOpen: (id: string) => void; onLife: (fn: (s: Life) => Life) => void }) {
   const L = life.lang;
   const groups: { label: string; people: Person[] }[] = [
     { label: ui(L, "family"), people: life.people.filter((p) => (p.relation === "spouse" || p.relation === "child" || p.relation === "parent" || p.relation === "sibling") && p.alive) },
@@ -482,6 +538,8 @@ function PeopleScreen({ life, onBack, onOpen }: { life: Life; onBack: () => void
   ];
   return (
     <Sub title={ui(L, "people")} onBack={onBack}>
+      <Notice life={life} />
+      <button type="button" className="mb-3 w-full rounded-2xl bg-[#0057B8] px-4 py-3 text-left text-[16px] font-semibold text-white" onClick={() => onLife((s) => act(s, "befriend"))}>{L === "uk" ? "Шукати друга" : "Look for a friend"}</button>
       {life.people.length === 0 ? <p className="text-[16px] leading-relaxed">{ui(L, "nobody")}</p> : null}
       {groups.map((g) => g.people.length ? (
         <div key={g.label} className="mt-4">
@@ -489,7 +547,7 @@ function PeopleScreen({ life, onBack, onOpen }: { life: Life; onBack: () => void
           <div className="mt-2 space-y-2">
             {g.people.map((p) => (
               <button key={p.id} className="flex w-full items-center gap-3 rounded-2xl bg-white px-3 py-3 text-left shadow-sm" onClick={() => onOpen(p.id)}>
-                <Face gender={p.gender} skin={1} hairStyle={p.gender === "woman" ? "long" : "short"} hairColor={1} eyes="brown" glasses={false} beard={false} freckles={false} shirt={2} happiness={p.love} size={52} />
+                <Face {...lookOf(p)} happiness={p.happiness ?? p.love} size={52} />
                 <span>
                   <span className="block text-[16px]">{p.first} {p.last}{p.taken ? ` · ${ui(L, "taken")}` : ""}{!p.alive ? ` · ${ui(L, "dead")}` : ""}</span>
                   <span className="block text-sm text-black/50">{relationLabel(p, L)} · {p.age} · {personWork(p.job, L, p.gender)}{p.alive && p.relation !== "child" ? ` · ${loveWord(p.love, L, p.gender)}` : ""}</span>
@@ -519,13 +577,22 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
   ];
   return (
     <Sub title={fresh.first} onBack={onBack}>
-      <p className="font-serif text-2xl">{fresh.first} {fresh.last}</p>
-      <p className="text-sm text-black/55">{relationLabel(fresh, L)} · {fresh.age} · {ui(L, "met")} {fresh.met} · {personWork(fresh.job, L, fresh.gender)}</p>
-      {fresh.alive && fresh.relation !== "child" ? (
-        <div className="mt-3">
-          <Stat label={ui(L, "feels")} word={loveWord(fresh.love, L, fresh.gender)} value={fresh.love} />
+      <div className="flex items-center gap-3">
+        <Face {...lookOf(fresh)} happiness={fresh.happiness ?? fresh.love} size={92} />
+        <div>
+          <p className="font-serif text-2xl leading-tight">{fresh.first} {fresh.last}</p>
+          <p className="text-sm text-black/55">{relationLabel(fresh, L)} · {fresh.age}</p>
+          <p className="text-sm text-black/55">{ui(L, "met")} {fresh.met} · {personWork(fresh.job, L, fresh.gender)}</p>
         </div>
-      ) : null}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Stat label={ui(L, "happiness")} word={statWord("happiness", fresh.happiness ?? 50, L, fresh.gender)} value={fresh.happiness ?? 50} />
+        <Stat label={ui(L, "health")} word={statWord("health", fresh.health ?? 60, L, fresh.gender)} value={fresh.health ?? 60} />
+        <Stat label={ui(L, "smarts")} word={statWord("smarts", fresh.smarts, L, fresh.gender)} value={fresh.smarts} />
+        <Stat label={ui(L, "looks")} word={statWord("looks", fresh.looks, L, fresh.gender)} value={fresh.looks} />
+        <Stat label={ui(L, "feels")} word={loveWord(fresh.love, L, fresh.gender)} value={fresh.love} />
+        <Stat label={ui(L, "closeness")} word={loveWord(fresh.closeness, L, fresh.gender)} value={fresh.closeness} />
+      </div>
       {fresh.taken ? <p className="mt-4 text-[16px] leading-relaxed">{fresh.first} — {ui(L, "taken")}. {L === "uk" ? "Адреси вам не сказали." : "You were not told an address."}</p> : null}
       {!fresh.alive ? <p className="mt-4 text-[16px]">{fresh.first} — {ui(L, "dead")}.</p> : null}
       {fresh.alive && !fresh.taken && (fresh.relation === "child" || fresh.relation === "sibling") ? (
@@ -543,17 +610,22 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
 
 function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
   const L = life.lang;
-  const groups = ["mind", "body", "social", "money", "city"] as const;
+  const groups = [
+    ["self", "self"],
+    ["people", "peopleGroup"],
+    ["money", "money"],
+    ["city", "city"],
+  ] as const;
   return (
-    <Sub title={ui(L, "thisYear")} onBack={onBack}>
-      <p className="text-sm text-black/55">{ui(L, "things")}: {life.actionsLeft}. {ui(L, "ageHint")}</p>
+    <Sub title={ui(L, "do")} onBack={onBack}>
+      <p className="text-sm text-black/55">{ui(L, "ageHint")}</p>
       <Notice life={life} />
-      {groups.map((g) => (
+      {groups.map(([g, key]) => (
         <div key={g} className="mt-4">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, g === "mind" ? "mind" : g === "body" ? "body" : g === "social" ? "social" : g === "money" ? "money" : "city")}</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, key)}</h2>
           <div className="mt-2 space-y-2">
             {ACTIVITIES.filter((a) => a.group === g).map((a) => (
-              <button key={a.id} className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => act(s, a.id))}>
+              <button key={a.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => act(s, a.id))}>
                 <span className="block text-[16px]">{L === "uk" ? a.uk : a.en}</span>
                 <span className="block text-sm text-black/50">{L === "uk" ? a.duk : a.den}</span>
               </button>
@@ -577,7 +649,7 @@ function Stat({ label, word, value }: { label: string; word: string; value: numb
   return (
     <div className="rounded-xl bg-[#eef3fa] px-3 py-2">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-black/40">{label}</p>
-      <p className="text-[15px] font-semibold leading-tight">{word}</p>
+      <p className="text-[15px] font-semibold leading-tight">{word} <span className="font-normal tabular-nums text-black/45">{Math.round(value)}%</span></p>
       <div className="mt-1 h-1 overflow-hidden rounded-full bg-black/10"><div className="h-full bg-[#0057B8]" style={{ width: `${value}%` }} /></div>
     </div>
   );
@@ -635,6 +707,19 @@ function JobRow({ life, job, onLife }: { life: Life; job: JobDef; onLife: (fn: (
       </span>
     </button>
   );
+}
+function lookOf(p: Person) {
+  return {
+    gender: p.gender,
+    skin: p.skin ?? 1,
+    hairStyle: p.hairStyle ?? (p.gender === "woman" ? "long" as HairStyle : "short" as HairStyle),
+    hairColor: p.hairColor ?? 1,
+    eyes: p.eyes ?? "brown" as Eyes,
+    glasses: !!p.glasses,
+    beard: !!p.beard && p.gender === "man",
+    freckles: !!p.freckles,
+    shirt: p.shirt ?? 2,
+  };
 }
 function Row({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
   return <button className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={onClick}><span className="block text-[16px]">{title}</span><span className="block text-sm text-black/50">{detail}</span></button>;

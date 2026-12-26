@@ -52,7 +52,7 @@ const UI = {
   age: { en: "MONTH", uk: "МІС." },
   yearsOld: { en: "years old", uk: "років" },
   things: { en: "Things left this month", uk: "Дій лишилося цього місяця" },
-  ageHint: { en: "The yellow button starts the next month.", uk: "Жовта кнопка починає наступний місяць." },
+  ageHint: { en: "Do as much as you want. The yellow button starts the next month.", uk: "Робіть скільки хочете. Жовта кнопка починає наступний місяць." },
   noJob: { en: "No job", uk: "Без роботи" },
   month: { en: "a month", uk: "на місяць" },
   year: { en: "a year", uk: "на рік" },
@@ -128,6 +128,16 @@ const UI = {
   kids: { en: "Children deported or transferred, register", uk: "Депортовані чи переміщені діти, реєстр" },
   donbas: { en: "Donbas, UN record", uk: "Донбас, дані ООН" },
   ukraineWide: { en: "Ukraine, UN record", uk: "Україна, дані ООН" },
+  studyTab: { en: "Study", uk: "Навчання" },
+  self: { en: "Yourself", uk: "Себе" },
+  peopleGroup: { en: "People", uk: "Люди" },
+  course: { en: "University", uk: "Університет" },
+  pickCourse: { en: "Pick a subject. It takes four years. The wage on the work list changes when you finish.", uk: "Оберіть спеціальність. Це чотири роки. Після закінчення змінюється список роботи." },
+  studyingNow: { en: "You are studying", uk: "Ви вчитесь" },
+  dropCourse: { en: "Leave the course", uk: "Залишити навчання" },
+  finishedDegree: { en: "Degree", uk: "Диплом" },
+  needsSmartsShort: { en: "Needs", uk: "Потрібно" },
+  closeness: { en: "Closeness", uk: "Близькість" },
   mil: { en: "Military", uk: "Військо" },
   milNote: { en: "People die in this work. It is not a rank you collect.", uk: "На цій роботі гинуть. Це не звання, яке збирають." },
   playAs: { en: "Live as them", uk: "Жити як вони" },
@@ -199,8 +209,13 @@ export function numbersNote(lang: Lang) {
     : "Civilian deaths follow the UN human-rights mission's yearly totals for the Donbas from 2014 through 2021: 2,084 in 2014, including all 298 people killed on MH17 on 17 July, then 954 in 2015, then the smaller yearly totals through 2021. Those years sum to 3,404. From 2022 the figure switches to the UN's countrywide civilian toll for the full-scale invasion, 8,428 recorded for 2022, added on top.\n\nThe children counter stays hidden until 2022. That is when the Ukrainian register of deported and forcibly transferred children begins. The number shown for 2022 is 13,800, inside the range officials cited as the register grew. It is not a complete list. The 80 children who died on MH17 stay inside the 2014 death toll. They are not moved into the later register.\n\nA year in this game is a life, not an archive. The events are dated to real months. The people you meet are invented.";
 }
 
+export function hairWord(style: string, lang: Lang) {
+  const en: Record<string, string> = { short: "Short", long: "Long", tied: "Tied", buzz: "Buzz", curls: "Curls", bob: "Bob", braid: "Braid", bun: "Bun", undercut: "Undercut", afro: "Afro", bald: "Bald", pony: "Pony" };
+  const uk: Record<string, string> = { short: "Коротке", long: "Довге", tied: "Зібране", buzz: "Їжак", curls: "Кучері", bob: "Каре", braid: "Коса", bun: "Пучок", undercut: "Андеркат", afro: "Афро", bald: "Лисина", pony: "Хвіст" };
+  return lang === "uk" ? (uk[style] ?? style) : (en[style] ?? style);
+}
 export function portraitLine(
-  p: { gender: Gender; eyes: "brown" | "green" | "blue" | "grey"; hairStyle: "short" | "long" | "tied" | "buzz" | "curls"; hairColor: number; build: "slight" | "average" | "solid"; glasses: boolean; beard: boolean; freckles: boolean },
+  p: { gender: Gender; eyes: "brown" | "green" | "blue" | "grey"; hairStyle: string; hairColor: number; build: "slight" | "average" | "solid"; glasses: boolean; beard: boolean; freckles: boolean },
   lang: Lang,
 ) {
   const eyes = {
@@ -215,10 +230,12 @@ export function portraitLine(
     ["auburn", "руде"],
     ["blonde", "біляве"],
     ["dark blonde", "темно-русе"],
+    ["grey", "сиве"],
+    ["red", "яскраво-руде"],
   ];
   const color = colors[p.hairColor] ?? colors[0];
-  const stylesEn: Record<string, string> = { short: "short", long: "long", tied: "tied-back", buzz: "very short", curls: "curly" };
-  const stylesUk: Record<string, string> = { short: "коротке", long: "довге", tied: "зібране", buzz: "дуже коротке", curls: "кучеряве" };
+  const stylesEn: Record<string, string> = { short: "short", long: "long", tied: "tied-back", buzz: "very short", curls: "curly", bob: "a bob", braid: "a braid", bun: "a bun", undercut: "an undercut", afro: "an afro", bald: "no", pony: "a ponytail" };
+  const stylesUk: Record<string, string> = { short: "коротке", long: "довге", tied: "зібране", buzz: "дуже коротке", curls: "кучеряве", bob: "каре", braid: "коса", bun: "пучок", undercut: "андекат", afro: "афро", bald: "немає", pony: "хвіст" };
   const buildEn = p.build === "slight" ? "a slight build" : p.build === "solid" ? "a solid build" : "an average build";
   const buildUk = p.build === "slight" ? "тендітної статури" : p.build === "solid" ? "міцної статури" : "середньої статури";
   const extraEn = [p.glasses ? "glasses" : "", p.beard ? "a beard" : "", p.freckles ? "freckles" : ""].filter(Boolean).join(", ");
