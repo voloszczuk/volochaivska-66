@@ -46,21 +46,34 @@ export function createWorld(
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMappingExposure = 1.02;
   renderer.setClearColor(0x8ea0ae, 1);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8ea0ae);
   scene.fog = new THREE.Fog(0x8ea0ae, 18, 55);
 
-  const camera = new THREE.PerspectiveCamera(68, 1, 0.08, 80);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.08, 80);
   camera.rotation.order = "YXZ";
 
   const hemi = new THREE.HemisphereLight(0xc9d6e0, 0x3d2c22, 0.85);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xf0f4f8, 0.72);
-  sun.position.set(-8, 14, 6);
+  const sun = new THREE.DirectionalLight(0xfff0dc, 0.9);
+  sun.position.set(-6.2, 1.7, 0.45);
+  sun.target.position.set(-1.2, 1.1, 0.45);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.near = 0.4;
+  sun.shadow.camera.far = 16;
+  sun.shadow.camera.left = -5;
+  sun.shadow.camera.right = 5;
+  sun.shadow.camera.top = 4;
+  sun.shadow.camera.bottom = -4;
+  sun.shadow.bias = -0.001;
   scene.add(sun);
+  scene.add(sun.target);
 
   const bulbData: { light: THREE.PointLight; shade: THREE.Mesh }[] = [];
   const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe2b8, emissive: 0xffb15a, emissiveIntensity: 1 });
@@ -87,6 +100,17 @@ export function createWorld(
   const mats: THREE.Material[] = [];
   const texs: THREE.Texture[] = [];
   const walls: Wall[] = [];
+
+  function photo(url: string, rx = 1, ry = 1) {
+    const t = new THREE.TextureLoader().load(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    t.anisotropy = 8;
+    texs.push(t);
+    return t;
+  }
 
   function mat(m: THREE.Material) {
     mats.push(m);
@@ -116,230 +140,212 @@ export function createWorld(
   const rugM = mat(new THREE.MeshStandardMaterial({ color: 0x6e2e2a, roughness: 0.95 }));
   const crackMat = mat(new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.4, transparent: true, opacity: 0.0 }));
 
-  const plasterMap = plasterTex();
-  (plaster as THREE.MeshStandardMaterial).map = plasterMap;
-  (plaster as THREE.MeshStandardMaterial).color.set(0xffffff);
-  (plasterB as THREE.MeshStandardMaterial).map = plasterMap;
-  (plasterB as THREE.MeshStandardMaterial).color.set(0xf2e6d4);
-  const lino = linoleumTex();
-  (floorM as THREE.MeshStandardMaterial).map = lino;
+  (plaster as THREE.MeshStandardMaterial).color.set(0xe4d8c6);
+  (plaster as THREE.MeshStandardMaterial).map = null;
+  (plasterB as THREE.MeshStandardMaterial).color.set(0xd8cbb8);
+  (plasterB as THREE.MeshStandardMaterial).map = null;
+  (floorM as THREE.MeshStandardMaterial).map = photo("/tex/floor.jpg", 5, 6);
   (floorM as THREE.MeshStandardMaterial).color.set(0xffffff);
-  (floorM as THREE.MeshStandardMaterial).roughness = 0.72;
-  const grain = woodTex();
-  (wood as THREE.MeshStandardMaterial).map = grain;
-  (wood as THREE.MeshStandardMaterial).color.set(0xffffff);
-  texs.push(plasterMap, lino, grain);
+  (floorM as THREE.MeshStandardMaterial).roughness = 0.86;
+  (wood as THREE.MeshStandardMaterial).color.set(0x6d4a32);
+  (wood as THREE.MeshStandardMaterial).map = null;
+  (wood as THREE.MeshStandardMaterial).roughness = 0.74;
 
   function addMesh(mesh: THREE.Mesh) {
     scene.add(mesh);
     geos.push(mesh.geometry);
   }
-  function block(m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number, collide = false) {
+  function block(m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number, collide = false, shadow = true) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
     mesh.position.set(x, y, z);
+    mesh.castShadow = shadow;
+    mesh.receiveShadow = true;
     addMesh(mesh);
     if (collide) walls.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
     return mesh;
   }
 
-  // Floors and ceiling
-  block(floorM, 0, -0.04, -0.5, 9.1, 0.08, 11.7);
-  block(floorM, 5.35, -0.04, 1.0, 1.7, 0.08, 1.5);
-  block(ceilM, 0, 2.7, -0.5, 9.1, 0.08, 11.7);
+  // Closed flat. Every wall runs corner to corner except a doorway.
+  const X0 = -4.4;
+  const X1 = 4.4;
+  const Z0 = -6.2;
+  const Z1 = 5.14;
+  const WH = 2.56;
+  const WY = WH / 2;
+  block(floorM, 0, -0.04, -0.55, 9.0, 0.08, 11.5);
+  block(floorM, 5.35, -0.04, 1.05, 1.8, 0.08, 1.6);
+  block(ceilM, 0, 2.6, -0.55, 9.05, 0.08, 11.55, false, false);
 
-  // Outer walls with gaps: south door, east balcony
-  block(plaster, -2.5, 1.34, 5.22, 4.0, 2.68, 0.16, true);
-  block(plaster, 2.55, 1.34, 5.22, 3.7, 2.68, 0.16, true);
-  block(plaster, 0, 1.34, -6.28, 9.1, 2.68, 0.16, true);
-  block(plaster, -4.48, 1.34, -0.5, 0.16, 2.68, 11.5, true);
-  block(plasterB, 4.48, 1.34, -2.9, 0.16, 2.68, 6.5, true);
-  block(plasterB, 4.48, 1.34, 3.45, 0.16, 2.68, 3.4, true);
-  // balcony rails
-  block(frame, 6.15, 0.55, 1.0, 0.08, 1.0, 1.5, true);
-  block(frame, 5.35, 0.55, 0.28, 1.6, 1.0, 0.08, true);
-  block(frame, 5.35, 0.55, 1.72, 1.6, 1.0, 0.08, true);
-
-  // Partitions
-  // z = 2.55 hall / living : gaps at x ~ 0 (hall-living), x ~ -3 (bath-kitchen), x ~ 2.6 (hall-pantry)
-  block(plaster, -3.85, 1.34, 2.55, 1.1, 2.68, 0.12, true);
-  block(plaster, -1.55, 1.34, 2.55, 2.2, 2.68, 0.12, true);
-  block(plaster, 1.25, 1.34, 2.55, 1.3, 2.68, 0.12, true);
-  block(plaster, 3.7, 1.34, 2.55, 1.4, 2.68, 0.12, true);
-  // z = -1.05 bedrooms
-  block(plaster, -3.9, 1.34, -1.05, 1.0, 2.68, 0.12, true);
-  block(plaster, -1.15, 1.34, -1.05, 2.3, 2.68, 0.12, true);
-  block(plaster, 0.85, 1.34, -1.05, 1.5, 2.68, 0.12, true);
-  block(plaster, 3.15, 1.34, -1.05, 2.5, 2.68, 0.12, true);
-  // x = -0.05 between west and east, gaps
-  block(plasterB, -0.05, 1.34, 3.9, 0.12, 2.68, 2.5, true);
-  block(plasterB, -0.05, 1.34, -0.15, 0.12, 2.68, 1.5, true);
-  block(plasterB, -0.05, 1.34, -2.35, 0.12, 2.68, 2.2, true);
-  block(plasterB, -0.05, 1.34, -5.35, 0.12, 2.68, 1.7, true);
-  // bath / pantry splits
-  block(plaster, -1.85, 1.34, 4.55, 0.12, 2.68, 1.2, true);
-  block(plaster, -1.85, 1.34, 2.95, 0.12, 2.68, 0.7, true);
-  block(plaster, 1.95, 1.34, 4.55, 0.12, 2.68, 1.2, true);
-  block(plaster, 1.95, 1.34, 2.95, 0.12, 2.68, 0.7, true);
-
-  // Windows — glass only, collision is the outer wall. Cut visual by placing glass and a frame; outer wall is solid so you see glass but can't walk out. That's OK if the glass is on the inner face and the wall is thin. The west wall is solid — you won't see out. I need gaps in the west wall.
-  // Replace approach: the west wall is already solid. Add "view" by NOT relying on holes — put a large painting? User needs a window. Let me add a second visual: remove isn't possible. I'll add window frames ON the inner face and a courtyard visible because I'll punch by not... the wall is already there.
-  // Practical fix: make west wall in segments around a window. I already placed a full west wall. Hide it and add segments.
-  // I'll leave the collision wall (safety) and set window niches by a dark opening mesh in front... you still see plaster.
-  // Better: the west wall mesh can stay as collision-only if I don't... I combined them.
-  // I'll add an emissive "outside" plane just INSIDE a gap I create by shifting. Too late for the full wall.
-  // New plan: add window holes by using the full wall as collision but also add a Sky view through a doorway-sized opening I forgot.
-  // Kitchen window: I'll accept solid walls plus a balcony that opens to sky — the balcony gap on the east IS a real opening. That's the view. Also add a courtyard visible from the balcony. Good enough plus a framed picture-window mesh with a texture of the courtyard on the kitchen wall so it READS as a window.
-
-  const viewTex = courtyardTex();
-  mats.push(viewTex ? glass : glass);
-  const viewMat = mat(new THREE.MeshStandardMaterial({ map: viewTex, roughness: 0.35 }));
-  block(frame, -4.28, 1.45, 0.35, 0.06, 1.35, 1.5);
-  block(viewMat, -4.34, 1.45, 0.35, 0.02, 1.15, 1.25);
-  block(frame, -4.28, 1.45, -4.0, 0.06, 1.25, 1.35);
-  block(viewMat, -4.34, 1.45, -4.0, 0.02, 1.05, 1.1);
-  block(frame, 2.2, 1.45, -6.12, 1.4, 1.2, 0.06);
-  const viewMat2 = viewMat.clone();
-  mats.push(viewMat2);
-  block(viewMat2, 2.2, 1.45, -6.18, 1.15, 1.0, 0.02);
-
-  // Door
-  block(dark, 0.05, 1.05, 5.08, 0.9, 2.1, 0.08);
-  block(metal, 0.38, 1.0, 5.0, 0.06, 0.12, 0.04);
-
-  // Kitchen
-  block(metal, -3.85, 0.85, -0.35, 0.7, 0.12, 0.7); // stove top
-  block(metal, -3.85, 0.42, -0.35, 0.7, 0.74, 0.62, true);
-  block(oil, -2.3, 0.72, 0.55, 1.15, 0.06, 0.7); // table
-  block(wood, -2.55, 0.36, 0.3, 0.08, 0.7, 0.08);
-  block(wood, -2.05, 0.36, 0.8, 0.08, 0.7, 0.08);
-  block(wood, -1.85, 0.36, 0.3, 0.08, 0.7, 0.08);
-  block(frame, -3.9, 1.05, 0.55, 0.55, 0.5, 0.4); // sink cabinet
-  block(metal, -3.9, 1.32, 0.55, 0.5, 0.06, 0.36);
-  block(frame, -3.7, 0.9, 1.7, 0.6, 1.5, 0.55, true); // fridge
-  // Living
-  block(sofaM, 2.15, 0.42, 1.15, 1.6, 0.48, 0.72, true);
-  block(sofaM, 2.15, 0.78, 0.84, 1.6, 0.4, 0.12);
-  block(wood, 1.15, 0.45, -0.15, 0.55, 0.7, 0.4, true);
-  block(dark, 3.55, 1.15, -0.55, 0.08, 0.55, 0.9); // tv
-  block(wood, 3.55, 0.4, -0.55, 0.4, 0.7, 0.9);
-  block(rugM, 1.6, 0.02, 0.4, 2.4, 0.02, 1.8);
-  // Beds
-  block(wood, -2.5, 0.28, -4.15, 1.4, 0.28, 2.0, true);
-  block(blanket, -2.5, 0.46, -4.15, 1.3, 0.12, 1.85);
-  block(wood, 2.15, 0.26, -4.25, 1.2, 0.26, 1.8, true);
-  block(cloth, 2.15, 0.44, -4.2, 1.1, 0.12, 1.6);
-  block(wood, -3.55, 0.55, -2.15, 0.7, 0.9, 0.45, true); // dresser
-  // Bath
-  block(frame, -3.15, 0.4, 4.15, 1.1, 0.45, 0.6, true);
-  block(frame, -3.5, 1.15, 3.2, 0.5, 0.7, 0.35);
-  // Hall coats
-  block(dark, -1.15, 1.3, 4.55, 0.12, 1.1, 0.4);
-  // Calendar
-  block(new THREE.MeshStandardMaterial({ map: paperTex(), roughness: 0.9 }), -1.6, 1.7, 0.72, 0.02, 0.42, 0.32);
-
-  dressFlat();
-
-  function dressFlat() {
-    const enamel = mat(new THREE.MeshStandardMaterial({ color: 0xe7e2d8, roughness: 0.42, metalness: 0.08 }));
-    const cooktop = mat(new THREE.MeshStandardMaterial({ color: 0x1c1b1a, roughness: 0.35, metalness: 0.4 }));
-    const chrome = mat(new THREE.MeshStandardMaterial({ color: 0xd5d8dc, roughness: 0.22, metalness: 0.85 }));
-    const burner = mat(new THREE.MeshStandardMaterial({ color: 0x3a3532, roughness: 0.55, metalness: 0.4 }));
-    const pillow = mat(new THREE.MeshStandardMaterial({ color: 0xf0e6d4, roughness: 0.92 }));
-    const cushion = mat(new THREE.MeshStandardMaterial({ color: 0x6a5344, roughness: 0.9 }));
-    const curtain = mat(new THREE.MeshStandardMaterial({ color: 0xc4b59a, roughness: 0.88, side: THREE.DoubleSide }));
-    const radioM = mat(new THREE.MeshStandardMaterial({ color: 0x6d4a32, roughness: 0.7 }));
-    const speaker = mat(new THREE.MeshStandardMaterial({ color: 0x241c18, roughness: 0.8 }));
-
-    function tube(m: THREE.Material, x: number, y: number, z: number, r: number, len: number, axis: "x" | "y" | "z") {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m);
-      mesh.position.set(x, y, z);
-      if (axis === "x") mesh.rotation.z = Math.PI / 2;
-      if (axis === "z") mesh.rotation.x = Math.PI / 2;
-      addMesh(mesh);
-    }
-    function ring(m: THREE.Material, x: number, y: number, z: number, r: number) {
-      const mesh = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 6, 16), m);
-      mesh.position.set(x, y, z);
-      mesh.rotation.x = Math.PI / 2;
-      addMesh(mesh);
-    }
-
-    // Stove: enamel body is already there. Cooktop, four burners, oven door, handle.
-    block(cooktop, -3.85, 0.92, -0.35, 0.66, 0.02, 0.58);
-    ring(burner, -4.0, 0.94, -0.5, 0.07);
-    ring(burner, -3.7, 0.94, -0.5, 0.07);
-    ring(burner, -4.0, 0.94, -0.22, 0.055);
-    ring(burner, -3.7, 0.94, -0.22, 0.055);
-    block(enamel, -3.85, 0.48, -0.05, 0.58, 0.42, 0.02);
-    tube(chrome, -3.85, 0.48, -0.02, 0.012, 0.36, "x");
-    block(chrome, -3.48, 0.7, -0.35, 0.03, 0.16, 0.04);
-
-    // Fridge door seam and handle
-    block(enamel, -3.4, 1.15, 1.7, 0.02, 1.15, 0.5);
-    tube(chrome, -3.38, 1.15, 1.95, 0.014, 0.42, "y");
-
-    // Sink: basin cut, faucet, two taps
-    block(chrome, -3.9, 1.37, 0.55, 0.36, 0.02, 0.26);
-    block(cooktop, -3.9, 1.38, 0.55, 0.28, 0.015, 0.18);
-    tube(chrome, -3.9, 1.52, 0.4, 0.015, 0.22, "y");
-    tube(chrome, -3.9, 1.62, 0.48, 0.012, 0.16, "z");
-
-    // Wall cupboard over the sink
-    block(frame, -4.15, 2.05, 0.55, 0.32, 0.55, 0.7);
-    block(enamel, -3.98, 2.05, 0.55, 0.02, 0.48, 0.62);
-
-    // Table needs the other two legs. A chair for Sofia.
-    block(wood, -2.55, 0.36, 0.8, 0.08, 0.7, 0.08);
-    block(wood, -2.05, 0.36, 0.3, 0.08, 0.7, 0.08);
-    block(wood, -1.72, 0.32, 1.05, 0.08, 0.64, 0.08);
-    block(wood, -1.95, 0.32, 1.05, 0.08, 0.64, 0.08);
-    block(wood, -1.83, 0.62, 1.05, 0.34, 0.04, 0.34);
-    block(wood, -1.83, 0.86, 0.92, 0.34, 0.32, 0.04);
-
-    // Curtains either side of the kitchen window
-    block(curtain, -4.22, 1.5, -0.28, 0.02, 1.15, 0.16);
-    block(curtain, -4.22, 1.5, 0.98, 0.02, 1.15, 0.16);
-    tube(wood, -4.2, 2.12, 0.35, 0.015, 1.55, "z");
-
-    // Sofa arms and a separate seat cushion so it isn't one brick
-    block(sofaM, 1.42, 0.5, 1.15, 0.16, 0.55, 0.72);
-    block(sofaM, 2.88, 0.5, 1.15, 0.16, 0.55, 0.72);
-    block(cushion, 2.15, 0.68, 1.2, 1.28, 0.1, 0.55);
-    block(cushion, 1.7, 0.78, 0.9, 0.42, 0.28, 0.1);
-    block(cushion, 2.55, 0.78, 0.9, 0.42, 0.28, 0.1);
-
-    // Television bezel, screen, legs
-    block(cooktop, 3.5, 1.15, -0.55, 0.04, 0.48, 0.78);
-    block(new THREE.MeshStandardMaterial({ color: 0x1a2830, roughness: 0.25, metalness: 0.15 }), 3.47, 1.15, -0.55, 0.02, 0.4, 0.68);
-    block(wood, 3.4, 0.78, -0.85, 0.06, 0.08, 0.06);
-    block(wood, 3.4, 0.78, -0.25, 0.06, 0.08, 0.06);
-
-    // Radio on the side cabinet
-    block(radioM, 1.15, 0.92, -0.15, 0.28, 0.16, 0.16);
-    block(speaker, 1.15, 0.92, -0.06, 0.08, 0.08, 0.01);
-    tube(chrome, 1.22, 1.08, -0.15, 0.004, 0.16, "y");
-
-    // Bed: headboard, pillow, folded blanket
-    block(wood, -2.5, 0.55, -5.05, 1.42, 0.55, 0.08);
-    block(pillow, -2.5, 0.56, -4.75, 0.7, 0.1, 0.32);
-    block(cloth, -2.5, 0.54, -3.45, 1.2, 0.08, 0.45);
-    block(wood, 2.15, 0.5, -5.05, 1.22, 0.42, 0.08);
-    block(pillow, 2.15, 0.52, -4.8, 0.5, 0.08, 0.28);
-
-    // Nightstand under the phone, so it isn't floating
-    block(wood, -3.45, 0.32, -3.35, 0.38, 0.55, 0.34);
-    block(cooktop, -3.28, 0.64, -3.35, 0.12, 0.02, 0.06);
-
-    // Bathroom: basin rim and a bucket
-    block(enamel, -3.15, 0.66, 4.15, 0.7, 0.06, 0.42);
-    tube(chrome, -3.15, 0.82, 3.95, 0.012, 0.18, "y");
-    block(metal, -3.45, 0.16, 4.65, 0.22, 0.28, 0.22);
-
-    // Coat hooks, not a floating slab
-    tube(wood, -1.15, 1.85, 4.55, 0.012, 0.36, "z");
-    block(dark, -1.22, 1.35, 4.4, 0.06, 0.7, 0.08);
-    block(cloth, -1.08, 1.25, 4.62, 0.06, 0.85, 0.1);
+  function wallX(x: number, z0: number, z1: number) {
+    block(plaster, x, WY, (z0 + z1) / 2, 0.12, WH, Math.abs(z1 - z0), true);
   }
+  function wallZ(z: number, x0: number, x1: number) {
+    block(plaster, (x0 + x1) / 2, WY, z, Math.abs(x1 - x0), WH, 0.12, true);
+  }
+  function sillX(x: number, z0: number, z1: number) {
+    const z = (z0 + z1) / 2;
+    const d = Math.abs(z1 - z0);
+    block(plaster, x, 0.42, z, 0.12, 0.84, d, true);
+    block(plaster, x, 2.32, z, 0.12, 0.48, d, true);
+  }
+  function sillZ(z: number, x0: number, x1: number) {
+    const x = (x0 + x1) / 2;
+    const w = Math.abs(x1 - x0);
+    block(plaster, x, 0.42, z, w, 0.84, 0.12, true);
+    block(plaster, x, 2.32, z, w, 0.48, 0.12, true);
+  }
+  function doorHeadZ(z: number, x0: number, x1: number) {
+    block(plaster, (x0 + x1) / 2, 2.3, z, Math.abs(x1 - x0), 0.52, 0.12, false, false);
+  }
+  function doorHeadX(x: number, z0: number, z1: number) {
+    block(plaster, x, 2.3, (z0 + z1) / 2, 0.12, 0.52, Math.abs(z1 - z0), false, false);
+  }
+  function trimZ(z: number, x: number) {
+    block(frame, x - 0.46, 1.02, z, 0.06, 2.04, 0.18, false, false);
+    block(frame, x + 0.46, 1.02, z, 0.06, 2.04, 0.18, false, false);
+    block(frame, x, 2.06, z, 0.98, 0.08, 0.18, false, false);
+  }
+  function trimX(x: number, z: number) {
+    block(frame, x, 1.02, z - 0.46, 0.18, 2.04, 0.06, false, false);
+    block(frame, x, 1.02, z + 0.46, 0.18, 2.04, 0.06, false, false);
+    block(frame, x, 2.06, z, 0.18, 0.08, 0.98, false, false);
+  }
+
+  // Outer shell
+  wallX(X0, Z0, -5.15);
+  sillX(X0, -5.15, -3.55);
+  wallX(X0, -3.55, -0.15);
+  sillX(X0, -0.15, 1.25);
+  wallX(X0, 1.25, Z1);
+  wallZ(Z0, X0, 1.15);
+  sillZ(Z0, 1.15, 2.55);
+  wallZ(Z0, 2.55, X1);
+  wallX(X1, Z0, 0.4);
+  wallX(X1, 1.7, Z1);
+  doorHeadX(X1, 0.4, 1.7);
+  wallZ(Z1, X0, -0.42);
+  wallZ(Z1, 0.42, X1);
+  doorHeadZ(Z1, -0.42, 0.42);
+
+  // Hall / kitchen+living
+  wallZ(2.55, X0, -1.25);
+  doorHeadZ(2.55, -1.25, -0.4);
+  wallZ(2.55, -0.4, 0.5);
+  doorHeadZ(2.55, 0.5, 1.35);
+  wallZ(2.55, 1.35, X1);
+  trimZ(2.55, -0.825);
+  trimZ(2.55, 0.925);
+
+  // Bedrooms
+  wallZ(-1.05, X0, -1.2);
+  doorHeadZ(-1.05, -1.2, -0.35);
+  wallZ(-1.05, -0.35, 0.55);
+  doorHeadZ(-1.05, 0.55, 1.4);
+  wallZ(-1.05, 1.4, X1);
+  trimZ(-1.05, -0.775);
+  trimZ(-1.05, 0.975);
+
+  // Between kitchen and living, and between the bedrooms. Not through the hall.
+  wallX(-0.05, Z0, -1.05);
+  wallX(-0.05, -1.05, 0.2);
+  doorHeadX(-0.05, 0.2, 1.1);
+  wallX(-0.05, 1.1, 2.55);
+  trimX(-0.05, 0.65);
+
+  // Bathroom and pantry, off the hall
+  wallX(-1.85, 2.55, 3.3);
+  doorHeadX(-1.85, 3.3, 4.15);
+  wallX(-1.85, 4.15, Z1);
+  trimX(-1.85, 3.72);
+  wallX(1.95, 2.55, 3.3);
+  doorHeadX(1.95, 3.3, 4.15);
+  wallX(1.95, 4.15, Z1);
+  trimX(1.95, 3.72);
+
+  // Skirting, so the wall meets the floor
+  block(frame, 0, 0.04, Z0 + 0.08, 8.6, 0.08, 0.02, false, false);
+  block(frame, 0, 0.04, Z1 - 0.08, 8.6, 0.08, 0.02, false, false);
+  block(frame, X0 + 0.08, 0.04, -0.5, 0.02, 0.08, 11.1, false, false);
+  block(frame, X1 - 0.08, 0.04, -0.5, 0.02, 0.08, 11.1, false, false);
+
+  const viewTex = photo("/tex/courtyard.jpg");
+  const viewMat = mat(new THREE.MeshBasicMaterial({ map: viewTex }));
+  block(viewMat, X0 - 0.35, 1.5, 0.55, 0.02, 1.35, 1.45, false, false);
+  block(viewMat, X0 - 0.35, 1.5, -4.35, 0.02, 1.25, 1.5, false, false);
+  block(viewMat, 1.85, 1.5, Z0 - 0.35, 1.45, 1.2, 0.02, false, false);
+  block(glass, X0 + 0.02, 1.5, 0.55, 0.02, 1.15, 1.3, false, false);
+  block(glass, X0 + 0.02, 1.5, -4.35, 0.02, 1.05, 1.35, false, false);
+
+  // Front door, shut. You do not walk out of it.
+  block(dark, 0, 1.02, Z1 - 0.08, 0.78, 2.02, 0.06, true);
+  block(metal, 0.28, 1.0, Z1 - 0.14, 0.04, 0.1, 0.03);
+
+  const enamel = mat(new THREE.MeshStandardMaterial({ color: 0xe8e2d6, roughness: 0.45 }));
+  const cooktop = mat(new THREE.MeshStandardMaterial({ color: 0x1a1918, roughness: 0.4, metalness: 0.35 }));
+  const chrome = mat(new THREE.MeshStandardMaterial({ color: 0xd7dadf, roughness: 0.2, metalness: 0.85 }));
+  const curtain = mat(new THREE.MeshStandardMaterial({ color: 0xcbbfa6, roughness: 0.9, side: THREE.DoubleSide }));
+  const pillow = mat(new THREE.MeshStandardMaterial({ color: 0xf3eadc, roughness: 0.92 }));
+
+  // Kitchen, everything on a wall. Table clear of the door.
+  block(cooktop, -3.95, 0.46, -0.72, 0.62, 0.9, 0.58, true);
+  block(cooktop, -3.95, 0.93, -0.72, 0.58, 0.03, 0.52);
+  block(chrome, -3.95, 0.5, -0.42, 0.32, 0.02, 0.02);
+  block(enamel, -4.05, 0.95, 1.55, 0.55, 0.9, 0.7, true);
+  block(chrome, -3.75, 1.15, 1.55, 0.02, 0.35, 0.02);
+  block(enamel, -4.05, 0.85, 2.15, 0.58, 1.5, 0.55, true);
+  block(chrome, -3.74, 1.2, 2.15, 0.02, 0.45, 0.02);
+  block(frame, -4.12, 1.95, 1.55, 0.32, 0.5, 0.8);
+  block(oil, -2.35, 0.74, 0.55, 0.9, 0.05, 0.6);
+  block(wood, -2.7, 0.36, 0.32, 0.06, 0.7, 0.06);
+  block(wood, -2.7, 0.36, 0.78, 0.06, 0.7, 0.06);
+  block(wood, -2.0, 0.36, 0.32, 0.06, 0.7, 0.06);
+  block(wood, -2.0, 0.36, 0.78, 0.06, 0.7, 0.06);
+  block(wood, -2.35, 0.46, 1.05, 0.36, 0.04, 0.36);
+  block(wood, -2.55, 0.24, 1.05, 0.04, 0.46, 0.04);
+  block(wood, -2.15, 0.24, 1.05, 0.04, 0.46, 0.04);
+  block(wood, -2.35, 0.7, 1.2, 0.36, 0.32, 0.04);
+  block(curtain, X0 + 0.12, 1.45, -0.22, 0.02, 1.15, 0.12, false, false);
+  block(curtain, X0 + 0.12, 1.45, 1.32, 0.02, 1.15, 0.12, false, false);
+  const calMat = mat(new THREE.MeshStandardMaterial({ map: paperTex(), roughness: 0.9 }));
+  block(calMat, -1.55, 1.55, -0.98, 0.28, 0.36, 0.015, false, false);
+
+  // Living room, against the walls
+  block(rugM, 2.4, 0.01, 1.15, 2.4, 0.015, 2.2, false, false);
+  block(sofaM, 2.6, 0.38, 2.05, 1.65, 0.42, 0.72, true);
+  block(sofaM, 2.6, 0.62, 2.32, 1.65, 0.36, 0.14);
+  block(sofaM, 1.85, 0.58, 2.05, 0.12, 0.36, 0.72);
+  block(sofaM, 3.35, 0.58, 2.05, 0.12, 0.36, 0.72);
+  block(wood, 2.15, 0.28, -0.82, 1.1, 0.5, 0.38, true);
+  block(dark, 2.15, 0.78, -0.9, 0.9, 0.52, 0.05);
+  block(wood, 1.35, 0.55, -0.82, 0.32, 0.16, 0.2);
+  block(dark, 1.35, 0.66, -0.7, 0.08, 0.08, 0.02);
+
+  // Beds against walls
+  block(wood, -2.7, 0.22, -3.7, 1.05, 0.28, 1.9, true);
+  block(blanket, -2.7, 0.4, -3.7, 1.0, 0.08, 1.75);
+  block(wood, -2.7, 0.48, -4.6, 1.08, 0.4, 0.06);
+  block(pillow, -2.7, 0.48, -4.25, 0.55, 0.08, 0.32);
+  block(wood, -3.7, 0.28, -4.55, 0.38, 0.5, 0.34, true);
+  block(dark, -3.5, 0.56, -4.55, 0.12, 0.03, 0.06);
+  block(wood, -0.48, 0.4, -3.4, 0.38, 0.75, 0.7, true);
+  block(wood, 2.3, 0.2, -4.3, 0.95, 0.26, 1.7, true);
+  block(cloth, 2.3, 0.36, -4.3, 0.9, 0.08, 1.55);
+  block(pillow, 2.3, 0.42, -4.95, 0.45, 0.07, 0.28);
+  block(wood, 2.3, 0.42, -5.1, 0.98, 0.32, 0.06);
+
+  // Bathroom, tub on the west wall
+  block(enamel, -3.15, 0.28, 4.45, 0.7, 0.42, 1.15, true);
+  block(chrome, -3.15, 0.52, 3.95, 0.02, 0.16, 0.02);
+  block(metal, -3.55, 0.14, 3.55, 0.22, 0.26, 0.22);
+
+  // Coats on the hall wall, beside the door
+  block(dark, -1.15, 1.25, 4.95, 0.08, 0.85, 0.28);
+  block(cloth, -0.95, 1.15, 4.95, 0.06, 0.7, 0.22);
+
+  // Balcony rails
+  block(frame, 6.15, 0.5, 1.05, 0.06, 0.95, 1.45, true);
+  block(frame, 5.3, 0.5, 0.35, 1.6, 0.95, 0.06, true);
+  block(frame, 5.3, 0.5, 1.75, 1.6, 0.95, 0.06, true);
 
   // Outside
   block(concrete, -9.5, 4, 0, 4, 10, 14);
@@ -365,22 +371,22 @@ export function createWorld(
     geos.push(mesh.geometry);
     return mesh;
   }
-  hotBox("stove", -3.85, 0.9, -0.35, 0.8, 1.1, 0.8);
-  hotBox("sink", -3.9, 1.2, 0.55, 0.6, 0.6, 0.5);
-  hotBox("bed", -2.5, 0.6, -4.15, 1.4, 0.6, 2);
-  hotBox("sofa", 2.15, 0.6, 1.15, 1.6, 0.7, 0.8);
-  hotBox("radio", 1.15, 0.9, -0.15, 0.6, 0.5, 0.45);
-  hotBox("drawer", -3.55, 0.7, -2.15, 0.8, 1, 0.5);
-  hotBox("coats", -1.15, 1.3, 4.55, 0.4, 1.2, 0.5);
-  hotBox("door", 0.05, 1.1, 4.85, 1, 2, 0.4);
-  hotBox("phone", -3.2, 0.85, -3.3, 0.35, 0.25, 0.35);
-  hotBox("balcony", 4.35, 1.1, 1.0, 0.4, 2, 1.2);
-  hotBox("window", -4.2, 1.45, 0.35, 0.3, 1.2, 1.4);
-  hotBox("calendar", -1.6, 1.7, 0.85, 0.3, 0.5, 0.4);
-  hotBox("tv", 3.55, 1.0, -0.55, 0.4, 0.8, 1);
-  hotBox("bath", -3.15, 0.7, 4.15, 1.2, 0.7, 0.7);
-  hotBox("bucket", -3.4, 0.3, 4.7, 0.4, 0.4, 0.4);
-  const sofiaHot = hotBox("sofia", -2.3, 0.8, 0.15, 0.6, 1.1, 0.5);
+  hotBox("stove", -3.95, 0.6, -0.72, 0.7, 1.0, 0.7);
+  hotBox("sink", -4.0, 1.0, 1.55, 0.6, 0.8, 0.7);
+  hotBox("bed", -2.7, 0.5, -3.7, 1.2, 0.6, 1.9);
+  hotBox("sofa", 2.6, 0.55, 2.0, 1.7, 0.6, 0.8);
+  hotBox("radio", 1.35, 0.65, -0.8, 0.4, 0.4, 0.4);
+  hotBox("drawer", -0.48, 0.55, -3.4, 0.5, 0.8, 0.8);
+  hotBox("coats", -1.05, 1.2, 4.85, 0.4, 1.0, 0.4);
+  hotBox("door", 0, 1.1, 4.85, 1.0, 2.0, 0.4);
+  hotBox("phone", -3.55, 0.6, -4.55, 0.4, 0.3, 0.4);
+  hotBox("balcony", 4.55, 1.1, 1.05, 0.5, 2.0, 1.2);
+  hotBox("window", -4.25, 1.5, 0.55, 0.3, 1.2, 1.4);
+  hotBox("calendar", -1.55, 1.55, -0.9, 0.35, 0.45, 0.2);
+  hotBox("tv", 2.15, 0.75, -0.85, 1.0, 0.7, 0.4);
+  hotBox("bath", -3.15, 0.45, 4.4, 0.8, 0.6, 1.2);
+  hotBox("bucket", -3.55, 0.25, 3.55, 0.35, 0.4, 0.35);
+  const sofiaHot = hotBox("sofia", -2.35, 0.7, 1.05, 0.5, 1.1, 0.5);
 
   // Sofia
   const sofia = new THREE.Group();
@@ -569,7 +575,7 @@ export function createWorld(
     sofia.scale.setScalar(h / 1.05);
     const where = describeSofia(state);
     const target =
-      where === "bathroom" ? new THREE.Vector3(-3.05, 0, 3.7) : where === "bed" ? new THREE.Vector3(2.15, 0, -3.55) : new THREE.Vector3(-2.25, 0, 0.2);
+      where === "bathroom" ? new THREE.Vector3(-2.5, 0, 3.6) : where === "bed" ? new THREE.Vector3(2.3, 0, -3.5) : new THREE.Vector3(-2.35, 0, 1.05);
     sofia.position.lerp(target, 1 - Math.pow(0.001, dt));
     sofiaHot.position.set(sofia.position.x, 0.75 * sofia.scale.y, sofia.position.z);
 
