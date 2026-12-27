@@ -518,6 +518,29 @@ export function price(life: Life, share: number) {
   return Math.max(1, Math.round(localAverage(life.place, life.year) * share));
 }
 
+const COST_SHARE: Record<string, number> = {
+  surgery: 16,
+  dentist: 2.4,
+  classes: 0.8,
+  therapy: 0.7,
+  books: 0.25,
+  gym: 0.35,
+  pill: 0.18,
+  haircut: 0.08,
+  medicine: 0.18,
+  cook: 0.12,
+  clinic: 0.45,
+};
+const COST_FLAT: Record<string, number> = { papers: 2500, prepare: 600, "go-out": 500 };
+
+export function activityCost(life: Life, id: string, mode = "go") {
+  if (id === "pill" && life.player.gender !== "woman") return 0;
+  if (id === "haircut" && mode === "restyle") return price(life, 0.12);
+  if (id in COST_SHARE) return price(life, COST_SHARE[id]);
+  if (id in COST_FLAT) return COST_FLAT[id];
+  return 0;
+}
+
 export const CITIES: { id: string; place: Place; en: string; uk: string; cost: number }[] = [
   { id: "Donetsk", place: "Donetsk", en: "Donetsk", uk: "Донецьк", cost: 1 },
   { id: "Dnipro", place: "Dnipro", en: "Dnipro", uk: "Дніпро", cost: 1.15 },
@@ -2320,7 +2343,7 @@ export function leaveCard(life: Life): Card {
   }
   if (life.place === "Donetsk") {
     return card("leave", bi("Leave", "Виїзд"), bi(`Getting out means a checkpoint. Papers help. A bribe can become a beating. East is easier than west, and it is not an escape into safety. ${warn.en}${fam.en}`, `Виїзд — це блокпост. Документи допомагають. Хабар може стати побоями. На схід легше, ніж на захід, і це не вихід у безпеку. ${warn.uk}${fam.uk}`), [
-      ch("west", life.documents ? "Checkpoint west, to Dnipro, with your passport" : "Checkpoint west, to Dnipro, without papers", life.documents ? "Блокпост на захід, до Дніпра, з паспортом" : "Блокпост на захід, до Дніпра, без документів"),
+      ch("west", life.documents ? `Checkpoint west, to Dnipro, with your passport (${moneyText(life, 4000)})` : `Checkpoint west, to Dnipro, without papers (${moneyText(life, 9000)})`, life.documents ? `Блокпост на захід, до Дніпра, з паспортом (${moneyText(life, 4000, "uk")})` : `Блокпост на захід, до Дніпра, без документів (${moneyText(life, 9000, "uk")})`),
       ch("rostov", `Bus to Rostov-on-Don (${moneyText(life, price(life, 0.9))})`, `Автобус до Ростова-на-Дону (${moneyText(life, price(life, 0.9), "uk")})`),
       ch("taganrog", `Bus to Taganrog (${moneyText(life, price(life, 0.7))})`, `Автобус до Таганрога (${moneyText(life, price(life, 0.7), "uk")})`),
       ch("moscow", `Train toward Moscow (${moneyText(life, price(life, 2.4))})`, `Поїзд у бік Москви (${moneyText(life, price(life, 2.4), "uk")})`),
@@ -3867,6 +3890,27 @@ function forks(id: string): Choice[] | null {
   return null;
 }
 
+function withPrice(life: Life, id: string, c: Card): Card {
+  const base = activityCost(life, id);
+  const restyle = id === "haircut" ? activityCost(life, id, "restyle") : 0;
+  if (!base && !restyle) return c;
+  const shown = base || restyle;
+  const skip = new Set(["back", "off", "quiet", "skip", "blank", "refuse"]);
+  return {
+    ...c,
+    body: bi(
+      `${c.body.en}\n\nPrice: ${moneyText(life, shown, "en")}. You have ${moneyText(life, life.player.money, "en")}.`,
+      `${c.body.uk}\n\nЦіна: ${moneyText(life, shown, "uk")}. У вас ${moneyText(life, life.player.money, "uk")}.`,
+    ),
+    choices: c.choices.map((choice) => {
+      if (skip.has(choice.id)) return choice;
+      const cost = choice.id === "restyle" ? restyle : base;
+      if (!cost || choice.en.includes(moneyText(life, cost, "en"))) return choice;
+      return { ...choice, en: `${choice.en} · ${moneyText(life, cost, "en")}`, uk: `${choice.uk} · ${moneyText(life, cost, "uk")}` };
+    }),
+  };
+}
+
 function offerActivity(life: Life, id: string): Card {
   const occ = life.place === "Donetsk" && life.year >= 2015;
   const lesson = occ
@@ -4104,7 +4148,7 @@ export function act(life: Life, id: string, mode?: string): Life {
   if (age < 16 && (id === "leave" || id === "papers")) {
     return say(life, "You are still in school. That decision is not yours yet.", "Ви ще в школі. Це рішення ще не ваше.");
   }
-  if (!mode && id !== "leave" && id !== "date") return { ...life, pending: offerActivity(life, id) };
+  if (!mode && id !== "leave" && id !== "date") return { ...life, pending: withPrice(life, id, offerActivity(life, id)) };
   const varied = vary(life, id, mode || "go");
   if (varied) return varied;
   if (id === "play") {

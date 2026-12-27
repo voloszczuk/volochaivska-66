@@ -4,6 +4,7 @@ import {
   CLUBS,
   PART_TIME,
   act,
+  activityCost,
   ageUp,
   applyJob,
   applyCitizenship,
@@ -744,6 +745,7 @@ function StudyScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
             <button key={m.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => enroll(s, m.id))}>
               <span className="block text-[16px]">{L === "uk" ? m.uk : m.en}{life.major === m.id && life.job === "student" ? ` · ${ui(L, "current")}` : ""}</span>
               <span className="block text-sm text-black/55">{L === "uk" ? m.buk : m.ben}</span>
+              <span className="block text-sm font-semibold text-[#0057B8]">{L === "uk" ? "Навчання щовересня" : "Tuition each September"}: {moneyText(life, price(life, m.id === "medicine" ? 3.5 : 2.2))}</span>
               <span className="block text-xs text-black/45">{ui(L, "needsSmarts")} {m.smarts}</span>
             </button>
           ))}
@@ -878,8 +880,8 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
           <Row
             title={L === "uk" ? `Подати на громадянство: ${nationLabel(nationHere(life.place), L)}` : `Apply for ${nationLabel(nationHere(life.place), L)} citizenship`}
             detail={L === "uk"
-              ? `Ви тут ${life.residentCountry === nationHere(life.place) ? life.residentMonths ?? 0 : 0} міс. Треба мова країни. Збір є. Можуть відмовити.`
-              : `You have been here ${life.residentCountry === nationHere(life.place) ? life.residentMonths ?? 0 : 0} months. You need the local language. There is a fee. They can refuse.`}
+              ? `Ви тут ${life.residentCountry === nationHere(life.place) ? life.residentMonths ?? 0 : 0} міс. Збір ${moneyText(life, price(life, 1.4))}. Треба мова країни. Можуть відмовити.`
+              : `You have been here ${life.residentCountry === nationHere(life.place) ? life.residentMonths ?? 0 : 0} months. Fee ${moneyText(life, price(life, 1.4))}. You need the local language. They can refuse.`}
             onClick={() => onLife((s) => applyCitizenship(s))}
           />
         </div>
@@ -891,7 +893,7 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
       </div>
       <h2 className="mt-5 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "license")}</h2>
       <p className="mt-1 text-[15px]">{life.license ? ui(L, "hasLicense") : ui(L, "noLicense")}</p>
-      {!life.license ? <div className="mt-2"><Row title={ui(L, "getLicense")} detail={L === "uk" ? "З 18 років. Можна провалити." : "From 18. You can fail."} onClick={() => onLife((s) => sitLicense(s))} /></div> : null}
+      {!life.license ? <div className="mt-2"><Row title={ui(L, "getLicense")} detail={L === "uk" ? `З 18. ${moneyText(life, price(life, 1.5))}. Можна провалити, і гроші не повертають.` : `From 18. ${moneyText(life, price(life, 1.5))}. You can fail, and the money is not returned.`} onClick={() => onLife((s) => sitLicense(s))} /></div> : null}
       <p className="mt-3 text-sm text-black/50">{ui(L, "moneyNote")}</p>
       <div className="mt-3 space-y-2">
         {life.home === "none" ? <Row title={`${L === "uk" ? "Винайняти кімнату" : "Rent a room"} (${moneyText(life, price(life, 1.1))})`} detail={L === "uk" ? "Застава, потім оренда щомісяця." : "A deposit, then rent each month."} onClick={() => onLife((s) => buy(s, "room"))} /> : null}
@@ -1109,12 +1111,15 @@ function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; on
         </div>
       ) : (
         <div className="space-y-2">
-          {ACTIVITIES.filter((a) => a.group === section && fitsAge(a.id, life.player.age)).map((a) => (
+          {ACTIVITIES.filter((a) => a.group === section && fitsAge(a.id, life.player.age)).map((a) => {
+            const cost = activityCost(life, a.id);
+            return (
             <button key={a.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => act(s, a.id))}>
-              <span className="block text-[16px]">{L === "uk" ? a.uk : a.en}{a.id === "pill" && life.pill ? (L === "uk" ? " · приймаєте" : " · on it") : ""}</span>
+              <span className="block text-[16px]">{L === "uk" ? a.uk : a.en}{a.id === "pill" && life.pill ? (L === "uk" ? " · приймаєте" : " · on it") : ""}{cost ? <span className="font-semibold text-[#0057B8]"> · {moneyText(life, cost)}</span> : null}</span>
               <span className="block text-sm text-black/50">{L === "uk" ? a.duk : a.den}</span>
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
     </Sub>
