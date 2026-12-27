@@ -37,6 +37,7 @@ import {
   moneyText,
   monthName,
   monthlyPay,
+  tidyFamily,
   nameChild,
   newLife,
   obituary,
@@ -115,11 +116,11 @@ function loadSave(): Life | null {
     life.logSeq = life.logSeq ?? life.log.reduce((m, line) => Math.max(m, line.seq ?? 0), 0);
     life.city = life.city || life.place;
     life.property = life.property ?? null;
-    life.people = life.people.map((p) => {
+    life.people = tidyFamily(life.people.map((p) => {
       if (p.city) return p;
       const withYou = p.together || p.relation === "spouse" || p.relation === "engaged" || (p.relation === "child" && p.age < 18);
       return { ...p, city: withYou ? life.city : "Donetsk", place: withYou ? life.place : "Donetsk" };
-    });
+    }));
     return life;
   } catch {
     return null;
@@ -802,7 +803,7 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
 function PeopleScreen({ life, onBack, onOpen, onLife }: { life: Life; onBack: () => void; onOpen: (id: string) => void; onLife: (fn: (s: Life) => Life) => void }) {
   const L = life.lang;
   const groups: { label: string; people: Person[] }[] = [
-    { label: ui(L, "family"), people: life.people.filter((p) => (p.relation === "spouse" || p.relation === "engaged" || p.relation === "child" || p.relation === "parent" || p.relation === "sibling") && p.alive) },
+    { label: ui(L, "family"), people: life.people.filter((p) => ["spouse", "engaged", "child", "parent", "stepparent", "grandparent", "sibling", "relative"].includes(p.relation) && p.alive) },
     { label: ui(L, "seeing"), people: life.people.filter((p) => p.relation === "dating") },
     { label: ui(L, "friends"), people: life.people.filter((p) => p.relation === "friend" && p.alive) },
     { label: ui(L, "past"), people: life.people.filter((p) => p.relation === "ex" || !p.alive) },
@@ -846,6 +847,9 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
     { id: "marry", label: `${ui(L, "marry")} (${moneyText(life, price(life, 2.2))})`, show: fresh.alive && fresh.relation === "engaged" },
     { id: "move", label: ui(L, "moveIn"), show: fresh.alive && (fresh.relation === "dating" || fresh.relation === "engaged") && !fresh.together },
     { id: "baby", label: bothMen ? ui(L, "adopt") : ui(L, "baby"), show: fresh.alive && life.player.age >= 16 && fresh.age >= 16 && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
+    { id: "sex", label: L === "uk" ? "Секс" : "Have sex", show: fresh.alive && !fresh.taken && life.player.age >= 16 && fresh.age >= 16 && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
+    { id: "askbc", label: L === "uk" ? "Контрацепція" : "Birth control", show: fresh.alive && !fresh.taken && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") && (life.player.gender === "woman" || fresh.gender === "woman") && life.player.age >= 12 },
+    { id: "adoptme", label: L === "uk" ? "Попросити про усиновлення" : "Ask to be adopted", show: fresh.alive && !fresh.taken && fresh.relation === "stepparent" && life.player.age < 18 },
     { id: "teach", label: ui(L, "teachChild"), show: fresh.alive && !fresh.taken && fresh.relation === "child" && fresh.age >= 4 },
     { id: "comfort", label: ui(L, "comfort"), show: fresh.alive && !fresh.taken && (fresh.relation === "child" || fresh.relation === "sibling" || fresh.relation === "spouse" || fresh.relation === "engaged" || fresh.relation === "dating" || fresh.relation === "parent") },
     { id: "apologise", label: ui(L, "apologise"), show: fresh.alive && !fresh.taken && fresh.love < 60 && fresh.relation !== "child" },
@@ -854,7 +858,7 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
     { id: "talk", label: ui(L, "talk"), show: fresh.alive && !fresh.taken },
     { id: "call", label: ui(L, "callThem"), show: fresh.alive && !fresh.taken && fresh.age >= 8 && life.player.age >= 8 },
     { id: "walk", label: ui(L, "walkThem"), show: fresh.alive && !fresh.taken && fresh.age >= 6 && life.player.age >= 6 },
-    { id: "flirt", label: ui(L, "flirt"), show: fresh.alive && !fresh.taken && life.player.age >= 14 && fresh.age >= 16 && fresh.relation !== "child" && fresh.relation !== "parent" && fresh.relation !== "sibling" && interested(life, fresh.gender) },
+    { id: "flirt", label: ui(L, "flirt"), show: fresh.alive && !fresh.taken && life.player.age >= 10 && fresh.age >= 10 && (life.player.age >= 16 || fresh.age < 18) && !["child", "parent", "stepparent", "grandparent", "sibling", "relative"].includes(fresh.relation) && interested(life, fresh.gender) },
     { id: "lend", label: ui(L, "lend"), show: fresh.alive && !fresh.taken && life.player.age >= 16 && fresh.relation !== "child" },
     { id: "askmoney", label: ui(L, "askMoney"), show: fresh.alive && !fresh.taken && life.player.age >= 13 && fresh.age >= 18 },
     { id: "playkid", label: ui(L, "playKid"), show: fresh.alive && !fresh.taken && (fresh.age < 14 || life.player.age < 14) && (fresh.relation === "child" || fresh.relation === "sibling" || fresh.relation === "parent") },
@@ -899,8 +903,13 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
 
 function fitsAge(id: string, age: number) {
   if (age < 6) return ["nap", "play", "rest", "clinic", "wash"].includes(id);
-  if (age < 13) return !["date", "leave", "papers", "market", "overtime", "oddjob", "tutor", "square", "go-out"].includes(id);
-  if (age < 16) return !["date", "leave", "papers"].includes(id);
+  if (id === "date") return age >= 10;
+  if (id === "surgery" || id === "dentist") return age >= 18;
+  if (id === "classes") return age >= 16;
+  if (id === "gym" || id === "books" || id === "therapy") return age >= 13;
+  if (id === "pill") return age >= 12;
+  if (age < 13) return !["leave", "papers", "market", "overtime", "oddjob", "tutor", "square", "go-out"].includes(id);
+  if (age < 16) return !["leave", "papers"].includes(id);
   if (age > 12 && (id === "play" || id === "nap")) return false;
   if (age > 17 && id === "chores") return false;
   if ((age < 6 || age > 18) && id === "homework") return false;
@@ -909,17 +918,19 @@ function fitsAge(id: string, age: number) {
 
 function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
   const L = life.lang;
-  const [section, setSection] = useState<null | "clubs" | "self" | "people" | "money" | "city">(null);
+  const [section, setSection] = useState<null | "clubs" | "self" | "people" | "money" | "city" | "boost">(null);
   const titles = {
     clubs: ui(L, "clubs"),
     self: ui(L, "self"),
     people: ui(L, "peopleGroup"),
     money: ui(L, "money"),
     city: ui(L, "city"),
+    boost: ui(L, "improve"),
   };
   if (!section) {
-    const rows: { id: "clubs" | "self" | "people" | "money" | "city"; title: string; detail: string }[] = [
+    const rows: { id: "clubs" | "self" | "boost" | "people" | "money" | "city"; title: string; detail: string }[] = [
       { id: "clubs", title: ui(L, "clubs"), detail: L === "uk" ? "Спорт і гуртки. Спершу записатися." : "Sports and circles. Join first." },
+      { id: "boost", title: ui(L, "improve"), detail: L === "uk" ? "Розум, здоров'я, зовнішність. Дещо дуже дороге." : "Smarts, health, looks. Some of it is very expensive." },
       { id: "self", title: ui(L, "self"), detail: L === "uk" ? "Лікар, їжа, одяг, сон" : "Clinic, food, clothes, sleep" },
       { id: "people", title: ui(L, "peopleGroup"), detail: L === "uk" ? "Друзі, побачення, вулиця" : "Friends, a date, the street" },
       { id: "money", title: ui(L, "money"), detail: L === "uk" ? "Підробіток і черга" : "Extra work and the queue" },
@@ -1011,7 +1022,10 @@ function relationLabel(p: Person, L: Lang) {
     : p.relation === "dating" ? ui(L, "datingYou")
     : p.relation === "child" ? ui(L, "yourChild")
     : p.relation === "parent" ? (p.gender === "woman" ? ui(L, "mother") : ui(L, "father"))
+    : p.relation === "stepparent" ? (p.gender === "woman" ? ui(L, "stepmother") : ui(L, "stepfather"))
+    : p.relation === "grandparent" ? (p.gender === "woman" ? ui(L, "grandmother") : ui(L, "grandfather"))
     : p.relation === "sibling" ? (p.gender === "woman" ? ui(L, "sister") : ui(L, "brother"))
+    : p.relation === "relative" ? (p.gender === "woman" ? ui(L, "aunt") : ui(L, "uncle"))
     : p.relation === "ex" ? ui(L, "ex")
     : ui(L, "friend");
   if (!p.alive) return `${ui(L, "dead")} · ${role}`;
