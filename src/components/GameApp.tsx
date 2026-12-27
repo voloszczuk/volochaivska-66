@@ -557,17 +557,17 @@ function LifeHome({ life, onSettings, onPlace, onStory, onWork, onStudy, onPeopl
         </p>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        <div className="space-y-2">
+        <div className="grid grid-cols-3 gap-2">
           <MenuRow title={ui(L, "work")} detail={jobLine} onClick={onWork} />
           <MenuRow title={ui(L, "studyTab")} detail={life.job === "student" ? majorName(life.major, L) : tongues} onClick={onStudy} />
           <MenuRow title={ui(L, "people")} detail={L === "uk" ? `${life.people.filter((p) => p.alive).length} поруч` : `${life.people.filter((p) => p.alive).length} with you`} onClick={onPeople} />
-          <MenuRow title={ui(L, "do")} detail={L === "uk" ? "Спорт, вулиця, гроші" : "Sports, the street, money"} onClick={onDo} />
-          <MenuRow title={ui(L, "assets")} detail={`${moneyText(life, life.player.money)} · ${placeName(life.place, L)}`} onClick={onPlace} />
+          <MenuRow title={ui(L, "do")} detail={L === "uk" ? "Спорт, вулиця" : "Sports, the street"} onClick={onDo} />
+          <MenuRow title={L === "uk" ? "Дім" : "Home"} detail={`${moneyText(life, life.player.money)}`} onClick={onPlace} />
           {occupied(life) || life.place === "Russia" ? (
-            <MenuRow title={ui(L, "occupation")} detail={ui(L, "occHome")} onClick={onOccupy} hot />
+            <MenuRow title={ui(L, "occupation")} detail={L === "uk" ? "Паспорт, протест" : "Passport, protest"} onClick={onOccupy} hot />
           ) : null}
         </div>
-        <h2 className="mt-4 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "recent")}</h2>
+        <h2 className="mt-3 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "recent")}</h2>
         <ul className="mt-2 space-y-2">
           {life.log.slice(0, 6).map((line, i) => (
             <li key={`${line.year}-${line.month}-${i}`} className="rounded-2xl bg-white px-4 py-3 text-[15px] leading-relaxed shadow-sm">
@@ -583,12 +583,9 @@ function LifeHome({ life, onSettings, onPlace, onStory, onWork, onStudy, onPeopl
 
 function MenuRow({ title, detail, onClick, hot = false }: { title: string; detail: string; onClick: () => void; hot?: boolean }) {
   return (
-    <button type="button" className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left shadow-sm active:scale-[0.99] ${hot ? "bg-[#FFD500] text-[#0b2d5c]" : "bg-white"}`} onClick={onClick}>
-      <span className="min-w-0">
-        <span className="block text-[17px] font-semibold leading-tight">{title}</span>
-        <span className={`block truncate text-sm ${hot ? "text-[#0b2d5c]/70" : "text-black/50"}`}>{detail}</span>
-      </span>
-      <ChevronLeft className={`shrink-0 rotate-180 ${hot ? "text-[#0b2d5c]/50" : "text-black/30"}`} size={18} />
+    <button type="button" className={`min-w-0 rounded-2xl px-2.5 py-2 text-left shadow-sm active:scale-[0.98] ${hot ? "bg-[#FFD500] text-[#0b2d5c]" : "bg-white"}`} onClick={onClick}>
+      <span className="block truncate text-[14px] font-semibold leading-tight">{title}</span>
+      <span className={`mt-0.5 line-clamp-2 text-[11px] leading-snug ${hot ? "text-[#0b2d5c]/70" : "text-black/50"}`}>{detail}</span>
     </button>
   );
 }
