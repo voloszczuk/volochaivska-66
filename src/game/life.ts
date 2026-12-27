@@ -118,7 +118,7 @@ export interface Person {
   together?: boolean;
 }
 
-export interface LogLine { year: number; month: number; en: string; uk: string }
+export interface LogLine { year: number; month: number; en: string; uk: string; silent?: boolean }
 
 export interface Choice { id: string; en: string; uk: string }
 
@@ -378,6 +378,51 @@ export function wageFactor(place: Place, year: number, jobId: string) {
   return 1;
 }
 
+function localAverage(place: Place, year: number) {
+  const i = Math.max(0, Math.min(9, year - 2014));
+  const ua = [3500, 4200, 5200, 7100, 8900, 10500, 11600, 14000, 14800, 17400];
+  const don = [3500, 12000, 14000, 16000, 18000, 20000, 23000, 26000, 32000, 35000];
+  const pl = [3700, 3900, 4100, 4300, 4600, 4900, 5200, 5700, 6500, 7200];
+  const de = [2800, 2900, 3000, 3100, 3200, 3300, 3400, 3500, 3700, 3900];
+  const cz = [25000, 26500, 28000, 30000, 32000, 34500, 36000, 38000, 41000, 44000];
+  const ru = [32000, 34000, 36700, 39100, 43700, 47800, 51300, 57200, 65000, 74000];
+  if (place === "Germany") return de[i];
+  if (place === "Poland") return pl[i];
+  if (place === "Czechia") return cz[i];
+  if (place === "Russia") return ru[i];
+  if (place === "Donetsk" && year >= 2015) return don[i];
+  return ua[i];
+}
+
+export function monthlyPay(life: Life, jobId: string, part = 1) {
+  if (!jobId || jobId === "none" || jobId === "school" || jobId === "child") return 0;
+  const job = JOBS.find((j) => j.id === jobId);
+  if (!job) return 0;
+  const avg = localAverage(life.place, life.year);
+  if (jobId === "uaf" && life.year >= 2022 && life.place !== "Donetsk" && life.place !== "Russia") {
+    return Math.round((life.year >= 2023 ? 70000 : 50000) * part);
+  }
+  if (jobId === "student") return Math.round(avg * 0.22 * part);
+  const share = job.monthly / 3500;
+  return Math.max(0, Math.round(avg * share * part));
+}
+
+export function salaryOf(life: Life) {
+  return monthlyPay(life, life.job) * 12;
+}
+
+export function sidePayOf(life: Life) {
+  if (!life.sideJob || life.sideJob === "none") return 0;
+  if (life.job !== "student" && life.job !== "school") return 0;
+  const part = life.job === "school" ? 0.35 : 0.45;
+  return monthlyPay(life, life.sideJob, part) * 12;
+}
+
+export function rentOf(life: Life) {
+  if (life.home !== "room") return 0;
+  return Math.round(localAverage(life.place, life.year) * 0.28) * 12;
+}
+
 export function currency(life: Life) {
   if (life.place === "Germany") return "€";
   if (life.place === "Czechia") return "Kč";
@@ -390,29 +435,6 @@ export function moneyText(life: Life, n: number, lang: Lang = life.lang) {
   const v = Math.round(n).toLocaleString(lang === "uk" ? "uk-UA" : "en-GB");
   const c = currency(life);
   return c === "₴" ? `${v} ₴` : `${v} ${c}`;
-}
-
-export function rentOf(life: Life) {
-  if (life.home !== "room") return 0;
-  if (life.place === "Germany") return 36000;
-  if (life.place === "Kyiv" || life.place === "Poland") return 26000;
-  if (life.place === "Czechia") return 22000;
-  return 18000;
-}
-
-export function salaryOf(life: Life) {
-  if (life.job === "none") return 0;
-  const j = JOBS.find((x) => x.id === life.job);
-  if (!j) return 0;
-  return Math.round((j.monthly * 12 - (j.fee ?? 0)) * wageFactor(life.place, life.year, life.job));
-}
-
-export function sidePayOf(life: Life) {
-  if (!life.sideJob || life.sideJob === "none") return 0;
-  if (life.job !== "student" && life.job !== "school") return 0;
-  const j = JOBS.find((x) => x.id === life.sideJob);
-  if (!j) return 0;
-  return Math.round(j.monthly * 12 * wageFactor(life.place, life.year, life.sideJob) * (life.job === "school" ? 0.35 : 0.45));
 }
 
 export function recordDate(year: number, month = 12) {
@@ -488,10 +510,24 @@ function enqueue(life: Life, card: Card | null): Life {
   const base = REPEATABLE.has(card.id) ? life : seen(life, card.id);
   return showNext({ ...base, queue: [...base.queue, card] });
 }
+function surnameStem(raw: string) {
+  const s = raw.trim();
+  if (/(ova|eva|ina|yna|ова|ева|іна|ина)$/i.test(s) && s.length > 4) return s.slice(0, -1);
+  return s;
+}
 function lastNameFor(gender: Gender, raw: string) {
-  if (gender === "man") return raw;
-  if (/(ov|ev|in|yn|ов|ев|ін|ин)$/i.test(raw)) return raw + ( /[а-яіїєґ]/i.test(raw) ? "а" : "a");
-  return raw;
+  const stem = surnameStem(raw);
+  if (gender === "man") return stem;
+  if (/(ov|ev|in|yn|ов|ев|ін|ин)$/i.test(stem)) return stem + (/[а-яіїєґ]/i.test(stem) ? "а" : "a");
+  return stem;
+}
+function fatherSurname(life: Life, other: Person | undefined, childGender: Gender) {
+  const man = life.player.gender === "man"
+    ? life.player
+    : other?.gender === "man"
+      ? other
+      : life.people.find((p) => p.alive && p.gender === "man" && (p.relation === "spouse" || p.relation === "engaged" || p.relation === "parent"));
+  return lastNameFor(childGender, man?.last || other?.last || life.player.last);
 }
 function makePerson(life: Life, relation: Relation, age: number, gender?: Gender) {
   let s = life;
@@ -1178,12 +1214,16 @@ export function newLife(input: {
     money: age < 13 ? 0 : Math.floor(r.n * 4000) - 1200,
   });
   if (young) {
+    const stem = surnameStem(life.player.last);
+    const familyMan = lastNameFor("man", stem);
+    const familyWoman = lastNameFor("woman", stem);
+    life = { ...life, player: { ...life.player, last: life.player.gender === "man" ? familyMan : familyWoman } };
     const mom = makePerson(life, "parent", Math.max(19, age + 22), "woman");
     life = mom.life;
-    life = { ...life, people: [...life.people, { ...mom.person, love: 74, closeness: 68, job: "shop" }] };
+    life = { ...life, people: [...life.people, { ...mom.person, last: familyWoman, love: 74, closeness: 68, job: "shop" }] };
     const dad = makePerson(life, "parent", Math.max(21, age + 25), "man");
     life = dad.life;
-    life = { ...life, people: [...life.people, { ...dad.person, love: 60, closeness: 48, job: "factory" }] };
+    life = { ...life, people: [...life.people, { ...dad.person, last: familyMan, love: 60, closeness: 48, job: "factory" }] };
   }
   return enqueue(life, openingCard(life));
 }
@@ -1841,7 +1881,7 @@ export function nameChild(life: Life, raw: string): Life {
   const child: Person = {
     id: `c${life.seed.toString(16)}`,
     first: name,
-    last: life.player.last,
+    last: fatherSurname(life, other, prompt.gender),
     gender: prompt.gender,
     age: 0,
     looks: prompt.looks ?? clamp(Math.round((life.player.looks + (other?.looks ?? 50)) / 2)),
@@ -2469,42 +2509,42 @@ function resolveWar(life: Life, key: string, choice: string): Life {
 
 export function ageUp(life: Life): Life {
   if (life.dead || life.pending) return life;
-  const steps = life.pace === "year" ? 12 : life.pace === "half" ? 6 : 1;
+  const pace = life.pace ?? "month";
+  const steps = pace === "year" ? 12 : pace === "half" ? 6 : 1;
   if (steps === 1) return nextMonth(life);
   let s: Life = { ...life, mute: true };
   const fromEn = `${monthName(life.month, "en")} ${life.year}`;
   const fromUk = `${monthName(life.month, "uk")} ${life.year}`;
+  let moved = 0;
   let held: Pending | null = null;
   for (let i = 0; i < steps; i++) {
     if (s.dead) break;
     s = nextMonth({ ...s, mute: true, pending: null });
+    moved += 1;
+    if (s.dead) break;
     if (s.pending) {
       held = s.pending;
       s = { ...s, pending: null };
       break;
     }
-    if (s.dead) break;
-    if (s.ill && s.player.health < 34) break;
   }
   const died = s.dead;
   s = { ...s, mute: false };
   if (died) return s;
-  const label = steps >= 12 ? "A year passes" : "Half a year passes";
-  const labelUk = steps >= 12 ? "Минає рік" : "Минає пів року";
+  const full = moved >= steps;
+  const label = full && steps >= 12 ? "A year passes" : full && steps === 6 ? "Half a year passes" : `${moved} ${moved === 1 ? "month passes" : "months pass"}`;
+  const labelUk = full && steps >= 12 ? "Минає рік" : full && steps === 6 ? "Минає пів року" : `Минає місяців: ${moved}`;
+  const zone = warZone(s);
+  const warEn = zone ? " Shelling and curfew run through these months." : "";
+  const warUk = zone ? " Ці місяці — обстріли і комендантська година." : "";
   const illBit = s.ill ? ` You are ill: ${illName(s.ill, "en")}.` : "";
   const illBitUk = s.ill ? ` Ви хворієте: ${illName(s.ill, "uk")}.` : "";
-  const dueBit = s.pregnant ? ` A child is still due ${monthName(s.pregnant.dueMonth, "en")} ${s.pregnant.dueYear}.` : held?.kind === "name" ? " A child is here." : "";
-  const dueBitUk = s.pregnant ? ` Дитина ще має народитися: ${monthName(s.pregnant.dueMonth, "uk")} ${s.pregnant.dueYear}.` : held?.kind === "name" ? " Дитина вже тут." : "";
-  s = say(s,
-    `${label}, ${fromEn} to ${monthName(s.month, "en")} ${s.year}. You are ${s.player.age}. ${moneyText(s, s.player.money, "en")} left.${illBit}${dueBit}`,
-    `${labelUk}, з ${fromUk} до ${monthName(s.month, "uk")} ${s.year}. Вам ${s.player.age}. Лишилось ${moneyText(s, s.player.money, "uk")}.${illBitUk}${dueBitUk}`,
-  );
+  const dueBit = s.pregnant ? ` A child is due ${monthName(s.pregnant.dueMonth, "en")} ${s.pregnant.dueYear}.` : held?.kind === "name" ? " A child is here." : "";
+  const dueBitUk = s.pregnant ? ` Дитина має народитися: ${monthName(s.pregnant.dueMonth, "uk")} ${s.pregnant.dueYear}.` : held?.kind === "name" ? " Дитина вже тут." : "";
+  const en = `${label}, ${fromEn} to ${monthName(s.month, "en")} ${s.year}. You are ${s.player.age}. ${moneyText(s, s.player.money, "en")} in hand.${warEn}${illBit}${dueBit}`;
+  const uk = `${labelUk}, з ${fromUk} до ${monthName(s.month, "uk")} ${s.year}. Вам ${s.player.age}. На руках ${moneyText(s, s.player.money, "uk")}.${warUk}${illBitUk}${dueBitUk}`;
+  s = { ...s, log: [{ year: s.year, month: s.month || 1, en, uk, silent: true }, ...s.log].slice(0, 40) };
   if (held) return { ...s, pending: held };
-  const sick = sickCard(s);
-  if (sick) return enqueue(s, sick);
-  const zone = warMonthCard(s);
-  s = zone.life;
-  if (zone.card && !s.seen.includes(zone.card.id)) return enqueue(s, zone.card);
   return s;
 }
 
@@ -2567,7 +2607,7 @@ function resolveSick(life: Life, choice: string): Life {
     return say(s, `You buy what the pharmacy has for ${name}. It helps a bit.`, `Ви купуєте в аптеці те, що є, на ${nameUk}. Трохи допомагає.`);
   }
   if (choice === "rest") {
-    const lost = life.job !== "none" && life.job !== "school" && life.job !== "child" && life.job !== "student" ? -Math.round(salaryOf(life) / 24) : 0;
+    const lost = life.job !== "none" && life.job !== "school" && life.job !== "child" && life.job !== "student" ? -Math.round(monthlyPay(life, life.job) / 2) : 0;
     let s = stats(life, { health: 9, happiness: -1, money: lost });
     s = { ...s, illMonths: Math.max(0, (s.illMonths ?? 1) - 1) };
     if (s.player.health >= 48) s = { ...s, ill: null, illMonths: 0 };
@@ -2602,15 +2642,14 @@ export function nextMonth(life: Life): Life {
     const kept = s.sideJob && s.sideJob !== "none" ? s.sideJob : "none";
     s = { ...s, job: kept, sideJob: "none", jobMonths: 0, jobYears: 0 };
   }
-  const fullPay = Math.round(salaryOf(s) / 12);
+  const fullPay = monthlyPay(s, s.job);
   let pay = fullPay;
   const take = Math.min(s.garnish, Math.max(0, pay));
   if (take) {
     pay -= take;
     s = { ...s, garnish: s.garnish - take };
   }
-  const sideYear = sidePayOf(s);
-  const sideMonth = Math.round(sideYear / 12);
+  const sideMonth = s.job === "student" || s.job === "school" ? Math.round(sidePayOf(s) / 12) : 0;
   const rent = Math.round(rentOf(s) / 12);
   s = stats(s, { money: pay - rent + sideMonth });
   const bitsEn = [`${monthName(month, "en")}.`];
@@ -2656,7 +2695,13 @@ export function nextMonth(life: Life): Life {
   } else if (s.home === "none") {
     s = stats(s, { happiness: -3, health: -2 });
   }
-  if (s.player.money < 600) {
+  if (s.job === "student" && month === 9) {
+    const fee = Math.round(localAverage(s.place, s.year) * (s.major === "medicine" ? 3.5 : 2.2));
+    s = stats(s, { money: -fee });
+    bitsEn.push(`Tuition ${moneyText(s, fee, "en")}.`);
+    bitsUk.push(`Навчання ${moneyText(s, fee, "uk")}.`);
+  }
+  if (s.player.money < Math.round(localAverage(s.place, s.year) * 0.15)) {
     s = stats(s, { health: -3, happiness: -2 });
     bitsEn.push("Food is short.");
     bitsUk.push("Їжі бракує.");
@@ -3005,21 +3050,21 @@ export function act(life: Life, id: string): Life {
     let s = streetRisk(spend);
     if (s.dead) return s;
     const r = roll(s);
-    const gain = 1800 + Math.floor(r.n * 2800);
+    const gain = Math.round((1800 + Math.floor(r.n * 2800)) * localAverage(s.place, s.year) / 3500);
     return say(stats(r.life, { money: gain, health: -3, happiness: -1 }), `You carry and sweep until dark. You come home with ${moneyText(s, gain, "en")}.`, `Ви носите і метете до темряви. Додому приносите ${moneyText(s, gain, "uk")}.`);
   }
   if (id === "tutor") {
     if (spend.player.smarts < 52 && spend.job !== "student" && !spend.university) return say(spend, "Nobody will pay you to teach. Not yet.", "Вам ще не заплатять за те, щоб ви вчили.");
     const r = roll(spend);
-    const gain = 1400 + Math.floor(r.n * 2200);
+    const gain = Math.round((1400 + Math.floor(r.n * 2200)) * localAverage(spend.place, spend.year) / 3500);
     return say(stats(r.life, { money: gain, happiness: -1 }), `You tutor for an evening. ${moneyText(spend, gain, "en")}.`, `Ви даєте урок увечері. ${moneyText(spend, gain, "uk")}.`);
   }
   if (id === "overtime") {
     if (spend.job === "student" && spend.sideJob && spend.sideJob !== "none") {
-      return say(stats(spend, { money: 500, health: -2, happiness: -1 }), "You take extra hours at the part-time job.", "Ви берете додаткові години на підробітку.");
+      return say(stats(spend, { money: Math.round(500 * localAverage(spend.place, spend.year) / 3500), health: -2, happiness: -1 }), "You take extra hours at the part-time job.", "Ви берете додаткові години на підробітку.");
     }
     if (spend.job === "none" || spend.job === "student" || FRONT.has(spend.job)) return say(spend, "There is no extra shift to pick up.", "Додаткової зміни немає.");
-    return say(stats(spend, { money: 1100, health: -2, happiness: -1 }), "You work the extra hours.", "Ви працюєте додаткові години.");
+    return say(stats(spend, { money: Math.round(1100 * localAverage(spend.place, spend.year) / 3500), health: -2, happiness: -1 }), "You work the extra hours.", "Ви працюєте додаткові години.");
   }
   if (id === "leave") return enqueue(spend, leaveCard(spend));
   return spend;
@@ -3057,7 +3102,7 @@ export function applyJob(life: Life, id: JobId): Life {
   if (life.player.age < 13) return say(life, "You are in school. Nobody will pay you yet. At 13 you can take a part-time job after class.", "Ви в школі. Вам ще не заплатять. З 13 можна взяти підробіток після уроків.");
   if (life.player.age < 18) {
     if (!PART_TIME.includes(id)) return say(life, "Full-time work starts at 18. Until then it is school, and one part-time job if someone will have you.", "Повна ставка — з 18. Доти школа, і один підробіток, якщо вас візьмуть.");
-    const monthly = Math.round(job.monthly * wageFactor(life.place, life.year, id) * 0.35);
+    const monthly = monthlyPay(life, id, 0.35);
     const keep = life.job === "student" ? "student" : "school";
     return say({ ...life, job: keep, sideJob: id },
       `After class you work as a ${job.en.toLowerCase()}. About ${moneyText(life, monthly, "en")} a month.`,
@@ -3078,7 +3123,7 @@ export function applyJob(life: Life, id: JobId): Life {
   if ((id === "mine" || id === "construction" || id === "electrician") && life.player.health < 40) return say(life, "They look at you and say you would not last a shift.", "Вони дивляться і кажуть, що ви не витримаєте зміну.");
   if (life.job === "student") {
     if (!PART_TIME.includes(id)) return say(life, "That is full-time. Leave the course first, from Study. While you study you can take a part-time job.", "Це повна ставка. Спершу залиште навчання, у розділі Навчання. Поки вчитесь, можна взяти підробіток.");
-    const monthly = Math.round(job.monthly * wageFactor(life.place, life.year, id) * 0.45);
+    const monthly = monthlyPay(life, id, 0.45);
     return say({ ...life, sideJob: id },
       `You take ${job.en.toLowerCase()} part-time, around the lectures. About ${moneyText(life, monthly, "en")} a month.`,
       `Ви берете підробіток: ${jobName(id, "uk", life.player.gender)}, між парами. Близько ${moneyText(life, monthly, "uk")} на місяць.`);
@@ -3130,7 +3175,12 @@ function wed(life: Life, id: string): Life {
   }
   if (life.player.money < 8000) return say(life, `The wedding needs ${moneyText(life, 8000, "en")}. You don't have it. You stay engaged.`, `На весілля треба ${moneyText(life, 8000, "uk")}. У вас цього немає. Ви лишаєтесь зарученими.`);
   let s = patchPerson(stats(life, { money: -8000, happiness: 12 }), id, (q) => ({ ...q, relation: "spouse", love: clamp(q.love + 10), together: true }));
-  s = ribbon(s, `Married ${p.first} in ${s.month}/${s.year}.`, `Шлюб із ${p.first}, ${s.month}/${s.year}.`);
+  if (s.player.gender === "woman" && p.gender === "man") {
+    s = { ...s, player: { ...s.player, last: lastNameFor("woman", p.last) } };
+  } else if (s.player.gender === "man" && p.gender === "woman") {
+    s = patchPerson(s, id, (q) => ({ ...q, last: lastNameFor("woman", s.player.last) }));
+  }
+  s = ribbon(s, `Married ${p.first} ${s.player.gender === "man" ? s.player.last : p.last} in ${s.month}/${s.year}.`, `Шлюб із ${p.first}, ${s.month}/${s.year}.`);
   return say(s, `You marry ${p.first}. It is not a big hall. It is a marriage. Until today you were only engaged.`, `Ви берете шлюб із ${p.first}. Зал невеликий. Це шлюб. До сьогодні ви були лише заручені.`);
 }
 

@@ -29,6 +29,7 @@ import {
   majorName,
   moneyText,
   monthName,
+  monthlyPay,
   nameChild,
   newLife,
   obituary,
@@ -50,7 +51,6 @@ import {
   textOf,
   tongueName,
   TONGUES,
-  wageFactor,
   warDetail,
   type Build,
   type ClubId,
@@ -168,8 +168,8 @@ export function GameApp() {
       return;
     }
     if (life.log.length > logCount.current && !life.dead) {
-      const added = life.log.slice(0, life.log.length - logCount.current).reverse();
-      setResultQ((q) => [...q, ...added]);
+      const added = life.log.slice(0, life.log.length - logCount.current).reverse().filter((line) => !line.silent);
+      if (added.length) setResultQ((q) => [...q, ...added]);
     }
     logCount.current = life.log.length;
     setLogSync(life.log.length);
@@ -898,7 +898,8 @@ function DateLook({ life }: { life: Life }) {
 
 function JobRow({ life, job, onLife, part = false }: { life: Life; job: JobDef; onLife: (fn: (s: Life) => Life) => void; part?: boolean }) {
   const L = life.lang;
-  const monthly = Math.round(job.monthly * wageFactor(life.place, life.year, job.id) * (part ? 0.45 : 1));
+  const share = part ? (life.job === "school" ? 0.35 : 0.45) : 1;
+  const monthly = monthlyPay(life, job.id, share);
   const current = part ? life.sideJob === job.id : life.job === job.id;
   return (
     <button type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm active:scale-[0.99]" onClick={() => onLife((s) => applyJob(s, job.id))}>
