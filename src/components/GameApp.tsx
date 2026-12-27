@@ -25,6 +25,7 @@ import {
   jobsOpen,
   jobName,
   joinClub,
+  playMatch,
   MAJORS,
   majorName,
   moneyText,
@@ -739,10 +740,19 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
     { id: "move", label: ui(L, "moveIn"), show: fresh.alive && (fresh.relation === "dating" || fresh.relation === "engaged") && !fresh.together },
     { id: "baby", label: bothMen ? ui(L, "adopt") : ui(L, "baby"), show: fresh.alive && life.player.age >= 16 && fresh.age >= 16 && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
     { id: "teach", label: ui(L, "teachChild"), show: fresh.alive && !fresh.taken && fresh.relation === "child" && fresh.age >= 4 },
-    { id: "comfort", label: ui(L, "comfort"), show: fresh.alive && !fresh.taken && (fresh.relation === "child" || fresh.relation === "spouse" || fresh.relation === "engaged" || fresh.relation === "dating") },
+    { id: "comfort", label: ui(L, "comfort"), show: fresh.alive && !fresh.taken && (fresh.relation === "child" || fresh.relation === "sibling" || fresh.relation === "spouse" || fresh.relation === "engaged" || fresh.relation === "dating" || fresh.relation === "parent") },
     { id: "apologise", label: ui(L, "apologise"), show: fresh.alive && !fresh.taken && fresh.love < 60 && fresh.relation !== "child" },
     { id: "argue", label: ui(L, "argue"), show: fresh.alive && !fresh.taken && fresh.relation !== "child" },
     { id: "split", label: fresh.relation === "spouse" ? ui(L, "separate") : fresh.relation === "engaged" ? ui(L, "callOff") : ui(L, "split"), show: fresh.alive && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse" || fresh.relation === "friend") },
+    { id: "talk", label: ui(L, "talk"), show: fresh.alive && !fresh.taken },
+    { id: "call", label: ui(L, "callThem"), show: fresh.alive && !fresh.taken && fresh.age >= 8 && life.player.age >= 8 },
+    { id: "walk", label: ui(L, "walkThem"), show: fresh.alive && !fresh.taken && fresh.age >= 6 && life.player.age >= 6 },
+    { id: "flirt", label: ui(L, "flirt"), show: fresh.alive && !fresh.taken && life.player.age >= 14 && fresh.age >= 16 && fresh.relation !== "child" && fresh.relation !== "parent" && fresh.relation !== "sibling" && interested(life, fresh.gender) },
+    { id: "lend", label: ui(L, "lend"), show: fresh.alive && !fresh.taken && life.player.age >= 16 && fresh.relation !== "child" },
+    { id: "askmoney", label: ui(L, "askMoney"), show: fresh.alive && !fresh.taken && life.player.age >= 13 && fresh.age >= 18 },
+    { id: "playkid", label: ui(L, "playKid"), show: fresh.alive && !fresh.taken && (fresh.age < 14 || life.player.age < 14) && (fresh.relation === "child" || fresh.relation === "sibling" || fresh.relation === "parent") },
+    { id: "studywith", label: ui(L, "studyWith"), show: fresh.alive && !fresh.taken && fresh.age >= 6 && fresh.age <= 22 && (fresh.relation === "sibling" || fresh.relation === "child") },
+    { id: "insult", label: ui(L, "insult"), show: fresh.alive && !fresh.taken && fresh.relation !== "child" && life.player.age >= 10 },
     { id: "search", label: `${ui(L, "search")} (${moneyText(life, 15000)})`, show: fresh.taken && fresh.alive },
   ];
   return (
@@ -790,6 +800,7 @@ function fitsAge(id: string, age: number) {
 
 function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
   const L = life.lang;
+  const sports = CLUBS.filter((c) => c.sport);
   const groups = [
     ["self", "self"],
     ["people", "peopleGroup"],
@@ -800,6 +811,30 @@ function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; on
     <Sub title={ui(L, "do")} onBack={onBack}>
       <p className="text-sm text-black/55">{ui(L, "ageHint")}</p>
       <Notice life={life} />
+      {life.player.age >= 6 ? (
+        <div className="mt-4">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "sports")}</h2>
+          <p className="mt-1 text-sm text-black/50">{ui(L, "sportsNote")}</p>
+          <button type="button" className="mt-2 w-full rounded-2xl bg-[#0057B8] px-4 py-3 text-left text-[16px] font-semibold text-white" onClick={() => onLife(playMatch)}>{ui(L, "playMatch")}</button>
+          <div className="mt-2 space-y-2">
+            {sports.map((c) => {
+              const inIt = life.clubs.includes(c.id);
+              const covered = life.player.age < 18 && life.people.some((p) => p.alive && p.relation === "parent");
+              return (
+                <div key={c.id} className="rounded-2xl bg-white px-4 py-3 shadow-sm">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-[16px]">{L === "uk" ? c.uk : c.en}</p>
+                    <p className="text-sm tabular-nums">{covered ? (L === "uk" ? "платять батьки" : "parents pay") : moneyText(life, c.dues)}</p>
+                  </div>
+                  <p className="text-sm text-black/55">{L === "uk" ? c.buk : c.ben}</p>
+                  {inIt ? <p className="mt-1 text-sm text-[#0057B8]">{ui(L, "member")}</p> : null}
+                  <button type="button" className="mt-2 text-sm font-semibold text-[#0057B8]" onClick={() => onLife((s) => inIt ? quitClub(s, c.id) : joinClub(s, c.id))}>{inIt ? ui(L, "leaveClub") : ui(L, "join")}</button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
       {groups.map(([g, key]) => (
         <div key={g} className="mt-4">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, key)}</h2>
@@ -855,8 +890,8 @@ function relationLabel(p: Person, L: Lang) {
   if (p.relation === "engaged") return ui(L, "engagedYou");
   if (p.relation === "dating") return ui(L, "datingYou");
   if (p.relation === "child") return ui(L, "yourChild");
-  if (p.relation === "parent") return ui(L, "parent");
-  if (p.relation === "sibling") return ui(L, "sibling");
+  if (p.relation === "parent") return p.gender === "woman" ? ui(L, "mother") : ui(L, "father");
+  if (p.relation === "sibling") return p.gender === "woman" ? ui(L, "sister") : ui(L, "brother");
   if (p.relation === "ex") return ui(L, "ex");
   return ui(L, "friend");
 }

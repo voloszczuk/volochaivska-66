@@ -1051,17 +1051,24 @@ function trouble(life: Life, quiet: boolean): { life: Life; card: Card | null } 
   return { life: s, card: null };
 }
 
+function clubDue(life: Life, dues: number) {
+  if (life.player.age < 18 && life.people.some((p) => p.alive && p.relation === "parent")) return 0;
+  if (life.player.age < 18) return Math.round(dues * 0.4);
+  return dues;
+}
+
 function clubYear(life: Life): Life {
   let s = life;
   const left: ClubId[] = [];
   for (const id of s.clubs) {
     const c = CLUBS.find((x) => x.id === id)!;
-    if (s.player.money < c.dues) {
+    const due = clubDue(s, c.dues);
+    if (s.player.money < due) {
       s = say(s, `${c.en} strikes you off. You did not pay the dues.`, `${c.uk}: вас викреслюють. Внесок не сплачено.`);
       continue;
     }
-    s = stats(s, { money: -c.dues });
-    if (id === "football" || id === "running" || id === "volleyball") s = stats(s, { health: 3, happiness: 2 });
+    if (due) s = stats(s, { money: -due });
+    if (c.sport && id !== "boxing" && id !== "gym") s = stats(s, { health: 3, happiness: 2 });
     if (id === "boxing" || id === "gym") s = stats(s, { health: 2, looks: 1 });
     if (id === "chess" || id === "library") s = stats(s, { smarts: 3 });
     if (id === "choir") s = stats(s, { happiness: 4 });
@@ -1225,7 +1232,37 @@ export function newLife(input: {
     life = dad.life;
     life = { ...life, people: [...life.people, { ...dad.person, last: familyMan, love: 60, closeness: 48, job: "factory" }] };
   }
+  life = giveSiblings(life, surnameStem(life.player.last));
   return enqueue(life, openingCard(life));
+}
+
+function giveSiblings(life: Life, stem: string): Life {
+  let s = life;
+  const r0 = roll(s);
+  s = r0.life;
+  const n = s.player.age < 18 ? (r0.n < 0.35 ? 2 : 1) : 1;
+  for (let i = 0; i < n; i++) {
+    const r = roll(s);
+    s = r.life;
+    const older = r.n > 0.42;
+    const gap = 2 + (Math.floor(r.n * 1000) % 6);
+    let age = older ? s.player.age + gap : Math.max(0, s.player.age - gap);
+    if (age === s.player.age) age += 3;
+    if (age > 60) age = Math.max(0, s.player.age - 3);
+    const made = makePerson(s, "sibling", age);
+    s = made.life;
+    s = {
+      ...s,
+      people: [...s.people, {
+        ...made.person,
+        last: lastNameFor(made.person.gender, stem),
+        love: 62,
+        closeness: 54,
+        together: s.player.age < 18 && age < 18,
+      }],
+    };
+  }
+  return s;
 }
 
 function openingCard(life: Life): Card {
@@ -3150,6 +3187,24 @@ export function quitSide(life: Life): Life {
   return say({ ...life, sideJob: "none" }, `You leave the part-time work (${name}).`, `Ви залишаєте підробіток (${nameUk}).`);
 }
 
+export function playMatch(life: Life): Life {
+  if (life.dead || life.pending) return life;
+  if (life.player.age < 6) return say(life, "You are too young for a match.", "Ви замалі для гри.");
+  const sport = life.clubs.map((id) => CLUBS.find((c) => c.id === id)).find((c) => c?.sport);
+  if (!sport) return say(life, "You are not in a sport. Join one, then play.", "Ви не в спортивній секції. Спершу запишіться, тоді грайте.");
+  let s = life;
+  if (s.place === "Donetsk" && (s.year > 2014 || s.month >= 5)) {
+    const shut = roll(s);
+    s = shut.life;
+    if (shut.n < 0.14) return say(stats(s, { happiness: -2 }), `The ${sport.en.toLowerCase()} hall is shut. Shelling, or no power, or nobody has the key.`, `Зал для ${sport.uk === "Футбол" ? "футболу" : "гри"} зачинений. Обстріл, або немає світла, або ні в кого немає ключа.`);
+  }
+  const r = roll(s);
+  s = r.life;
+  if (r.n < 0.1) return say(stats(s, { health: -8, happiness: -2 }), `You are hurt at ${sport.en.toLowerCase()}. You sit out the rest.`, `Вас травмовано: ${sport.uk.toLowerCase()}. Решту ви сидите.`);
+  if (r.n < 0.55) return say(stats(s, { happiness: 5, health: 2, looks: 1 }), `You play ${sport.en.toLowerCase()}. Your side wins. You come home tired and pleased.`, `Ви граєте: ${sport.uk.toLowerCase()}. Ваші виграють. Додому ви повертаєтесь втомлені і задоволені.`);
+  return say(stats(s, { happiness: 2, health: 1 }), `You play ${sport.en.toLowerCase()}. You lose. You still played.`, `Ви граєте: ${sport.uk.toLowerCase()}. Ви програєте. Але ви грали.`);
+}
+
 export function joinClub(life: Life, id: ClubId): Life {
   if (life.dead || life.pending) return life;
   if (life.clubs.includes(id)) return life;
@@ -3157,8 +3212,15 @@ export function joinClub(life: Life, id: ClubId): Life {
   const c = CLUBS.find((x) => x.id === id);
   if (!c) return life;
   if (life.player.age < 6) return say(life, "You are too young for a club.", "Ви замалі для секції.");
-  if (life.player.money < c.dues) return say(life, `${c.en} wants ${moneyText(life, c.dues, "en")} before they write your name.`, `${c.uk} хоче ${moneyText(life, c.dues, "uk")}, перш ніж запише прізвище.`);
-  return say(stats({ ...life, clubs: [...life.clubs, id] }, { money: -c.dues, happiness: 2 }), `You join ${c.en}. Dues ${moneyText(life, c.dues, "en")}, and again each year.`, `Ви записуєтесь: ${c.uk}. Внесок ${moneyText(life, c.dues, "uk")}, і знову щороку.`);
+  const due = clubDue(life, c.dues);
+  if (life.player.money < due) return say(life, `${c.en} wants ${moneyText(life, due, "en")} before they write your name.`, `${c.uk} хоче ${moneyText(life, due, "uk")}, перш ніж запише прізвище.`);
+  const paid = due
+    ? `Dues ${moneyText(life, due, "en")}, and again each year.`
+    : "Your parents pay the dues.";
+  const paidUk = due
+    ? `Внесок ${moneyText(life, due, "uk")}, і знову щороку.`
+    : "Внесок платять батьки.";
+  return say(stats({ ...life, clubs: [...life.clubs, id] }, { money: -due, happiness: 2 }), `You join ${c.en}. ${paid}`, `Ви записуєтесь: ${c.uk}. ${paidUk}`);
 }
 
 export function quitClub(life: Life, id: ClubId): Life {
@@ -3303,6 +3365,55 @@ export function interact(life: Life, id: string, action: string): Life {
   }
   if (action === "comfort") {
     return say(stats(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love + 6), closeness: clamp(q.closeness + 5), happiness: clamp((q.happiness ?? 50) + 6) })), { happiness: 2 }), `You sit with ${p.first} until the noise, or the mood, moves off.`, `Ви сидите з ${p.first}, поки шум, або настрій, не відходить.`);
+  }
+  if (action === "call") {
+    const r = roll(life);
+    if (warZone(r.life) && r.n < 0.22) return say(r.life, `You call ${p.first}. The line is dead, or nobody picks up.`, `Ви дзвоните ${p.first}. Лінія мертва, або ніхто не бере.`);
+    return say(stats(patchPerson(r.life, id, (q) => ({ ...q, closeness: clamp(q.closeness + 3), love: clamp(q.love + 2) })), { happiness: 1 }), `You call ${p.first}. A short call. You know they are there.`, `Ви дзвоните ${p.first}. Коротка розмова. Ви знаєте, що вони є.`);
+  }
+  if (action === "walk") {
+    let s = streetRisk(life);
+    if (s.dead) return s;
+    return say(stats(patchPerson(s, id, (q) => ({ ...q, closeness: clamp(q.closeness + 5), love: clamp(q.love + 3) })), { happiness: 2, health: 1 }), `You walk with ${p.first}. You do not go far.`, `Ви гуляєте з ${p.first}. Далеко не йдете.`);
+  }
+  if (action === "flirt") {
+    if (p.relation === "child" || p.relation === "parent" || p.relation === "sibling") return say(life, "Not with family.", "Не з родиною.");
+    if (!interested(life, p.gender)) return say(life, "That is not who you are looking for.", "Це не той, кого ви шукаєте.");
+    if (p.relation === "spouse" || p.relation === "engaged" || p.relation === "dating") return say(stats(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love + 4) })), { happiness: 2 }), `${p.first} already knows. It still lands.`, `${p.first} і так знає. Усе одно доходить.`);
+    const r = roll(life);
+    if (r.n < 0.45 + p.love / 200) return say(stats(patchPerson(r.life, id, (q) => ({ ...q, love: clamp(q.love + 8) })), { happiness: 2 }), `${p.first} smiles at it. You are not dating. Not yet.`, `${p.first} посміхається. Ви ще не зустрічаєтесь. Поки ні.`);
+    return say(patchPerson(r.life, id, (q) => ({ ...q, love: clamp(q.love - 6) })), `${p.first} lets it pass. The room gets smaller.`, `${p.first} пропускає це повз. Кімната стає меншою.`);
+  }
+  if (action === "lend") {
+    const cost = Math.round(1800 * localAverage(life.place, life.year) / 3500);
+    if (life.player.money < cost) return say(life, `You would need ${moneyText(life, cost, "en")} to lend. You don't have it.`, `Щоб позичити, треба ${moneyText(life, cost, "uk")}. У вас цього немає.`);
+    return say(stats(patchPerson(stats(life, { money: -cost }), id, (q) => ({ ...q, love: clamp(q.love + 8), closeness: clamp(q.closeness + 3) })), {}), `You lend ${p.first} ${moneyText(life, cost, "en")}. They say they will return it. The month may not.`, `Ви позичаєте ${p.first} ${moneyText(life, cost, "uk")}. Кажуть, що повернуть. Місяць може не повернути.`);
+  }
+  if (action === "askmoney") {
+    if (p.love < 40) return say(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love - 6) })), `${p.first} says no. Asking cost you something.`, `${p.first} каже ні. Прохання вам чогось коштувало.`);
+    const gift = Math.round((900 + Math.floor(p.love * 20)) * localAverage(life.place, life.year) / 3500);
+    return say(stats(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love - 4) })), { money: gift }), `${p.first} gives you ${moneyText(life, gift, "en")}. It is not a wage. It is a favour.`, `${p.first} дає вам ${moneyText(life, gift, "uk")}. Це не зарплата. Це послуга.`);
+  }
+  if (action === "talk") {
+    return say(stats(patchPerson(life, id, (q) => ({ ...q, closeness: clamp(q.closeness + 7), love: clamp(q.love + 2) })), { happiness: warZone(life) ? -1 : 2 }), `You talk with ${p.first} about the month, and about what you would do if the road opened.`, `Ви говорите з ${p.first} про місяць і про те, що зробили б, якби дорога відкрилась.`);
+  }
+  if (action === "playkid") {
+    if (p.age > 14 && life.player.age > 14) return say(life, "That game is over for both of you.", "Ця гра для вас обох уже закінчилась.");
+    return say(stats(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love + 5), closeness: clamp(q.closeness + 5), happiness: clamp((q.happiness ?? 50) + 4) })), { happiness: 4 }), `You play with ${p.first} until someone calls you in.`, `Ви граєтесь із ${p.first}, поки вас не кличуть.`);
+  }
+  if (action === "studywith") {
+    if (p.age < 6 || p.age > 22) return say(life, `${p.first} has no homework you can share.`, `У ${p.first} немає завдання, яке можна розділити.`);
+    return say(stats(patchPerson(life, id, (q) => ({ ...q, smarts: clamp(q.smarts + 2), closeness: clamp(q.closeness + 3) })), { smarts: 2 }), `You study with ${p.first} at the table.`, `Ви вчитесь із ${p.first} за столом.`);
+  }
+  if (action === "insult") {
+    let s = patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love - 18), closeness: clamp(q.closeness - 8) }));
+    s = stats(s, { happiness: -4 });
+    const next = s.people.find((q) => q.id === id);
+    if (next && next.relation === "friend" && next.love < 20) {
+      s = patchPerson(s, id, (q) => ({ ...q, relation: "ex" }));
+      return say(s, `${p.first} does not take it. You are not friends after that.`, `${p.first} цього не приймає. Після цього ви не друзі.`);
+    }
+    return say(s, `You insult ${p.first}. It sits in the room after you stop.`, `Ви ображаєте ${p.first}. Це лишається в кімнаті, коли ви замовкаєте.`);
   }
   return life;
 }
