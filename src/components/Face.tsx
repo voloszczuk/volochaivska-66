@@ -119,7 +119,7 @@ function buildHead(gender: Gender, age: number, jawGene: number, noseGene: numbe
 }
 
 function coversEars(style: HairStyle) {
-  return style === "long" || style === "waves" || style === "bob" || style === "bangs" || style === "shoulder";
+  return style === "long" || style === "waves" || style === "bob" || style === "bangs" || style === "shoulder" || style === "braid" || style === "pony";
 }
 
 function lock(x0: number, y0: number, x1: number, y1: number, w0: number, w1: number, bend: number) {
@@ -197,7 +197,7 @@ export const Face = memo(function Face(props: FaceProps) {
       <Mouth h={h} happy={happy} />
       {showBeard ? <Beard h={h} hair={grey > 0.4 ? mix(hair, "#e4e0da", 0.45) : hair} /> : null}
       {!h.woman && age >= 16 && !showBeard && (props.brows ?? 2) > 2 ? <Stubble h={h} hair={hair} /> : null}
-      <HairFront h={h} style={style} hair={hair} dark={dark} />
+      <HairFront h={h} style={style} hair={hair} dark={dark} light={light} />
     </svg>
   );
 });
@@ -367,15 +367,41 @@ function Curls({ h, hair, dark }: { h: Head; hair: string; dark: string }) {
   );
 }
 
-function HairFront({ h, style, hair, dark }: { h: Head; style: HairStyle; hair: string; dark: string }) {
-  if (h.stage === "baby" || style === "bald" || style === "buzz" || style === "recede") return null;
-  if (style === "bangs") {
-    return <path fill={hair} d={`M${h.L + 12} ${h.eyeY - 8}Q100 ${h.eyeY - 2} ${h.R - 12} ${h.eyeY - 8}L${h.R - 18} ${h.top + 12}Q100 ${h.top + 2} ${h.L + 18} ${h.top + 12}Z`} />;
-  }
-  if (style === "long" || style === "waves" || style === "shoulder" || style === "bob") {
-    return <path d={`M${h.L + 16} ${h.top + 8}Q100 ${h.top + 16} ${h.R - 16} ${h.top + 8}`} fill="none" stroke={dark} strokeWidth="0.9" opacity="0.35" />;
-  }
-  return null;
+function HairFront({ h, style, hair, dark, light }: { h: Head; style: HairStyle; hair: string; dark: string; light: string }) {
+  if (h.stage === "baby" || style === "bald") return null;
+  const line = style === "bangs" ? h.eyeY - 7 : style === "recede" ? h.eyeY - 1 : style === "buzz" || style === "fade" || style === "undercut" ? h.eyeY - 15 : h.woman ? h.eyeY - 12 : h.eyeY - 15;
+  const vol = style === "bun" || style === "updo" ? 4 : style === "pixie" || style === "crew" ? 6 : 9;
+  const hanging = style === "long" || style === "waves" || style === "shoulder" || style === "bob" || style === "bangs" || style === "braid";
+  const end = style === "bob" ? h.chin - 2 : style === "bangs" || style === "shoulder" ? h.chin + 22 : style === "braid" ? h.chin + 8 : 230;
+  const bend = style === "waves" ? 11 : 2;
+  return (
+    <g>
+      {hanging ? (
+        <g>
+          <path fill={hair} d={lock(h.L + 4, line - 2, h.L - 3, end, 10, 5.5, -bend)} />
+          <path fill={dark} opacity="0.45" d={lock(h.L + 10, line, h.L + 2, end - 12, 4, 2.2, -bend * 0.4)} />
+          <path fill={hair} d={lock(h.R - 4, line - 2, h.R + 3, end, 10, 5.5, bend)} />
+          <path fill={light} opacity="0.35" d={lock(h.R - 10, line, h.R - 2, end - 12, 3.5, 2, bend * 0.35)} />
+        </g>
+      ) : null}
+      {style === "recede" ? (
+        <g fill={hair}>
+          <path d={`M${h.L + 1} ${h.eyeY + 2}C${h.L + 4} ${h.top + 28} ${h.L + 20} ${h.top + 22} ${h.L + 22} ${h.eyeY - 4}L${h.L + 8} ${h.eyeY + 4}Z`} />
+          <path d={`M${h.R - 1} ${h.eyeY + 2}C${h.R - 4} ${h.top + 28} ${h.R - 20} ${h.top + 22} ${h.R - 22} ${h.eyeY - 4}L${h.R - 8} ${h.eyeY + 4}Z`} />
+        </g>
+      ) : (
+        <path fill={hair} d={cap(h, vol, line)} />
+      )}
+      {style === "bangs" ? <path fill={hair} d={`M${h.L + 10} ${line + 2}Q100 ${h.eyeY - 5} ${h.R - 10} ${line + 2}L${h.R - 16} ${h.top + 8}Q100 ${h.top - 2} ${h.L + 16} ${h.top + 8}Z`} /> : null}
+      {style === "curls" ? (
+        <g fill="none" stroke={dark} strokeWidth="1.1" opacity="0.45" strokeLinecap="round">
+          {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M${h.L + 18 + i * 12} ${h.top + 4}q4 -6 8 1`} />)}
+        </g>
+      ) : null}
+      {style === "pony" ? <path fill={hair} d={lock(116, h.top + 4, 134, h.chin + 34, 7, 4.5, 9)} /> : null}
+      {style !== "buzz" && style !== "recede" ? <path d={`M${h.L + 18} ${h.top + 6}Q100 ${h.top - 1} ${h.R - 16} ${h.top + 8}`} fill="none" stroke={light} strokeWidth="1" opacity="0.4" /> : null}
+    </g>
+  );
 }
 
 function Brows({ h, color, thick, hide }: { h: Head; color: string; thick: number; hide: boolean }) {
