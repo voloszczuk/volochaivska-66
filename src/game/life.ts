@@ -13,11 +13,43 @@ export type JobId =
 export type Home = "room" | "owned" | "none";
 export type Relation = "friend" | "dating" | "spouse" | "ex" | "child" | "parent" | "sibling";
 export type ClubId = "football" | "boxing" | "running" | "gym" | "volleyball" | "basketball" | "swimming" | "chess" | "library" | "choir";
-export type HairStyle = "short" | "long" | "tied" | "buzz" | "curls" | "bob" | "braid" | "bun" | "undercut" | "afro" | "bald" | "pony";
+export type HairStyle =
+  | "long" | "waves" | "bob" | "bangs" | "braid" | "bun" | "pony" | "shoulder" | "pixie" | "updo"
+  | "crop" | "short" | "buzz" | "fade" | "side" | "crew" | "curls" | "recede" | "bald" | "undercut"
+  | "tied" | "afro";
 export type Eyes = "brown" | "green" | "blue" | "grey";
 export type Build = "slight" | "average" | "solid";
 export type Major = "medicine" | "engineering" | "teaching" | "law" | "economics" | "computer" | "history" | "languages";
-export const HAIR_STYLES: HairStyle[] = ["short", "long", "tied", "buzz", "curls", "bob", "braid", "bun", "undercut", "afro", "bald", "pony"];
+export const HAIR_WOMEN: HairStyle[] = ["long", "waves", "bob", "bangs", "braid", "bun", "pony", "shoulder", "pixie", "updo"];
+export const HAIR_MEN: HairStyle[] = ["crop", "short", "buzz", "fade", "side", "crew", "curls", "recede", "bald", "undercut"];
+export const HAIR_STYLES: HairStyle[] = [...HAIR_WOMEN, ...HAIR_MEN];
+
+const LEGACY_W: Record<string, HairStyle> = {
+  short: "pixie", tied: "updo", buzz: "pixie", undercut: "pixie", afro: "waves", bald: "pixie", curls: "waves",
+  crop: "pixie", fade: "pixie", side: "long", crew: "pixie", recede: "updo",
+};
+const LEGACY_M: Record<string, HairStyle> = {
+  long: "crop", waves: "curls", bob: "crop", bangs: "side", braid: "crop", bun: "crop", pony: "crop",
+  shoulder: "crop", pixie: "buzz", updo: "side", tied: "side", afro: "curls",
+};
+
+export function hairList(gender: Gender): HairStyle[] {
+  return gender === "woman" ? HAIR_WOMEN : HAIR_MEN;
+}
+
+export function coerceHair(gender: Gender, style: string | undefined, age = 30): HairStyle {
+  const raw = style || (gender === "woman" ? "long" : "crop");
+  const list = gender === "woman" ? HAIR_WOMEN : HAIR_MEN;
+  const mapped = (list as string[]).includes(raw) ? (raw as HairStyle) : ((gender === "woman" ? LEGACY_W[raw] : LEGACY_M[raw]) ?? (gender === "woman" ? "long" : "crop"));
+  if (age < 2) return gender === "woman" ? "pixie" : "buzz";
+  if (age < 5) return gender === "woman" ? "pony" : "crop";
+  if (age < 13) {
+    if (gender === "woman") return (["bob", "pony", "braid", "shoulder", "bangs", "long", "waves"].includes(mapped) ? mapped : "bob");
+    return (["crop", "short", "buzz", "curls"].includes(mapped) ? mapped : "crop");
+  }
+  if (gender === "man" && age >= 72 && mapped !== "bald" && mapped !== "buzz" && mapped !== "recede") return "recede";
+  return mapped;
+}
 
 export interface Bi { en: string; uk: string }
 const bi = (en: string, uk: string): Bi => ({ en, uk });
@@ -36,6 +68,10 @@ export interface Player {
   beard: boolean;
   freckles: boolean;
   shirt: number;
+  nose?: number;
+  jaw?: number;
+  brows?: number;
+  lips?: number;
   age: number;
   happiness: number;
   health: number;
@@ -71,6 +107,11 @@ export interface Person {
   shirt?: number;
   happiness?: number;
   health?: number;
+  nose?: number;
+  jaw?: number;
+  brows?: number;
+  lips?: number;
+  together?: boolean;
 }
 
 export interface LogLine { year: number; month: number; en: string; uk: string }
@@ -95,6 +136,18 @@ export interface NamePrompt {
   gender: Gender;
   otherId: string;
   how: "born" | "adopted";
+  skin?: number;
+  hairStyle?: HairStyle;
+  hairColor?: number;
+  eyes?: Eyes;
+  build?: Build;
+  freckles?: boolean;
+  nose?: number;
+  jaw?: number;
+  brows?: number;
+  lips?: number;
+  looks?: number;
+  smarts?: number;
 }
 
 export type Pending = Card | NamePrompt;
@@ -132,6 +185,7 @@ export interface Life {
   garnish: number;
   collaborator: boolean;
   briefing: Bi | null;
+  prepared?: boolean;
 }
 
 export interface JobDef {
@@ -232,6 +286,7 @@ export const ACTIVITIES: { id: string; group: "study" | "self" | "people" | "mon
   { id: "news", group: "city", en: "Listen to the news", uk: "Слухати новини", den: "The radio, or a neighbour.", duk: "Радіо або сусід." },
   { id: "square", group: "city", en: "Go to the square", uk: "Піти на площу", den: "A crowd. In this city that can become a list.", duk: "Натовп. У цьому місті це може стати списком." },
   { id: "fix", group: "city", en: "Mend the room", uk: "Полагодити кімнату", den: "Tape, a nail, a bucket. The flat holds a little longer.", duk: "Скотч, цвях, відро. Квартира тримається трохи довше." },
+  { id: "prepare", group: "city", en: "Clear a basement corner", uk: "Звільнити кут у підвалі", den: "Costs 600. The next time something falls, you already know the way down.", duk: "Коштує 600. Коли наступного разу щось впаде, дорога вниз уже відома." },
   { id: "leave", group: "city", en: "Try to leave", uk: "Спробувати виїхати", den: "A train, a car, or a checkpoint. Most attempts fail.", duk: "Поїзд, машина або блокпост. Більшість спроб зривається." },
 ];
 
@@ -253,7 +308,13 @@ export function jobName(id: JobId | string, lang: Lang, gender: Gender = "man") 
   return lang === "uk" ? j.uk : j.en;
 }
 
-export function personWork(job: string, lang: Lang, gender: Gender) {
+export function personWork(job: string, lang: Lang, gender: Gender, age = 40) {
+  if (age < 2) return tx(lang, "a baby", "немовля");
+  if (age < 5) return tx(lang, "a toddler", gender === "woman" ? "маленька" : "маленький");
+  if (job === "school" || ((job === "child" || job === "home") && age < 18)) {
+    if (age < 13) return tx(lang, "a child", "дитина");
+    return tx(lang, gender === "woman" ? "a teenage girl" : "a teenage boy", gender === "woman" ? "дівчина" : "хлопець");
+  }
   if (job === "child") return tx(lang, "a child", "дитина");
   if (job === "home") return tx(lang, "at home", "вдома");
   return jobName(job, lang, gender);
@@ -411,11 +472,11 @@ function makePerson(life: Life, relation: Relation, age: number, gender?: Gender
   const jobs = ["shop", "factory", "mine", "cleaner", "nurse", "home", "construction", "clerk"];
   const eyes: Eyes[] = ["brown", "green", "blue", "grey"];
   const builds: Build[] = ["slight", "average", "solid"];
-  const styles: HairStyle[] = g === "woman"
-    ? ["long", "long", "tied", "bob", "braid", "bun", "pony", "curls", "short"]
-    : ["short", "short", "buzz", "undercut", "tied", "bald", "pony", "curls"];
+  const styles = age < 13
+    ? (g === "woman" ? (["bob", "pony", "braid", "shoulder"] as HairStyle[]) : (["crop", "short", "buzz"] as HairStyle[]))
+    : (g === "woman" ? HAIR_WOMEN : HAIR_MEN);
   r = roll(s); s = r.life;
-  const skin = Math.floor(r.n * 5) % 5;
+  const skin = Math.floor(r.n * 4) % 4;
   r = roll(s); s = r.life;
   const hairStyle = styles[Math.floor(r.n * styles.length) % styles.length];
   r = roll(s); s = r.life;
@@ -425,25 +486,33 @@ function makePerson(life: Life, relation: Relation, age: number, gender?: Gender
   r = roll(s); s = r.life;
   const build = age < 16 ? "slight" as Build : builds[Math.floor(r.n * 3) % 3];
   r = roll(s); s = r.life;
+  const nose = Math.floor(r.n * 5) % 5;
+  r = roll(s); s = r.life;
+  const jaw = Math.floor(r.n * 5) % 5;
+  r = roll(s); s = r.life;
+  const brows = Math.floor(r.n * 5) % 5;
+  r = roll(s); s = r.life;
+  const lips = Math.floor(r.n * 5) % 5;
   const person: Person = {
     id: `p${s.seed.toString(16)}`,
     first, last, gender: g, age, looks, smarts, relation,
     love: relation === "dating" ? 42 : 22,
     closeness: relation === "friend" ? 28 : 12,
     alive: true, taken: false,
-    job: age < 16 ? "child" : jobs[Math.floor(r.n * jobs.length) % jobs.length],
+    job: age < 6 ? "child" : age < 18 ? "school" : jobs[Math.floor(r.n * jobs.length) % jobs.length],
     met: s.year,
     skin,
     hairStyle,
     hairColor,
     eyes: eyesPick,
     build,
-    glasses: r.n < 0.2,
+    glasses: age >= 8 && r.n < 0.18,
     beard: g === "man" && age >= 18 && r.n > 0.55,
     freckles: r.n > 0.72,
     shirt: Math.floor(r.n * 19) % 6,
     happiness: 35 + Math.floor(r.n * 45),
     health: age < 16 ? 78 + Math.floor(r.n * 15) : 48 + Math.floor(r.n * 40),
+    nose, jaw, brows, lips,
   };
   return { life: s, person };
 }
@@ -989,6 +1058,7 @@ export function newLife(input: {
   first: string; last: string; gender: Gender; interest: Interest; lang: Lang;
   skin: number; hairStyle: HairStyle; hairColor: number; eyes: Eyes; build: Build;
   glasses: boolean; beard: boolean; freckles: boolean; shirt: number;
+  nose?: number; jaw?: number; brows?: number; lips?: number;
 }): Life {
   let life: Life = {
     version: 3,
@@ -1001,6 +1071,7 @@ export function newLife(input: {
       first: input.first.trim(), last: input.last.trim(), gender: input.gender, interest: input.interest,
       skin: input.skin, hairStyle: input.hairStyle, hairColor: input.hairColor, eyes: input.eyes, build: input.build,
       glasses: input.glasses, beard: input.gender === "man" ? input.beard : false, freckles: input.freckles, shirt: input.shirt,
+      nose: input.nose ?? 2, jaw: input.jaw ?? (input.gender === "man" ? 3 : 1), brows: input.brows ?? (input.gender === "man" ? 3 : 1), lips: input.lips ?? (input.gender === "woman" ? 3 : 1),
       age: 18, happiness: 58, health: 74, smarts: 46, looks: 50, money: 22000,
     },
     people: [], job: "none", sideJob: "none", jobYears: 0, jobMonths: 0, place: "Donetsk", home: "room", car: false, clubs: [],
@@ -1127,21 +1198,81 @@ function takeChild(life: Life, id: string): Life {
     `${kid.first} забирають. Куди — не кажуть. Реєстр — це список. Ваша дитина в ньому. Список — не те саме, що повернути ${obj(kid.gender, "uk")}.`);
 }
 
+function geneOf(p: { gender?: Gender; nose?: number; jaw?: number; brows?: number; lips?: number }, fallback: number) {
+  return {
+    nose: p.nose ?? fallback,
+    jaw: p.jaw ?? (p.gender === "man" ? 3 : 1),
+    brows: p.brows ?? (p.gender === "man" ? 3 : 1),
+    lips: p.lips ?? (p.gender === "woman" ? 3 : 1),
+  };
+}
+
+function inheritFrom(life: Life, other: Person | undefined, gender: Gender) {
+  let s = life;
+  const a = life.player;
+  const ag = geneOf(a, 2);
+  const bg = geneOf(other ?? a, 2);
+  const blend = (x: number, y: number) => {
+    const r = roll(s);
+    s = r.life;
+    if (r.n < 0.42) return x;
+    if (r.n < 0.84) return y;
+    return Math.max(0, Math.min(4, Math.round((x + y) / 2 + (r.n > 0.92 ? 1 : -1))));
+  };
+  let r = roll(s); s = r.life;
+  const skin = r.n < 0.45 ? a.skin : r.n < 0.9 ? (other?.skin ?? a.skin) : Math.round((a.skin + (other?.skin ?? a.skin)) / 2) % 5;
+  r = roll(s); s = r.life;
+  const hairColor = r.n < 0.5 ? a.hairColor : (other?.hairColor ?? a.hairColor);
+  r = roll(s); s = r.life;
+  const eyes: Eyes = r.n < 0.47 ? a.eyes : r.n < 0.94 ? (other?.eyes ?? a.eyes) : (["brown", "green", "blue", "grey"] as Eyes[])[Math.floor(r.n * 40) % 4];
+  r = roll(s); s = r.life;
+  const freckles = (!!a.freckles || !!other?.freckles) && r.n < (a.freckles && other?.freckles ? 0.8 : 0.5);
+  r = roll(s); s = r.life;
+  const looks = clamp(Math.round((a.looks + (other?.looks ?? a.looks)) / 2 + (r.n * 18 - 9)));
+  r = roll(s); s = r.life;
+  const smarts = clamp(Math.round((a.smarts + (other?.smarts ?? 50)) / 2 + (r.n * 16 - 8)));
+  const hairStyle: HairStyle = gender === "woman"
+    ? (a.gender === "woman" && (HAIR_WOMEN as string[]).includes(a.hairStyle) ? a.hairStyle : other?.gender === "woman" && other.hairStyle && (HAIR_WOMEN as string[]).includes(other.hairStyle) ? other.hairStyle : "long")
+    : (a.gender === "man" && (HAIR_MEN as string[]).includes(a.hairStyle) ? a.hairStyle : other?.gender === "man" && other.hairStyle && (HAIR_MEN as string[]).includes(other.hairStyle) ? other.hairStyle : "crop");
+  return {
+    life: s,
+    look: {
+      skin, hairColor, eyes, freckles, looks, smarts, hairStyle,
+      nose: blend(ag.nose, bg.nose),
+      jaw: blend(ag.jaw, bg.jaw),
+      brows: blend(ag.brows, bg.brows),
+      lips: blend(ag.lips, bg.lips),
+      build: "slight" as Build,
+    },
+  };
+}
+
 function startBaby(life: Life, otherId: string, how: "born" | "adopted"): Life {
-  const r = roll(life);
+  let s = life;
+  const r = roll(s);
+  s = r.life;
   const gender: Gender = r.n < 0.5 ? "woman" : "man";
-  const other = life.people.find((p) => p.id === otherId);
+  const other = s.people.find((p) => p.id === otherId);
+  const got = inheritFrom(s, other, gender);
+  s = got.life;
+  const look = got.look;
+  const girl = gender === "woman";
+  const seen = other
+    ? bi(` You can see yourself and ${other.first} in the face.`, ` В обличчі видно вас і ${other.first}.`)
+    : bi(" You can see your own face.", " В обличчі видно вас.");
   const prompt: NamePrompt = {
     kind: "name", id: "name-child", gender, otherId, how,
-    title: how === "adopted" ? bi("The adoption", "Усиновлення") : bi("A child", "Дитина"),
+    ...look,
+    title: how === "adopted" ? bi("The adoption", "Усиновлення") : bi(girl ? "A girl" : "A boy", girl ? "Дівчинка" : "Хлопчик"),
     body: how === "adopted"
-      ? bi(`The adoption is approved. ${other ? other.first + " is waiting for the name." : "Say the name."}`, `Усиновлення погоджено. ${other ? other.first + " чекає на ім'я." : "Скажіть ім'я."}`)
-      : bi(`The child is born. ${other ? other.first + " looks at you." : ""} The name is yours to give.`.replace("  ", " "), `Дитина народжується. ${other ? other.first + " дивиться на вас." : ""} Ім'я даєте ви.`),
+      ? bi(`The adoption is approved. It's a ${girl ? "girl" : "boy"}.${seen.en} The name is yours to give.`, `Усиновлення погоджено. Це ${girl ? "дівчинка" : "хлопчик"}.${seen.uk} Ім'я даєте ви.`)
+      : bi(`It's a ${girl ? "girl" : "boy"}.${seen.en} The name is yours to give.`, `Це ${girl ? "дівчинка" : "хлопчик"}.${seen.uk} Ім'я даєте ви.`),
   };
-  return { ...r.life, pending: prompt };
+  return { ...s, pending: prompt };
 }
 
 function resolve(life: Life, id: string, choice: string, who?: string): Life {
+  if (id.startsWith("wm-")) return resolveWar(life, id.split("-")[3] || "shell", choice);
   if (id === "apr2014") {
     if (choice === "stay") return say(stats(life, { happiness: -5 }), "You stay in the room. You hear trucks, then shouting a long way off. Nobody knocks.", "Ви лишаєтесь у кімнаті. Чути вантажівки, потім далекі крики. У двері ніхто не стукає.");
     if (choice === "look") {
@@ -1496,14 +1627,54 @@ export function nameChild(life: Life, raw: string): Life {
   if (name.length < 1 || name.length > 24) return life;
   const prompt = life.pending;
   const other = life.people.find((p) => p.id === prompt.otherId);
-  const { life: rolled, person } = makePerson(life, "child", 0, prompt.gender);
-  const child: Person = { ...person, first: name, last: life.player.last, relation: "child", love: 80, closeness: 80, age: 0, job: "child", met: life.year, birthMonth: life.month };
-  let s: Life = { ...rolled, pending: null, people: [...rolled.people, child] };
-  s = stats(s, { happiness: 12 });
+  const girl = prompt.gender === "woman";
+  const eyeYours = (prompt.eyes ?? life.player.eyes) === life.player.eyes;
+  const hairYours = (prompt.hairColor ?? life.player.hairColor) === life.player.hairColor;
+  const eyeEn = eyeYours ? "your eyes" : `${other?.first ?? "the other parent's"} eyes`;
+  const hairEn = hairYours ? "your hair" : `${other?.first ?? "the other parent's"} hair`;
+  const eyeUk = eyeYours ? "ваші очі" : `очі ${other?.first ?? "другого з батьків"}`;
+  const hairUk = hairYours ? "ваше волосся" : `волосся ${other?.first ?? "другого з батьків"}`;
+  const child: Person = {
+    id: `c${life.seed.toString(16)}`,
+    first: name,
+    last: life.player.last,
+    gender: prompt.gender,
+    age: 0,
+    looks: prompt.looks ?? clamp(Math.round((life.player.looks + (other?.looks ?? 50)) / 2)),
+    smarts: prompt.smarts ?? clamp(Math.round((life.player.smarts + (other?.smarts ?? 50)) / 2)),
+    relation: "child",
+    love: 86,
+    closeness: 90,
+    alive: true,
+    taken: false,
+    job: "child",
+    met: life.year,
+    birthMonth: life.month,
+    skin: prompt.skin ?? life.player.skin,
+    hairStyle: prompt.hairStyle ?? (girl ? "pony" : "crop"),
+    hairColor: prompt.hairColor ?? life.player.hairColor,
+    eyes: prompt.eyes ?? life.player.eyes,
+    build: "slight",
+    glasses: false,
+    beard: false,
+    freckles: !!prompt.freckles,
+    shirt: girl ? 0 : 1,
+    happiness: 70,
+    health: 92,
+    nose: prompt.nose ?? life.player.nose,
+    jaw: prompt.jaw ?? life.player.jaw,
+    brows: prompt.brows ?? life.player.brows,
+    lips: prompt.lips ?? life.player.lips,
+  };
+  let s: Life = { ...life, pending: null, people: [...life.people, child] };
+  s = stats(s, { happiness: 12, health: prompt.how === "born" && life.player.gender === "woman" ? -6 : 0 });
   s = ribbon(s, prompt.how === "adopted" ? `Adopted ${name} in ${s.year}.` : `${name} born in ${s.year}.`, prompt.how === "adopted" ? `Усиновили ${name} у ${s.year}.` : `${name} народжується у ${s.year}.`);
-  const withEn = other ? ` with ${other.first}` : "";
-  const withUk = other ? ` з ${other.first}` : "";
-  return showNext(say(s, prompt.how === "adopted" ? `${name} is yours${withEn}.` : `${name} is born${withEn}.`, prompt.how === "adopted" ? `${name} тепер ваш${withUk}.` : `${name} народжується${withUk}.`));
+  const who = girl ? "a girl" : "a boy";
+  const whoUk = girl ? "дівчинка" : "хлопчик";
+  return showNext(say(s,
+    `${name} is ${who}. ${cap(eyeEn)} and ${hairEn}.`,
+    `${name} — ${whoUk}. ${cap(eyeUk)} і ${hairUk}.`,
+  ));
 }
 
 export function setLang(life: Life, lang: Lang): Life {
@@ -1607,6 +1778,395 @@ function randomWar(life: Life): { life: Life; card: Card | null } {
   return { life: say(s, "No water from the tap. You queue with a canister.", "З крана немає води. Ви стоїте з каністрою."), card: null };
 }
 
+function stableMod(id: string, mod: number) {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return (h >>> 0) % mod;
+}
+
+function agePeople(life: Life, month: number): Person[] {
+  const parentGlasses = life.player.glasses || life.people.some((p) => (p.relation === "spouse" || p.relation === "parent") && p.glasses);
+  const parentBeard = (life.player.gender === "man" && life.player.beard) || life.people.some((p) => p.gender === "man" && (p.relation === "spouse" || p.relation === "parent") && p.beard);
+  return life.people.map((p) => {
+    if (!p.alive) return p;
+    const age = month === (p.birthMonth ?? 1) ? p.age + 1 : p.age;
+    let job = p.job;
+    if ((p.relation === "child" || p.relation === "sibling") && (job === "child" || job === "school" || (job === "home" && age < 18))) {
+      job = age >= 18 ? "home" : age >= 6 ? "school" : "child";
+    }
+    let glasses = !!p.glasses;
+    if (!glasses && age >= 8 && (p.relation === "child" || p.relation === "sibling") && parentGlasses && stableMod(p.id, 4) === 0) glasses = true;
+    let beard = !!p.beard;
+    if (!beard && p.gender === "man" && age >= 17 && (p.relation === "child" || p.relation === "sibling") && parentBeard && stableMod(`${p.id}b`, 2) === 0) beard = true;
+    let hairStyle = p.hairStyle;
+    if ((p.relation === "child" || p.relation === "sibling") && p.gender === "man" && age >= 13) hairStyle = coerceHair("man", hairStyle, age);
+    if ((p.relation === "child" || p.relation === "sibling") && p.gender === "woman" && age >= 13 && age < 18 && (!hairStyle || hairStyle === "crop" || hairStyle === "buzz")) {
+      hairStyle = life.player.gender === "woman" ? coerceHair("woman", life.player.hairStyle, 30) : "long";
+    }
+    return { ...p, age, job, glasses, beard, hairStyle };
+  });
+}
+
+type Zone = "donetsk" | "hot" | "ua";
+
+function warZone(life: Life): Zone | null {
+  if (life.place === "Donetsk" && (life.year > 2014 || life.month >= 5)) return "donetsk";
+  if (life.place === "Mariupol" && life.year >= 2022 && life.year <= 2023) return "hot";
+  if ((life.year === 2022 || life.year === 2023) && (life.place === "Kharkiv" || life.place === "Kyiv" || life.place === "Dnipro")) return "ua";
+  if (life.place === "Lviv" && life.year === 2022) return "ua";
+  return null;
+}
+
+function warMonthCard(life: Life): { life: Life; card: Card | null } {
+  const zone = warZone(life);
+  if (!zone) return { life, card: null };
+  const r = roll(life);
+  const s = r.life;
+  const kid = livingChildren(s).find((c) => c.age >= 6 && c.age <= 17);
+  const winter = s.month <= 2 || s.month === 12;
+  const draftable = s.player.gender === "man" && s.player.age >= 18 && s.player.age <= 55 && zone === "donetsk" && (s.year >= 2022 || (s.year === 2014 && s.month >= 8));
+  const pool = [
+    "shell", "siren", "blackout", "clinic",
+    zone === "donetsk" ? "checkpoint" : "",
+    zone === "donetsk" ? "door" : "",
+    zone === "donetsk" ? "water" : "",
+    zone === "donetsk" ? "prices" : "",
+    zone === "donetsk" ? "funeral" : "",
+    zone === "donetsk" ? "list" : "",
+    zone === "donetsk" && s.year >= 2015 ? "labour" : "",
+    zone === "donetsk" ? "phone" : "",
+    zone === "donetsk" ? "curfew" : "",
+    draftable ? "draft" : "",
+    winter && zone === "donetsk" ? "heat" : "",
+    kid && zone === "donetsk" && s.year >= 2015 ? "school" : "",
+    zone === "ua" || zone === "hot" ? "missile" : "",
+  ].filter((k) => k);
+  const key = pool[Math.floor(r.n * pool.length) % pool.length] || "shell";
+  return { life: s, card: buildWarCard(s, `wm-${s.year}-${s.month}-${key}`, key, kid) };
+}
+
+function buildWarCard(life: Life, id: string, key: string, kid?: Person): Card {
+  const prep = life.prepared ? bi(" You already cleared a corner of the basement.", " Кут у підвалі ви вже звільнили.") : bi("", "");
+  if (key === "checkpoint") return card(id, bi("Checkpoint", "Блокпост"), bi(
+    "Men with rifles stop you on the way back along Volochaivska. They want papers. One of them is bored, which is not the same as kind.",
+    "Чоловіки з рушницями зупиняють вас на Волочаївській, по дорозі назад. Хотять документи. Один з них нудьгує. Це не те саме, що добрий.",
+  ), [
+    ch("show", "Show what you have", "Показати те, що є"),
+    ch("bribe", "Offer money", "Запропонувати гроші"),
+    ch("turn", "Turn around and go home", "Розвернутися і йти додому"),
+  ]);
+  if (key === "door") return card(id, bi("A knock", "Стук"), bi(
+    `After curfew, a knock. A man says he is checking who lives in the flat.${kid ? ` ${kid.first} is inside.` : ""} If you open, he sees the room.`,
+    `Після комендантської години стук. Чоловік каже, що перевіряє, хто живе в квартирі.${kid ? ` ${kid.first} усередині.` : ""} Якщо відчините, він побачить кімнату.`,
+  ), [
+    ch("open", "Open the door", "Відчинити"),
+    ch("quiet", "Stay quiet", "Мовчати"),
+    ch("back", "Try the courtyard door", "Спробувати двері у двір"),
+  ], undefined, kid?.id);
+  if (key === "blackout") return card(id, bi("No power", "Немає світла"), bi(
+    "The power has been off for days. The fridge is warm. The radio is a brick unless you have batteries.",
+    "Світла немає кілька днів. Холодильник теплий. Радіо — цегла, якщо немає батарейок.",
+  ), [
+    ch("neighbour", "Knock for a kettle", "Постукати, щоб дали чайник"),
+    ch("candles", "Buy candles", "Купити свічки"),
+    ch("dark", "Sit in the dark", "Сидіти в темряві"),
+  ]);
+  if (key === "water") return card(id, bi("No water", "Немає води"), bi(
+    "The tap coughs and stops. The queue is by the school, with canisters.",
+    "Кран кашляє і стихає. Черга біля школи, з каністрами.",
+  ), [
+    ch("queue", "Stand in the queue", "Стати в чергу"),
+    ch("buy", "Pay someone who already has water", "Заплатити тому, у кого вода вже є"),
+    ch("ration", "Drink what is left in the kettle", "Пити те, що лишилось у чайнику"),
+  ]);
+  if (key === "prices") return card(id, bi("The stall", "Ятка"), bi(
+    "Bread is double. The woman at the stall does not argue about it. She has a line behind you.",
+    "Хліб удвічі дорожчий. Жінка на ятці про це не сперечається. За вами черга.",
+  ), [
+    ch("buy", "Buy the bread", "Купити хліб"),
+    ch("skip", "Walk away", "Піти"),
+    ch("share", "Buy less and split it at home", "Купити менше і розділити вдома"),
+  ]);
+  if (key === "draft") return card(id, bi("The list", "Список"), bi(
+    "Someone at the entrance says men your age are being written down. It is not the Ukrainian army. It is the men who hold the city.",
+    "Хтось біля під'їзду каже, що чоловіків вашого віку записують. Це не українська армія. Це ті, хто тримає місто.",
+  ), [
+    ch("hide", "Sleep somewhere else", "Спати в іншому місці"),
+    ch("leave", "Try to get out tonight", "Спробувати виїхати сьогодні"),
+    ch("report", "Go when they tell you", "Піти, коли кажуть"),
+  ]);
+  if (key === "funeral") return card(id, bi("The cemetery", "Цвинтар"), bi(
+    "A neighbour's son is being buried. The cemetery is close enough that people look at the sky while they walk.",
+    "Ховають сина сусідки. Цвинтар досить близько, щоб люди по дорозі дивились у небо.",
+  ), [
+    ch("go", "Go", "Піти"),
+    ch("stay", "Stay in the kitchen", "Лишитися на кухні"),
+    ch("help", "Give the family what money you can", "Віддати родині гроші, які можете"),
+  ]);
+  if (key === "list") return card(id, bi("Your name", "Ваше прізвище"), bi(
+    "A neighbour says someone mentioned you. A flag, a video, a relative on the other side of the line. It may be gossip. Gossip here is how lists start.",
+    "Сусід каже, що хтось згадав вас. Прапор, відео, родич по той бік лінії. Може, плітки. Тут зі пліток починаються списки.",
+  ), [
+    ch("deny", "Say it is a lie, if they come", "Сказати, що це брехня, якщо прийдуть"),
+    ch("pay", "Pay to have the talk stopped", "Заплатити, щоб розмову припинили"),
+    ch("leave", "Leave before they knock", "Виїхати, поки не постукали"),
+  ]);
+  if (key === "siren") return card(id, bi("Siren", "Сирена"), bi(
+    `The siren starts in the middle of a meal. You have a minute.${prep.en}`,
+    `Сирена починається посеред їжі. У вас хвилина.${prep.uk}`,
+  ), [
+    ch("basement", "Basement", "Підвал"),
+    ch("bed", "Stay in the room", "Лишитися в кімнаті"),
+    ch("stairs", "The stairwell", "Сходова клітка"),
+  ]);
+  if (key === "labour") return card(id, bi("Saturday", "Субота"), bi(
+    "They want people to clear rubble on Saturday. There is no wage. There is a man with a list of who did not come.",
+    "У суботу хочуть, щоб люди розбирали завали. Зарплати немає. Є чоловік зі списком тих, хто не прийшов.",
+  ), [
+    ch("go", "Go and carry", "Піти і носити"),
+    ch("refuse", "Stay home", "Лишитися вдома"),
+    ch("pay", "Pay someone to put your name down as present", "Заплатити, щоб прізвище записали як присутнє"),
+  ]);
+  if (key === "phone") return card(id, bi("The phone", "Телефон"), bi(
+    "At a stop they want the phone. They do not say for how long.",
+    "На зупинці хочуть телефон. Не кажуть, наскільки.",
+  ), [
+    ch("give", "Hand it over", "Віддати"),
+    ch("wipe", "Delete what you can, then hand it over", "Витерти, що встигнете, і віддати"),
+    ch("none", "Say it broke in April", "Сказати, що зламався ще в квітні"),
+  ]);
+  if (key === "heat") return card(id, bi("No heat", "Немає тепла"), bi(
+    "The boiler is dead. You can see your breath in the kitchen.",
+    "Котел мертвий. На кухні видно подих.",
+  ), [
+    ch("wood", "Buy fuel", "Купити паливо"),
+    ch("neighbour", "Spend the night next door", "Переночувати в сусідів"),
+    ch("coats", "Sleep in coats", "Спати в пальтах"),
+  ]);
+  if (key === "school" && kid) return card(id, bi(kid.first, kid.first), bi(
+    `${kid.first} comes home with a song you did not teach, and a form that wants a signature. The school is not asking. It is telling you which country the lesson belongs to.`,
+    `${kid.first} приходить додому з піснею, якої ви не вчили, і бланком, де потрібен підпис. Школа не просить. Вона каже, якій країні належить урок.`,
+  ), [
+    ch("send", "Sign. Reading is still reading", "Підписати. Читати — це все одно читати"),
+    ch("home", "Keep the child home this month", "Лишити дитину вдома цього місяця"),
+    ch("leave", "Leave because of the form", "Їхати через цей бланк"),
+  ], bi("Schools in occupied Donetsk were moved onto Russian curricula.", "Школи окупованого Донецька перевели на російські програми."), kid.id);
+  if (key === "missile") return card(id, bi("Sirens again", "Знову сирени"), bi(
+    "The city you reached is not Donetsk, and it is not quiet. Something hits far enough away that the glass only shivers.",
+    "Місто, до якого ви доїхали, не Донецьк, і воно не тихе. Щось б'є досить далеко, щоб скло лише здригнулось.",
+  ), [
+    ch("basement", "Go down", "Спуститися"),
+    ch("bed", "Stay in bed", "Лишитися в ліжку"),
+    ch("call", "Call someone and stay on the line", "Подзвонити комусь і не класти слухавку"),
+  ]);
+  if (key === "curfew") return card(id, bi("Curfew", "Комендантська година"), bi(
+    "You need the pharmacy, and the pharmacy is past the hour they told you to be inside.",
+    "Вам потрібна аптека, а аптека вже за годиною, коли вам сказали бути вдома.",
+  ), [
+    ch("wait", "Wait until morning", "Чекати до ранку"),
+    ch("go", "Go anyway", "Піти все одно"),
+    ch("ask", "Ask a neighbour who works nights", "Попросити сусіда, який працює вночі"),
+  ]);
+  if (key === "clinic") return card(id, bi("The hospital", "Лікарня"), bi(
+    "You are ill, and the hospital is full of people from the last strike. A nurse says she can see you if you can pay, or you can sit until morning.",
+    "Ви хворієте, а лікарня повна людей з останнього удару. Медсестра каже, що прийме, якщо зможете заплатити, або можете сидіти до ранку.",
+  ), [
+    ch("pay", "Pay and be seen", "Заплатити і щоб вас прийняли"),
+    ch("wait", "Sit until morning", "Сидіти до ранку"),
+    ch("home", "Go home and wait it out", "Піти додому і перечекати"),
+  ]);
+  return card(id, bi("Close", "Близько"), bi(
+    `Something lands in the next courtyard. The window bows in.${prep.en}`,
+    `Щось падає в сусідній двір. Вікно прогинається всередину.${prep.uk}`,
+  ), [
+    ch("basement", "Get to the basement", "Спуститися в підвал"),
+    ch("tape", "Tape the frame and stay", "Заклеїти раму і лишитися"),
+    ch("street", "Go and see who is in the yard", "Вийти подивитися, хто у дворі"),
+  ]);
+}
+
+function resolveWar(life: Life, key: string, choice: string): Life {
+  const prep = !!life.prepared;
+  if (key === "checkpoint") {
+    if (choice === "turn") return say(stats(life, { happiness: -3, money: life.job !== "none" && life.job !== "student" ? -600 : 0 }), "You go home. The shift, if you had one, notices.", "Ви йдете додому. Зміна, якщо вона була, це помічає.");
+    if (choice === "bribe") {
+      if (life.player.money < 4000) return say({ ...life, flagged: true }, "You do not have the money you offered. He writes the name anyway.", "Грошей, які ви запропонували, немає. Він все одно записує прізвище.");
+      const r = roll(stats(life, { money: -4000 }));
+      if (r.n < 0.4) return say({ ...r.life, flagged: true, player: { ...r.life.player, happiness: clamp(r.life.player.happiness - 6) } }, "He takes the money and writes the name. You are waved back, not through.", "Він бере гроші і записує прізвище. Вас махають назад, не вперед.");
+      return say(stats(r.life, { happiness: -4 }), "He takes the money. You walk on. You do not feel that you won.", "Він бере гроші. Ви йдете далі. Перемоги ви не відчуваєте.");
+    }
+    if (!life.documents) return say(stats({ ...life, flagged: true }, { happiness: -6, money: -1500 }), "You have nothing he will accept. He takes cash from the pocket and writes the name.", "У вас немає того, що він прийме. Він забирає готівку з кишені і записує прізвище.");
+    return say(stats(life, { happiness: -2 }), "You show the passport. He looks at it for too long. He gives it back.", "Ви показуєте паспорт. Він дивиться занадто довго. Віддає.");
+  }
+  if (key === "door") {
+    const kid = livingChildren(life)[0];
+    if (choice === "open") {
+      const r = roll(life);
+      let s = { ...r.life, flagged: true };
+      s = stats(s, { happiness: -6 });
+      if (kid && s.year >= 2022 && r.n < 0.08) return takeChild(s, kid.id);
+      return say(s, kid ? `You open. He looks at ${kid.first} longer than at you. He writes something. He leaves.` : "You open. He looks at the room, writes something, and leaves.", kid ? `Ви відчиняєте. Він дивиться на ${kid.first} довше, ніж на вас. Щось пише. Іде.` : "Ви відчиняєте. Він дивиться на кімнату, щось пише і йде.");
+    }
+    if (choice === "quiet") {
+      const r = roll(life);
+      if (r.n < 0.32) return say(stats({ ...r.life, flagged: true }, { health: -8, happiness: -6 }), "They kick the door until the lock gives. You are on the floor when they come in.", "Вони б'ють у двері, поки замок не здається. Коли вони заходять, ви на підлозі.");
+      return say(stats(r.life, { happiness: -3 }), "The knock stops. You stay on the floor until your legs hurt.", "Стук стихає. Ви лежите, поки не затерпнуть ноги.");
+    }
+    const r = roll(life);
+    if (r.n < 0.18) return say(stats({ ...r.life, flagged: true }, { health: -6 }), "The courtyard is not empty. They walk you back upstairs.", "Двір не порожній. Вас ведуть назад нагору.");
+    return say(stats(r.life, { happiness: -2 }), "You get into the courtyard and wait until the stairwell is quiet.", "Ви виходите у двір і чекаєте, поки на сходах стихне.");
+  }
+  if (key === "blackout") {
+    if (choice === "neighbour") {
+      const friend = life.people.find((p) => p.alive && (p.relation === "friend" || p.relation === "spouse"));
+      if (!friend) return say(stats(life, { happiness: -3, health: -2 }), "Nobody opens. You go back to a dark room.", "Ніхто не відчиняє. Ви повертаєтесь у темну кімнату.");
+      return say(stats(patchPerson(life, friend.id, (q) => ({ ...q, love: clamp(q.love + 4) })), { happiness: 2 }), `${friend.first} boils water on a gas ring. You stand in their kitchen until your hands work.`, `${friend.first} кип'ятить воду на газовій конфорці. Ви стоїте в них на кухні, поки руки не починають слухатись.`);
+    }
+    if (choice === "candles") {
+      if (life.player.money < 200) return say(life, "Candles are 200. You don't have it.", "Свічки коштують 200. У вас їх немає.");
+      return say(stats(life, { money: -200, happiness: -1 }), "You buy two candles. They last shorter than the dark.", "Ви купуєте дві свічки. Вони закінчуються раніше за темряву.");
+    }
+    return say(stats(life, { health: -3, happiness: -4 }), "You sit in the dark. You eat nothing hot.", "Ви сидите в темряві. Гарячого ви нічого не їсте.");
+  }
+  if (key === "water") {
+    if (choice === "buy") {
+      if (life.player.money < 900) return say(stats(life, { health: -4 }), "You cannot pay. You drink less.", "Заплатити не можете. П'єте менше.");
+      return say(stats(life, { money: -900, health: 1, happiness: -1 }), "You pay. The canister is heavy. The water is real.", "Ви платите. Каністра важка. Вода справжня.");
+    }
+    if (choice === "ration") return say(stats(life, { health: -6, happiness: -3 }), "The kettle runs out on the second day. Your mouth is dry at night.", "На другий день чайник порожній. Вночі в роті сухо.");
+    return say(stats(life, { health: -2, happiness: -2 }), "You stand for three hours. You come home with water and a worse back.", "Ви стоїте три години. Додому приходите з водою і гіршою спиною.");
+  }
+  if (key === "prices") {
+    if (choice === "skip") return say(stats(life, { health: -7, happiness: -4 }), "You walk away. Supper is tea.", "Ви йдете. Вечеря — це чай.");
+    if (choice === "share") {
+      const who = spouse(life) ?? life.people.find((p) => p.alive && p.relation === "friend");
+      if (life.player.money < 600) return say(stats(life, { health: -5 }), "You cannot buy even the smaller loaf.", "Навіть меншу хлібину купити не можете.");
+      let s = stats(life, { money: -600, health: 1 });
+      if (who) s = patchPerson(s, who.id, (q) => ({ ...q, love: clamp(q.love + 5) }));
+      return say(s, who ? `You split the bread with ${who.first}. It is not a meal. It is not nothing.` : "You buy less. There is nobody at home to split it with.", who ? `Ви ділите хліб із ${who.first}. Це не обід. Це не ніщо.` : "Ви купуєте менше. Вдома нікого, з ким ділити.");
+    }
+    if (life.player.money < 1200) return say(stats(life, { health: -5, happiness: -2 }), "The price is 1,200. You put the bread back.", "Ціна 1 200. Ви кладете хліб назад.");
+    return say(stats(life, { money: -1200, health: 2, happiness: -2 }), "You pay double. You eat.", "Ви платите вдвічі. Ви їсте.");
+  }
+  if (key === "draft") {
+    if (choice === "hide") {
+      const r = roll({ ...life, flagged: true });
+      if (r.n < 0.22) return say(stats(r.life, { health: -12, happiness: -10 }), "They find the flat you moved to. You are not taken this time. You are hurt.", "Вони знаходять квартиру, куди ви перебралися. Цього разу не забирають. Вас побито.");
+      return say(stats(r.life, { happiness: -8, health: -3 }), "You sleep on other floors. They come to yours and find it empty. They will come again.", "Ви спите на чужих підлогах. Вони приходять до вас і не застають. Прийдуть ще.");
+    }
+    if (choice === "leave") return tryMove(life, "Dnipro", 9000, 0.16, "You get out before the second knock.", "Ви виїжджаєте до другого стуку.");
+    const r = roll(life);
+    if (r.n < 0.25) return die(r.life, "You reported. They sent you to the front they were building. You did not come back.", "Ви з'явилися. Вас послали на фронт, який вони будували. Ви не повернулися.");
+    return say(stats(r.life, { health: -22, happiness: -28 }), "You report. They put you in a unit and do not ask which war you think this is. You are alive at the end of the month. You are not the same.", "Ви з'являєтесь. Вас ставлять у підрозділ і не питають, якою ви вважаєте цю війну. На кінець місяця ви живі. Ви вже не той.");
+  }
+  if (key === "funeral") {
+    if (choice === "stay") return say(stats(life, { happiness: -4 }), "You hear it from the kitchen. You wash a cup that was already clean.", "Ви чуєте це з кухні. Миєте чашку, яка вже була чиста.");
+    if (choice === "help") {
+      const gift = Math.min(800, Math.max(0, life.player.money));
+      const who = life.people.find((p) => p.alive && p.relation === "friend");
+      let s = stats(life, { money: -gift, happiness: -2 });
+      if (who) s = patchPerson(s, who.id, (q) => ({ ...q, love: clamp(q.love + 6) }));
+      return say(s, "You put the money in an envelope and you do not stay for the speech.", "Ви кладете гроші в конверт і не лишаєтесь на промову.");
+    }
+    const r = roll(life);
+    if (r.n < 0.12) return say(stats(r.life, { health: -10, happiness: -8 }), "You go. Something falls close enough to throw grit in your face. You come home.", "Ви йдете. Щось падає досить близько, щоб пісок ударив в обличчя. Ви доходите додому.");
+    return say(stats(r.life, { happiness: -6 }), "You go. You know the mother by sight. You do not know what to do with your hands.", "Ви йдете. Матір ви знаєте в обличчя. Не знаєте, куди діти руки.");
+  }
+  if (key === "list") {
+    if (choice === "leave") return tryMove(life, "Dnipro", 8000, 0.2, "You leave before anyone reads a list out loud.", "Ви їдете, поки список не читають уголос.");
+    if (choice === "pay") {
+      if (life.player.money < 5000) return say({ ...stats(life, { happiness: -4 }), flagged: true }, "You cannot pay. The talk does not stop.", "Заплатити не можете. Розмова не стихає.");
+      return say(stats(life, { money: -5000, happiness: -6 }), "The money changes hands. You are not told whose. The knock does not come this month.", "Гроші переходять з рук у руки. Вам не кажуть, чиї. Цього місяця стуку немає.");
+    }
+    const r = roll(life);
+    if (r.n < 0.42) return say(stats(r.life, { happiness: -2 }), "Nobody comes. You still sleep lightly.", "Ніхто не приходить. Ви все одно спите чутко.");
+    return say(stats({ ...r.life, flagged: true }, { happiness: -8, money: -3000 }), "They come. They do not believe you. The fine is not a fine. It is what was in the drawer.", "Вони приходять. Вам не вірять. Штраф — не штраф. Це те, що було в шухляді.");
+  }
+  if (key === "siren" || key === "missile" || key === "shell" || key === "") {
+    if (choice === "basement" || choice === "stairs") {
+      return say(stats(life, { happiness: prep ? -1 : -3, health: choice === "stairs" ? -1 : 1 }), choice === "stairs" ? "You sit on the stairs until it stops. Concrete, and other people's coats." : "You sit in the basement until it stops. The building is still there when you come up.", choice === "stairs" ? "Ви сидите на сходах, поки не стихне. Бетон і чужі пальта." : "Ви сидите в підвалі, поки не стихне. Коли ви піднімаєтесь, будинок ще стоїть.");
+    }
+    if (choice === "call") {
+      const who = life.people.find((p) => p.alive && !p.taken && p.relation !== "ex");
+      if (!who) return say(stats(life, { happiness: -3 }), "Nobody answers. You stay on a dead line for a minute anyway.", "Ніхто не бере. Ви все одно тримаєте мертву лінію ще хвилину.");
+      return say(stats(patchPerson(life, who.id, (q) => ({ ...q, love: clamp(q.love + 3), closeness: clamp(q.closeness + 3) })), { happiness: -1 }), `You stay on the line with ${who.first} until the sound moves away.`, `Ви не кладете слухавку з ${who.first}, поки звук не відходить.`);
+    }
+    if (choice === "street") {
+      const r = roll(life);
+      if (r.n < (prep ? 0.08 : 0.16)) return die(r.life, "You went into the yard. You did not come back up.", "Ви вийшли у двір. Нагору ви не повернулися.");
+      let s = stats(r.life, { health: -14, happiness: -8 });
+      s = lovedOne(s);
+      return s.dead ? s : say(s, "You go into the yard. Glass, and a neighbour you help as far as the stair. You are cut.", "Ви виходите у двір. Скло, і сусід, якого ви доводите до сходів. Вас січе.");
+    }
+    const r = roll(life);
+    const bad = prep ? 0.06 : 0.14;
+    if (r.n < bad) {
+      const s = stats(r.life, { health: -16, happiness: -8 }, bi("The room did not hold.", "Кімната не втрималась."));
+      if (s.dead) return s;
+      return say(s, "The window comes in. You are on the floor. You are alive.", "Вікно залітає всередину. Ви на підлозі. Ви живі.");
+    }
+    return say(stats(r.life, { happiness: -4, health: choice === "tape" ? -3 : -1 }), "You stay. The building holds this time. The room is colder where the frame split.", "Ви лишаєтесь. Цього разу будинок тримається. У кімнаті холодніше там, де тріснула рама.");
+  }
+  if (key === "labour") {
+    if (choice === "pay") {
+      if (life.player.money < 2000) return say({ ...life, flagged: true }, "You cannot pay. Your name is on the other list, the one for people who did not come.", "Заплатити не можете. Ваше прізвище в іншому списку, тих, хто не прийшов.");
+      return say(stats(life, { money: -2000, happiness: -3 }), "Someone writes you down as present. You spend Saturday afraid he will not.", "Хтось записує вас як присутнього. Суботу ви боїтесь, що він цього не зробить.");
+    }
+    if (choice === "refuse") return say(stats({ ...life, flagged: true }, { happiness: -3 }), "You stay home. On Monday a man you do not know uses your name like he owns it.", "Ви лишаєтесь вдома. У понеділок чоловік, якого ви не знаєте, вимовляє ваше прізвище так, ніби воно його.");
+    return say(stats(life, { health: -4, happiness: -3 }), "You carry brick until your gloves split. Nobody thanks you. Your name is not on the bad list.", "Ви носите цеглу, поки не розлізуться рукавиці. Ніхто не дякує. У поганому списку вашого прізвища немає.");
+  }
+  if (key === "phone") {
+    if (choice === "give") return say(stats(life, { happiness: -5 }), "You hand it over. They scroll your photos in front of you. They give it back, eventually.", "Ви віддаєте. Вони гортають ваші фото у вас перед очима. Потім, урешті, віддають.");
+    if (choice === "wipe") {
+      const r = roll(life);
+      if (r.n < 0.28) return say(stats({ ...r.life, flagged: true }, { health: -10, happiness: -6 }), "They notice the phone was just emptied. They make sure you notice that they noticed.", "Вони помічають, що телефон щойно витерли. Роблять так, щоб ви це теж помітили.");
+      return say(stats(r.life, { happiness: -2 }), "You delete what you can. They look, get bored, and give it back.", "Ви стираєте, що встигаєте. Вони дивляться, нудьгують і віддають.");
+    }
+    const r = roll(life);
+    if (r.n < 0.45) return say(stats({ ...r.life, flagged: true }, { happiness: -4 }), "They do not believe you. They search the coat.", "Вони вам не вірять. Обшукують пальто.");
+    return say(stats(r.life, { happiness: -1 }), "They shrug. The next person in the line is already holding a phone out.", "Вони знизують плечима. Наступний у черзі вже простягає телефон.");
+  }
+  if (key === "heat") {
+    if (choice === "wood") {
+      if (life.player.money < 800) return say(stats(life, { health: -5 }), "Fuel is 800. You sleep cold.", "Паливо коштує 800. Ви спите в холоді.");
+      return say(stats(life, { money: -800, health: 2, happiness: -1 }), "You buy fuel. The room smells of smoke. You can feel your fingers.", "Ви купуєте паливо. У кімнаті пахне димом. Пальці відчуваються.");
+    }
+    if (choice === "neighbour") {
+      const who = life.people.find((p) => p.alive && (p.relation === "friend" || p.relation === "spouse" || p.relation === "parent"));
+      if (!who) return say(stats(life, { health: -4, happiness: -3 }), "Nobody has a warmer room, or nobody answers.", "Ні в кого немає теплішої кімнати, або ніхто не відчиняє.");
+      return say(stats(patchPerson(life, who.id, (q) => ({ ...q, love: clamp(q.love + 4) })), { health: 1, happiness: 1 }), `You sleep at ${who.first}'s. It is warmer. It is not your bed.`, `Ви спите в ${who.first}. Тепліше. Це не ваше ліжко.`);
+    }
+    return say(stats(life, { health: -6, happiness: -4 }), "You sleep in every coat you own. In the morning the tap is frozen.", "Ви спите в усіх пальтах, які маєте. Вранці кран замерзлий.");
+  }
+  if (key === "school") {
+    const kid = livingChildren(life).find((c) => c.age >= 6 && c.age <= 17);
+    if (choice === "home") return say(stats({ ...life, flagged: life.year >= 2022 ? true : life.flagged }, { happiness: -3 }), kid ? `You keep ${kid.first} home. You teach at the table. Someone from the school will ask.` : "You keep the child home.", kid ? `Ви лишаєте ${kid.first} вдома. Вчите за столом. Зі школи ще спитають.` : "Ви лишаєте дитину вдома.");
+    if (choice === "leave") return tryMove(life, "Dnipro", 8000, 0.22, kid ? `You leave because of the school. ${kid.first} is with you.` : "You leave because of the school.", kid ? `Ви їдете через школу. ${kid.first} з вами.` : "Ви їдете через школу.");
+    return say(stats(life, { happiness: -4 }), kid ? `${kid.first} goes back. The song is still in the flat that night.` : "The child goes back to school.", kid ? `${kid.first} іде знову. Увечері пісня ще в квартирі.` : "Дитина знову йде до школи.");
+  }
+  if (key === "curfew") {
+    if (choice === "wait") return say(stats(life, { health: -4, happiness: -2 }), "You wait. By morning the thing you needed is gone from the shelf.", "Ви чекаєте. До ранку того, що було потрібно, на полиці вже немає.");
+    if (choice === "go") {
+      const r = roll(life);
+      if (r.n < 0.3) return say(stats({ ...r.life, flagged: true }, { health: -8, happiness: -5 }), "A patrol stops you. You spend the night explaining a pharmacy.", "Патруль вас зупиняє. Ніч ви пояснюєте аптеку.");
+      if (life.player.money < 800) return say(stats(r.life, { happiness: -3 }), "You get there. The shelf is empty.", "Ви доходите. Полиця порожня.");
+      return say(stats(r.life, { money: -800, health: 4, happiness: -2 }), "You get there and back. The medicine is in your pocket. Your hands are still shaking.", "Ви доходите і повертаєтесь. Ліки в кишені. Руки ще тремтять.");
+    }
+    const who = life.people.find((p) => p.alive && p.relation === "friend");
+    if (!who) return say(stats(life, { health: -3 }), "You do not know anyone who can walk out after curfew.", "Ви не знаєте нікого, хто може вийти після комендантської години.");
+    return say(stats(patchPerson(life, who.id, (q) => ({ ...q, love: clamp(q.love + 3) })), { happiness: 1, health: 2 }), `${who.first} brings what the pharmacy had. It is not everything. It is something.`, `${who.first} приносить те, що було в аптеці. Не все. Хоч щось.`);
+  }
+  if (key === "clinic") {
+    if (choice === "pay") {
+      if (life.player.money < 3500) return say(stats(life, { health: -6 }), "They want 3,500. You don't have it. You go home ill.", "Вони хочуть 3 500. У вас їх немає. Ви йдете додому хворі.");
+      return say(stats(life, { money: -3500, health: 7 }), "They see you. You leave with medicine and less money.", "Вас приймають. Ви виходите з ліками і меншими грошима.");
+    }
+    if (choice === "wait") return say(stats(life, { health: -2, happiness: -4 }), "You sit until morning. A doctor looks at you for a minute. It helps a little.", "Ви сидите до ранку. Лікар дивиться хвилину. Трохи допомагає.");
+    return say(stats(life, { health: -8, happiness: -3 }), "You go home. The fever keeps you for the rest of the month.", "Ви йдете додому. Гарячка тримає вас до кінця місяця.");
+  }
+  return life;
+}
+
 export function ageUp(life: Life): Life {
   return nextMonth(life);
 }
@@ -1625,11 +2185,7 @@ export function nextMonth(life: Life): Life {
     actionsLeft: 99,
     used: [],
     player: { ...life.player, age: birthday ? life.player.age + 1 : life.player.age },
-    people: life.people.map((p) => {
-      if (!p.alive) return p;
-      const bm = p.birthMonth ?? 1;
-      return month === bm ? { ...p, age: p.age + 1 } : p;
-    }),
+    people: agePeople(life, month),
   };
   const fullPay = Math.round(salaryOf(s) / 12);
   let pay = fullPay;
@@ -1676,6 +2232,17 @@ export function nextMonth(life: Life): Life {
     bitsEn.push("Food is short.");
     bitsUk.push("Їжі бракує.");
   }
+  if (warZone(s) === "donetsk") {
+    const winter = s.month <= 2 || s.month === 12;
+    s = stats(s, { happiness: -2, health: winter ? -2 : 0 });
+    bitsEn.push(winter ? "No heat for part of the month. Curfew at dusk. The corner shop is shut." : "Curfew. Shelling in the district. The shop is shut on the loud days.");
+    bitsUk.push(winter ? "Частину місяця немає тепла. Комендантська година з сутінків. Крамниця на розі зачинена." : "Комендантська година. Обстріл району. У гучні дні крамниця зачинена.");
+    if (s.collaborator) s = { ...s, people: s.people.map((p) => (p.alive && p.relation === "friend" ? { ...p, love: clamp(p.love - 2) } : p)) };
+  } else if (warZone(s) === "ua" || warZone(s) === "hot") {
+    s = stats(s, { happiness: -1 });
+    bitsEn.push("Sirens. You sleep worse.");
+    bitsUk.push("Сирени. Ви спите гірше.");
+  }
   s = say(s, bitsEn.join(" "), bitsUk.join(" "));
   const brief = warBrief(s);
   s = { ...s, briefing: brief };
@@ -1715,11 +2282,11 @@ export function nextMonth(life: Life): Life {
   }
   const hist = historical(s);
   const school = schoolCard(s);
-  const war = hist ? { life: s, card: null as Card | null } : randomWar(s);
-  s = war.life;
+  const zoneCard = warMonthCard(s);
+  s = zoneCard.life;
   if (s.dead) return s;
-  const extra = !hist && !war.card && !school && month % 4 === 0 ? lifeEvent(s) : null;
-  for (const c of [hist, war.card, school, extra]) {
+  const extra = month % 4 === 0 ? lifeEvent(s) : null;
+  for (const c of [hist, zoneCard.card, school, extra]) {
     if (c && !s.seen.includes(c.id)) s = { ...s, queue: [...s.queue, c], seen: [...s.seen, c.id] };
   }
   if (s.player.age > 90 && birthday) return die(s, `You die at ${s.player.age}.`, `Ви помираєте у ${s.player.age}.`);
@@ -1727,10 +2294,12 @@ export function nextMonth(life: Life): Life {
 }
 
 function streetRisk(life: Life): Life {
-  if (!hotCity(life)) return life;
+  const zone = warZone(life);
+  if (!zone && !hotCity(life)) return life;
   const r = roll(life);
   let s = r.life;
-  if (r.n > 0.14) return s;
+  const cut = zone === "donetsk" ? 0.22 : 0.14;
+  if (r.n > cut) return s;
   s = stats(s, { health: -10, happiness: -6 }, bi("You were killed in the street.", "Вас убили на вулиці."));
   if (s.dead) return s;
   return say(s, "You are outside at the wrong minute. Glass, or a shove, or a man who does not like your face. You get home.", "Ви надворі не в ту хвилину. Скло, поштовх, або чоловік, якому не сподобалось ваше обличчя. Ви доходите додому.");
@@ -1788,6 +2357,11 @@ export function act(life: Life, id: string): Life {
     return say(stats(r.life, { health: 8, money: -800 }), "The pharmacy has what you came for. You take it home.", "В аптеці є те, за чим ви прийшли. Ви несете це додому.");
   }
   if (id === "fix") return say(stats(spend, { happiness: bit(2) }), "You tape a window, or the tap, or a chair. The room holds.", "Ви заклеюєте вікно, кран або стілець. Кімната тримається.");
+  if (id === "prepare") {
+    if (spend.prepared) return say(spend, "The basement corner is already clear. You know the way down.", "Кут у підвалі вже вільний. Дорогу вниз ви знаєте.");
+    if (spend.player.money < 600) return say(spend, "Clearing a corner costs 600. Buckets, tape, water. You don't have it.", "Звільнити кут коштує 600. Відра, скотч, вода. У вас цього немає.");
+    return say(stats({ ...spend, prepared: true }, { money: -600, happiness: -1 }), "You clear a corner of the basement and put water there. It is not safety. It is a place you can reach in the dark.", "Ви звільняєте кут у підвалі і ставите туди воду. Це не безпека. Це місце, куди ви доберетесь у темряві.");
+  }
   if (id === "befriend") {
     const friends = spend.people.filter((p) => p.alive && p.relation === "friend").length;
     if (friends >= 8) return say(spend, "You already know enough people to keep.", "Ви вже знаєте достатньо людей, щоб їх тримати.");
@@ -2141,6 +2715,44 @@ export function interact(life: Life, id: string, action: string): Life {
     }
     return say(s, `The money is spent. ${p.first} is not found.`, `Гроші витрачено. ${p.first} не знаходять.`);
   }
+  if (action === "night") {
+    const cost = life.place === "Donetsk" && life.year >= 2015 ? 1400 : 800;
+    if (p.relation !== "dating" && p.relation !== "spouse") return life;
+    if (life.player.money < cost) return say(life, `An evening out is ${cost}. You don't have it.`, `Вечір коштує ${cost}. У вас цього немає.`);
+    let s = stats(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love + 8), closeness: clamp(q.closeness + 5) })), { money: -cost, happiness: 5 });
+    if (warZone(s) === "donetsk") {
+      const r = roll(s);
+      s = r.life;
+      if (r.n < 0.28) return say(stats({ ...s, flagged: true }, { happiness: -6, health: -4 }), `You and ${p.first} are out past the hour. A patrol walks you home. The evening is over.`, `Ви з ${p.first} надворі не в ту годину. Патруль проводить вас додому. Вечір закінчено.`);
+    }
+    return say(s, `You spend the evening with ${p.first}. For an hour the room is enough.`, `Ви проводите вечір із ${p.first}. На годину кімнати досить.`);
+  }
+  if (action === "close") {
+    if (p.relation !== "dating" && p.relation !== "spouse") return life;
+    return say(stats(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love + 6), closeness: clamp(q.closeness + 6) })), { happiness: 4 }), `You stay in with ${p.first}. Nobody knocks. That is the whole gift.`, `Ви лишаєтесь вдома з ${p.first}. Ніхто не стукає. У цьому і весь подарунок.`);
+  }
+  if (action === "compliment") {
+    if (p.relation === "child") return life;
+    const bump = life.player.looks > 40 ? 5 : 2;
+    return say(stats(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love + bump) })), { happiness: 1 }),
+      bump > 3 ? `${p.first} takes the compliment. It lands.` : `${p.first} nods. It was polite, and thin.`,
+      bump > 3 ? `${p.first} приймає комплімент. Він доходить.` : `${p.first} киває. Ввічливо, і тонко.`);
+  }
+  if (action === "apologise") {
+    return say(stats(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love + 10), closeness: clamp(q.closeness + 4) })), { happiness: 2 }), `You apologise to ${p.first}. It does not erase the month. It stops it getting worse.`, `Ви просите пробачення в ${p.first}. Це не стирає місяць. Це не дає йому стати гіршим.`);
+  }
+  if (action === "move") {
+    if (p.relation !== "dating") return life;
+    if (p.love < 58) return say(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love - 4) })), `${p.first} says the flat is too small, and the year is too sharp.`, `${p.first} каже, що квартира замала, а рік занадто гострий.`);
+    return say(stats(patchPerson(life, id, (q) => ({ ...q, together: true, love: clamp(q.love + 8), closeness: clamp(q.closeness + 8) })), { happiness: 5 }), `${p.first} moves in. One more cup. The same key.`, `${p.first} переїжджає. Ще одна чашка. Той самий ключ.`);
+  }
+  if (action === "teach") {
+    if (p.relation !== "child" || p.age < 4) return say(life, `${p.first} is too small for a lesson.`, `${p.first} ще замалий для уроку.`);
+    return say(stats(patchPerson(life, id, (q) => ({ ...q, smarts: clamp(q.smarts + 3), closeness: clamp(q.closeness + 4), love: clamp(q.love + 3) })), { happiness: -1 }), `You teach ${p.first} at the table. Letters, or sums, or the names of the streets that are still there.`, `Ви вчите ${p.first} за столом. Літери, або рахунок, або назви вулиць, які ще є.`);
+  }
+  if (action === "comfort") {
+    return say(stats(patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love + 6), closeness: clamp(q.closeness + 5), happiness: clamp((q.happiness ?? 50) + 6) })), { happiness: 2 }), `You sit with ${p.first} until the noise, or the mood, moves off.`, `Ви сидите з ${p.first}, поки шум, або настрій, не відходить.`);
+  }
   return life;
 }
 
@@ -2193,6 +2805,7 @@ export function playAs(life: Life, id: string): Life {
     skin: old.skin, hairStyle: old.hairStyle, hairColor: old.hairColor, eyes: old.eyes,
     build: old.build, glasses: old.glasses, beard: old.beard, freckles: old.freckles, shirt: old.shirt,
     happiness: old.happiness, health: old.health,
+    nose: old.nose, jaw: old.jaw, brows: old.brows, lips: old.lips,
   };
   const people = life.people
     .filter((p) => p.id !== id && p.relation !== "dating" && p.relation !== "ex")
@@ -2211,8 +2824,9 @@ export function playAs(life: Life, id: string): Life {
     hairColor: child.hairColor ?? old.hairColor,
     eyes: child.eyes ?? old.eyes,
     build: child.build ?? (young ? "slight" : "average"),
-    glasses: !!child.glasses, beard: !!child.beard, freckles: !!child.freckles,
+    glasses: !!child.glasses, beard: !!child.beard && child.age >= 16, freckles: !!child.freckles,
     shirt: child.shirt ?? 1, age: child.age,
+    nose: child.nose ?? old.nose, jaw: child.jaw ?? old.jaw, brows: child.brows ?? old.brows, lips: child.lips ?? old.lips,
     happiness: 52, health: young ? 86 : 74, smarts: child.smarts || 42, looks: child.looks || 50,
     money: Math.max(0, Math.round(old.money * (life.dead ? 1 : 0.25))),
   };

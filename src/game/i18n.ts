@@ -118,6 +118,17 @@ const UI = {
   langNote: { en: "The whole life switches, including the years already written.", uk: "Перемикається все життя, включно з уже написаними роками." },
   suggest: { en: "Suggest a name", uk: "Запропонувати ім'я" },
   thisName: { en: "This is the name", uk: "Це ім'я" },
+  itsGirl: { en: "It's a girl", uk: "Це дівчинка" },
+  itsBoy: { en: "It's a boy", uk: "Це хлопчик" },
+  ok: { en: "All right", uk: "Добре" },
+  face: { en: "Face", uk: "Обличчя" },
+  dateNight: { en: "Go out together", uk: "Вийти разом" },
+  beClose: { en: "Stay in together", uk: "Лишитися вдома вдвох" },
+  compliment: { en: "Compliment", uk: "Зробити комплімент" },
+  apologise: { en: "Apologise", uk: "Попросити пробачення" },
+  moveIn: { en: "Ask to move in", uk: "Запропонувати жити разом" },
+  teachChild: { en: "Teach them", uk: "Вчити" },
+  comfort: { en: "Sit with them", uk: "Посидіти поруч" },
   childSchool: { en: "School, if it comes, will ask you in the year it happens.", uk: "Якщо буде школа, рік сам про це запитає." },
   stipend: { en: "Stipend", uk: "Стипендія" },
   fee: { en: "Fee", uk: "Плата" },
@@ -228,8 +239,16 @@ export function numbersNote(lang: Lang) {
 }
 
 export function hairWord(style: string, lang: Lang) {
-  const en: Record<string, string> = { short: "Short", long: "Long", tied: "Tied", buzz: "Buzz", curls: "Curls", bob: "Bob", braid: "Braid", bun: "Bun", undercut: "Undercut", afro: "Afro", bald: "Bald", pony: "Pony" };
-  const uk: Record<string, string> = { short: "Коротке", long: "Довге", tied: "Зібране", buzz: "Їжак", curls: "Кучері", bob: "Каре", braid: "Коса", bun: "Пучок", undercut: "Андеркат", afro: "Афро", bald: "Лисина", pony: "Хвіст" };
+  const en: Record<string, string> = {
+    short: "Short", long: "Long", tied: "Tied", buzz: "Buzz", curls: "Curls", bob: "Bob", braid: "Braid", bun: "Bun", undercut: "Undercut", afro: "Curls", bald: "Bald", pony: "Ponytail",
+    waves: "Waves", bangs: "Bangs", shoulder: "Shoulder", pixie: "Pixie", updo: "Updo",
+    crop: "Crop", fade: "Fade", side: "Side part", crew: "Crew", recede: "Receding",
+  };
+  const uk: Record<string, string> = {
+    short: "Коротке", long: "Довге", tied: "Зібране", buzz: "Їжак", curls: "Кучері", bob: "Каре", braid: "Коса", bun: "Пучок", undercut: "Андеркат", afro: "Кучері", bald: "Лисина", pony: "Хвіст",
+    waves: "Хвилі", bangs: "Чубчик", shoulder: "До плечей", pixie: "Піксі", updo: "Зачіска",
+    crop: "Кроп", fade: "Фейд", side: "Проділ", crew: "Їжак", recede: "Залисини",
+  };
   return lang === "uk" ? (uk[style] ?? style) : (en[style] ?? style);
 }
 export function portraitLine(
@@ -252,15 +271,25 @@ export function portraitLine(
     ["red", "яскраво-руде"],
   ];
   const color = colors[p.hairColor] ?? colors[0];
-  const stylesEn: Record<string, string> = { short: "short", long: "long", tied: "tied-back", buzz: "very short", curls: "curly", bob: "a bob", braid: "a braid", bun: "a bun", undercut: "an undercut", afro: "an afro", bald: "no", pony: "a ponytail" };
-  const stylesUk: Record<string, string> = { short: "коротке", long: "довге", tied: "зібране", buzz: "дуже коротке", curls: "кучеряве", bob: "каре", braid: "коса", bun: "пучок", undercut: "андекат", afro: "афро", bald: "немає", pony: "хвіст" };
+  const stylesEn: Record<string, string> = {
+    short: "short", long: "long", tied: "tied-back", buzz: "very short", curls: "short curly", bob: "a bob", braid: "a braid", bun: "a bun", undercut: "an undercut", afro: "curly", bald: "no", pony: "a ponytail",
+    waves: "wavy", bangs: "straight hair with bangs", shoulder: "shoulder-length", pixie: "a pixie cut", updo: "an updo",
+    crop: "a short crop", fade: "a fade", side: "a side part", crew: "a crew cut", recede: "a receding hairline",
+  };
+  const stylesUk: Record<string, string> = {
+    short: "коротке", long: "довге", tied: "зібране", buzz: "дуже коротке", curls: "короткі кучері", bob: "каре", braid: "коса", bun: "пучок", undercut: "андеркат", afro: "кучері", bald: "немає", pony: "хвіст",
+    waves: "хвилясте", bangs: "волосся з чубчиком", shoulder: "до плечей", pixie: "піксі", updo: "зібрана зачіска",
+    crop: "кроп", fade: "фейд", side: "проділ", crew: "їжак", recede: "залисини",
+  };
   const buildEn = p.build === "slight" ? "a slight build" : p.build === "solid" ? "a solid build" : "an average build";
   const buildUk = p.build === "slight" ? "тендітної статури" : p.build === "solid" ? "міцної статури" : "середньої статури";
   const extraEn = [p.glasses ? "glasses" : "", p.beard ? "a beard" : "", p.freckles ? "freckles" : ""].filter(Boolean).join(", ");
   const extraUk = [p.glasses ? "окуляри" : "", p.beard ? "борода" : "", p.freckles ? "веснянки" : ""].filter(Boolean).join(", ");
   const whoEn = p.gender === "woman" ? "A woman" : "A man";
   const whoUk = p.gender === "woman" ? "Жінка" : "Чоловік";
-  const en = `${whoEn} with ${buildEn}, ${eyes[0]} eyes, and ${stylesEn[p.hairStyle]} ${color[0]} hair${extraEn ? ", " + extraEn : ""}.`;
-  const uk = `${whoUk} ${buildUk}, ${eyes[1]} очі, ${stylesUk[p.hairStyle]} ${color[1]} волосся${extraUk ? ", " + extraUk : ""}.`;
+  const styleEn = stylesEn[p.hairStyle] ?? "their";
+  const styleUk = stylesUk[p.hairStyle] ?? "";
+  const en = `${whoEn} with ${buildEn}, ${eyes[0]} eyes, and ${styleEn} ${color[0]} hair${extraEn ? ", " + extraEn : ""}.`;
+  const uk = `${whoUk} ${buildUk}, ${eyes[1]} очі, ${styleUk} ${color[1]} волосся${extraUk ? ", " + extraUk : ""}.`;
   return tx(lang, en, uk);
 }
