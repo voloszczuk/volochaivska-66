@@ -75,57 +75,50 @@ function buildHead(gender: Gender, age: number, jawGene: number, noseGene: numbe
   const stage = stageOf(age);
   const woman = gender === "woman";
   const jaw = Math.max(0, Math.min(4, jawGene));
-  const j = (jaw - 2) * (woman ? 1.6 : 2.6);
-  let top = 52;
-  let chin = 168;
-  let half = woman ? 36 : 43;
-  let eyeY = 108;
-  let gap = 16;
-  let rx = woman ? 5.6 : 5.1;
-  let ry = woman ? 3.15 : 2.65;
-  let neck = woman ? 11 : 15;
-  let shoulder = woman ? 50 : 62;
+  const j = (jaw - 2) * (woman ? 1.15 : 2);
+  // Short forehead, wide cheeks. A tall thin oval reads as an egg even with hair on it.
+  let top = woman ? 84 : 80;
+  let chin = woman ? 158 : 166;
+  let half = woman ? 46 : 49;
+  let eyeY = woman ? 116 : 114;
+  let gap = woman ? 15 : 16;
+  let rx = woman ? 6.4 : 5.5;
+  let ry = woman ? 3.5 : 2.75;
+  let neck = woman ? 14 : 17;
+  let shoulder = woman ? 56 : 66;
   if (stage === "baby") {
-    top = 78; chin = 172; half = 46; eyeY = 122; gap = 20; rx = 7.4; ry = 6.2; neck = 14; shoulder = 40;
+    top = 92; chin = 164; half = 52; eyeY = 126; gap = 18; rx = 7.4; ry = 5.8; neck = 18; shoulder = 48;
   } else if (stage === "toddler") {
-    top = 68; chin = 168; half = 42; eyeY = 116; gap = 18; rx = 6.5; ry = 5; neck = 13; shoulder = 44;
+    top = 88; chin = 162; half = 48; eyeY = 122; gap = 17; rx = 6.8; ry = 4.8; neck = 16; shoulder = 50;
   } else if (stage === "child") {
-    top = 60; chin = 166; half = woman ? 38 : 40; eyeY = 110; gap = 17; rx = 5.8; ry = woman ? 4 : 3.6; neck = 12; shoulder = woman ? 46 : 52;
+    top = woman ? 86 : 82; chin = woman ? 160 : 164; half = woman ? 46 : 48; eyeY = 118; gap = 16; rx = 6.2; ry = woman ? 4 : 3.3; neck = 15; shoulder = woman ? 52 : 58;
   } else if (stage === "teen") {
-    top = woman ? 54 : 50; chin = woman ? 164 : 172; half = woman ? 36 : 42; eyeY = 106; gap = 16; rx = woman ? 5.5 : 5; ry = woman ? 3.3 : 2.8; neck = woman ? 11 : 14; shoulder = woman ? 48 : 58;
+    top = woman ? 84 : 78; chin = woman ? 158 : 168; half = woman ? 45 : 48; eyeY = woman ? 116 : 114; gap = 15.5; rx = woman ? 6.2 : 5.3; ry = woman ? 3.5 : 2.8; neck = woman ? 13 : 16; shoulder = woman ? 54 : 62;
   } else if (stage === "elder") {
-    top = woman ? 56 : 50; chin = woman ? 176 : 184; half = woman ? 38 : 45; eyeY = woman ? 112 : 110; gap = 16; rx = woman ? 5.3 : 4.8; ry = woman ? 2.5 : 2.15; neck = woman ? 12 : 16; shoulder = woman ? 54 : 64;
-  } else if (age < 30) {
-    top = woman ? 52 : 48; chin = woman ? 164 : 174; half = woman ? 36 : 42; shoulder = woman ? 48 : 58;
+    top = woman ? 86 : 80; chin = woman ? 166 : 174; half = woman ? 47 : 50; eyeY = woman ? 120 : 118; gap = 15; rx = woman ? 5.8 : 5.1; ry = woman ? 2.7 : 2.25; neck = woman ? 14 : 18; shoulder = woman ? 58 : 68;
   }
-  half += woman ? j * 0.2 : j * 0.35;
-  const chinHalf = (woman ? 12 : 17) + j;
+  half += woman ? j * 0.15 : j * 0.28;
+  const chinHalf = (woman ? 16 : 20) + j;
   const L = 100 - half;
   const R = 100 + half;
-  const cheek = woman ? 5 : 1.5;
+  const cheek = woman ? 6 : 2;
   const d = `M100 ${top}
-    C${100 - half * 0.62} ${top - 1} ${L - 1} ${top + 26} ${L} ${eyeY - 2}
-    C${L} ${eyeY + 18} ${L + cheek} ${eyeY + 36} ${100 - chinHalf} ${chin - 18}
-    Q100 ${chin + 2} ${100 + chinHalf} ${chin - 18}
-    C${R - cheek} ${eyeY + 36} ${R} ${eyeY + 18} ${R} ${eyeY - 2}
-    C${R + 1} ${top + 26} ${100 + half * 0.62} ${top - 1} 100 ${top}Z`;
-  const noseW = 3.4 + Math.max(0, Math.min(4, noseGene)) * 1.05 + (woman ? 0 : 1.2) - (stage === "baby" || stage === "toddler" ? 1.6 : 0);
-  const noseTop = eyeY + (stage === "baby" ? 10 : 7);
-  const noseTip = eyeY + (chin - eyeY) * (stage === "baby" ? 0.46 : woman ? 0.5 : 0.52);
-  const mouthY = noseTip + (chin - noseTip) * (stage === "baby" ? 0.46 : 0.5);
-  const lip = (woman ? 1.2 : 0.78) * (0.78 + Math.max(0, Math.min(4, lipGene)) * 0.1) * (stage === "baby" ? 0.7 : stage === "elder" ? 0.82 : 1);
-  if (stage === "elder") ry *= 0.92;
+    C${100 - half * 0.72} ${top + 2} ${L - 2} ${top + 22} ${L} ${eyeY - 6}
+    C${L - 1} ${eyeY + 16} ${L + cheek} ${eyeY + 34} ${100 - chinHalf} ${chin - 14}
+    Q100 ${chin} ${100 + chinHalf} ${chin - 14}
+    C${R - cheek} ${eyeY + 34} ${R + 1} ${eyeY + 16} ${R} ${eyeY - 6}
+    C${R + 2} ${top + 22} ${100 + half * 0.72} ${top + 2} 100 ${top}Z`;
+  const noseW = 3.2 + Math.max(0, Math.min(4, noseGene)) * 0.95 + (woman ? 0 : 1.1) - (stage === "baby" || stage === "toddler" ? 1.4 : 0);
+  const noseTop = eyeY + (stage === "baby" ? 8 : 6);
+  const noseTip = eyeY + (chin - eyeY) * (stage === "baby" ? 0.42 : woman ? 0.46 : 0.48);
+  const mouthY = noseTip + (chin - noseTip) * (stage === "baby" ? 0.42 : 0.46);
+  const lip = (woman ? 1.25 : 0.8) * (0.78 + Math.max(0, Math.min(4, lipGene)) * 0.1) * (stage === "baby" ? 0.72 : stage === "elder" ? 0.84 : 1);
+  if (stage === "elder") ry *= 0.9;
   return { d, stage, woman, age, top, chin, L, R, eyeY, gap, rx, ry, noseTop, noseTip, noseW, mouthY, lip, neck, shoulder };
 }
 
 function coversEars(style: HairStyle) {
   return style === "long" || style === "waves" || style === "bob" || style === "bangs" || style === "shoulder" || style === "braid" || style === "pony";
-}
-
-function lock(x0: number, y0: number, x1: number, y1: number, w0: number, w1: number, bend: number) {
-  const mx = (x0 + x1) / 2 + bend;
-  const my = (y0 + y1) / 2;
-  return `M${x0 - w0} ${y0}Q${mx - w0 * 0.3} ${my} ${x1 - w1} ${y1}L${x1 + w1} ${y1}Q${mx + w0 * 0.3} ${my} ${x0 + w0} ${y0}Z`;
 }
 
 export const Face = memo(function Face(props: FaceProps) {
@@ -163,17 +156,16 @@ export const Face = memo(function Face(props: FaceProps) {
         </linearGradient>
         <clipPath id={`${gid}c`}><path d={h.d} /></clipPath>
       </defs>
-      <HairBack h={h} style={style} fill={`url(#${gid}h)`} hair={hair} dark={dark} light={light} />
-      <path d={`M${100 - shoulder} 236L${100 - shoulder + 22} ${h.stage === "baby" ? 196 : 188}Q100 ${h.stage === "baby" ? 184 : 174} ${100 + shoulder - 22} ${h.stage === "baby" ? 196 : 188}L${100 + shoulder} 236Z`} fill={shirt} />
-      <path d={`M${100 - h.neck} ${h.chin - 16}L${100 - h.neck - 1} 196Q100 204 ${100 + h.neck + 1} 196L${100 + h.neck} ${h.chin - 16}Z`} fill={shade(skin, -0.06)} />
+      <HairBack h={h} style={style} fill={`url(#${gid}h)`} hair={hair} dark={dark} />
+      <path d={`M${100 - shoulder} 236L${100 - shoulder + 18} ${h.chin + 26}Q100 ${h.chin + 14} ${100 + shoulder - 18} ${h.chin + 26}L${100 + shoulder} 236Z`} fill={shirt} />
+      <path d={`M${100 - h.neck} ${h.chin - 6}L${100 - h.neck - 1} ${h.chin + 16}Q100 ${h.chin + 24} ${100 + h.neck + 1} ${h.chin + 16}L${100 + h.neck} ${h.chin - 6}Z`} fill={shade(skin, -0.06)} />
       {!coversEars(style) && h.stage !== "baby" ? <Ears h={h} skin={skin} shadow={shadow} /> : null}
       <path d={h.d} fill={`url(#${gid}s)`} />
       <g clipPath={`url(#${gid}c)`}>
-        <ellipse cx="100" cy={h.top + 18} rx={h.woman ? 16 : 18} ry="10" fill="#fff" opacity="0.14" />
-        <ellipse cx={h.L + 8} cy={h.eyeY + 6} rx="7" ry="16" fill={shadow} opacity="0.18" />
-        <ellipse cx={h.R - 8} cy={h.eyeY + 6} rx="7" ry="16" fill={shadow} opacity="0.18" />
-        {h.woman || age < 14 ? <ellipse cx={100 - 16} cy={h.eyeY + 12} rx="9" ry="5" fill="#e08b7c" opacity={h.stage === "baby" ? 0.28 : 0.16} /> : null}
-        {h.woman || age < 14 ? <ellipse cx={100 + 16} cy={h.eyeY + 12} rx="9" ry="5" fill="#e08b7c" opacity={h.stage === "baby" ? 0.28 : 0.16} /> : null}
+        <ellipse cx={h.L + 10} cy={h.eyeY + 8} rx="8" ry="14" fill={shadow} opacity="0.16" />
+        <ellipse cx={h.R - 10} cy={h.eyeY + 8} rx="8" ry="14" fill={shadow} opacity="0.16" />
+        {h.woman || age < 14 ? <ellipse cx={100 - 16} cy={h.eyeY + 10} rx="9" ry="5" fill="#e08b7c" opacity={h.stage === "baby" ? 0.28 : 0.16} /> : null}
+        {h.woman || age < 14 ? <ellipse cx={100 + 16} cy={h.eyeY + 10} rx="9" ry="5" fill="#e08b7c" opacity={h.stage === "baby" ? 0.28 : 0.16} /> : null}
         {age >= 42 ? (
           <g fill="none" stroke={shadow} strokeWidth="0.7" opacity={age > 64 ? 0.55 : 0.28} strokeLinecap="round">
             <path d={`M${100 - 10} ${h.noseTip + 4}Q${100 - 16} ${h.mouthY + 2} ${100 - 12} ${h.chin - 22}`} />
@@ -215,191 +207,121 @@ function Ears({ h, skin, shadow }: { h: Head; skin: string; shadow: string }) {
   );
 }
 
-function cap(h: Head, vol: number, front: number) {
-  return `M${h.L + 3} ${front}C${h.L - 1} ${h.top + 16} ${h.L + 14} ${h.top - vol} 100 ${h.top - vol}C${h.R - 14} ${h.top - vol} ${h.R + 1} ${h.top + 16} ${h.R - 3} ${front}L${h.R - 12} ${front + 4}Q100 ${front + 7} ${h.L + 12} ${front + 4}Z`;
+function hairlineOf(h: Head, style: HairStyle) {
+  if (h.stage === "baby") return h.eyeY - 14;
+  if (style === "bangs") return h.eyeY - 10;
+  if (style === "recede") return h.eyeY - 4;
+  if (style === "pixie" || style === "bob") return h.eyeY - 14;
+  if (style === "buzz") return h.eyeY - 16;
+  return h.woman ? h.eyeY - 18 : h.eyeY - 20;
 }
 
-function HairBack({ h, style, fill, hair, dark, light }: { h: Head; style: HairStyle; fill: string; hair: string; dark: string; light: string }) {
-  if (h.stage === "baby") {
-    return (
-      <g fill="none" stroke={hair} strokeWidth="2.2" strokeLinecap="round">
-        <path d={`M78 ${h.top + 8}q6 -10 12 0`} />
-        <path d={`M96 ${h.top + 4}q5 -9 10 1`} />
-        <path d={`M112 ${h.top + 8}q5 -8 8 1`} opacity="0.8" />
-      </g>
-    );
-  }
-  if (style === "bald") return <ellipse cx="100" cy={h.top + 14} rx="18" ry="8" fill="#fff" opacity="0.13" />;
-  if (h.stage === "toddler" && h.woman) {
-    const tuft = (x: number, dir: number) => (
-      <g key={x}>
-        <path fill={hair} d={`M${x} ${h.eyeY - 10}C${x + dir * 12} ${h.eyeY - 4} ${x + dir * 10} ${h.eyeY + 16} ${x + dir * 3} ${h.eyeY + 26}L${x + dir * 8} ${h.eyeY + 24}C${x + dir * 16} ${h.eyeY + 12} ${x + dir * 8} ${h.eyeY - 8} ${x + dir} ${h.eyeY - 12}Z`} />
-        <path d={`M${x + dir * 4} ${h.eyeY}l${dir * 3} 7M${x + dir * 6} ${h.eyeY + 8}l${-dir * 3} 6`} fill="none" stroke={dark} strokeWidth="0.8" opacity="0.55" />
-      </g>
-    );
-    return (
-      <g>
-        <path fill={fill} d={cap(h, 6, h.eyeY - 14)} />
-        {tuft(h.L + 8, -1)}
-        {tuft(h.R - 8, 1)}
-      </g>
-    );
-  }
-  if (style === "long" || style === "waves") {
-    const wave = style === "waves" ? 8 : 0;
-    return (
-      <g>
-        <path fill={fill} d={`M${h.L + 6} ${h.eyeY - 10}C${h.L - 2} ${h.top + 8} 74 ${h.top - 14} 100 ${h.top - 12}C126 ${h.top - 14} ${h.R + 2} ${h.top + 8} ${h.R - 6} ${h.eyeY - 10}Z`} />
-        <path fill={hair} d={lock(h.L + 1, h.eyeY - 4, h.L - 6, 224, 8, 5, -wave)} />
-        <path fill={dark} d={lock(h.L + 8, h.eyeY, h.L + 2, 210, 4, 2.5, -wave * 0.3)} />
-        <path fill={hair} d={lock(h.R - 1, h.eyeY - 4, h.R + 6, 224, 8, 5, wave)} />
-        <path fill={dark} d={lock(h.R - 8, h.eyeY, h.R - 2, 210, 4, 2.5, wave * 0.3)} />
-      </g>
-    );
-  }
-  if (style === "shoulder" || style === "bangs") {
-    return <path fill={fill} d={`M${h.L + 4} ${h.eyeY - 8}C${h.L - 4} ${h.top + 6} 76 ${h.top - 12} 100 ${h.top - 10}C124 ${h.top - 12} ${h.R + 4} ${h.top + 6} ${h.R - 4} ${h.eyeY - 8}L${h.R} 190L${h.R - 12} 184L${h.L + 12} 184L${h.L} 190Z`} />;
-  }
-  if (style === "bob") {
-    return (
-      <g>
-        <path fill={fill} d={`M${h.L} ${h.eyeY - 8}C${h.L - 6} ${h.top + 4} 74 ${h.top - 14} 100 ${h.top - 11}C126 ${h.top - 14} ${h.R + 6} ${h.top + 4} ${h.R} ${h.eyeY - 8}L${h.R - 2} ${h.chin - 2}Q100 ${h.chin + 8} ${h.L + 2} ${h.chin - 2}Z`} />
-        <path d={`M${h.L + 5} ${h.eyeY + 2}Q${h.L + 1} ${h.chin - 16} ${h.L + 6} ${h.chin - 4}`} fill="none" stroke={dark} strokeWidth="0.9" opacity="0.4" />
-        <path d={`M${h.R - 5} ${h.eyeY + 2}Q${h.R - 1} ${h.chin - 16} ${h.R - 6} ${h.chin - 4}`} fill="none" stroke={light} strokeWidth="0.9" opacity="0.45" />
-      </g>
-    );
-  }
-  if (style === "pony") {
-    return (
-      <g>
-        <path fill={fill} d={cap(h, 5, h.eyeY - 14)} />
-        <path fill={hair} d={lock(112, h.top + 2, 128, h.chin + 28, 6, 4, 8)} />
-        <path d={`M106 ${h.top + 4}h12`} stroke={dark} strokeWidth="2.2" strokeLinecap="round" />
-      </g>
-    );
-  }
-  if (style === "braid") {
-    const x = h.R - 4;
-    const y0 = h.eyeY - 2;
-    return (
-      <g>
-        <path fill={fill} d={cap(h, 4, h.eyeY - 12)} />
-        <path fill={hair} d={`M${x - 4} ${y0}C${x + 6} ${y0 + 12} ${x + 2} ${h.chin} ${x - 6} ${h.chin + 16}C${x} ${h.chin + 48} ${x - 8} ${h.chin + 72} ${x - 10} 224L${x - 18} 222C${x - 12} ${h.chin + 66} ${x - 16} ${h.chin + 22} ${x - 14} ${y0 + 4}Z`} />
-        <g fill="none" stroke={dark} strokeWidth="1.15" opacity="0.7" strokeLinecap="round">
-          {Array.from({ length: 8 }, (_, i) => {
-            const y = y0 + 8 + i * 12;
-            return <path key={i} d={i % 2 ? `M${x - 14} ${y}L${x - 2} ${y + 10}` : `M${x - 2} ${y}L${x - 14} ${y + 10}`} />;
-          })}
-        </g>
-      </g>
-    );
-  }
-  if (style === "bun" || style === "updo") {
-    const cy = style === "updo" ? h.top + 1 : h.top - 8;
-    return (
-      <g fill={fill}>
-        <path d={cap(h, 3, h.eyeY - 12)} />
-        <ellipse cx="100" cy={cy + 7} rx="8" ry="4.5" fill={dark} />
-        <ellipse cx="100" cy={cy} rx={style === "updo" ? 16 : 13} ry="10" />
-        <path d={`M88 ${cy}q12 -6 24 0`} fill="none" stroke={light} strokeWidth="1" opacity="0.5" />
-      </g>
-    );
-  }
-  if (style === "recede") {
-    return (
-      <g fill={fill}>
-        <path d={`M${h.L + 1} ${h.eyeY + 4}C${h.L + 2} ${h.top + 32} ${h.L + 18} ${h.top + 24} ${h.L + 20} ${h.eyeY - 2}L${h.L + 8} ${h.eyeY + 8}Z`} />
-        <path d={`M${h.R - 1} ${h.eyeY + 4}C${h.R - 2} ${h.top + 32} ${h.R - 18} ${h.top + 24} ${h.R - 20} ${h.eyeY - 2}L${h.R - 8} ${h.eyeY + 8}Z`} />
-        <path d={`M${h.L + 18} ${h.top + 16}Q100 ${h.top + 24} ${h.R - 18} ${h.top + 16}L${h.R - 22} ${h.top + 30}Q100 ${h.top + 36} ${h.L + 22} ${h.top + 30}Z`} opacity="0.95" />
-      </g>
-    );
-  }
-  if (style === "buzz") return <path fill={hair} opacity="0.75" d={cap(h, 2.2, h.eyeY - 18)} />;
-  if (style === "fade" || style === "undercut") {
-    const sweep = style === "undercut" ? 14 : 6;
-    return (
-      <g>
-        <path fill={mix(hair, "#d7a888", 0.55)} d={cap(h, 1.5, h.eyeY - 6)} />
-        <path fill={fill} d={`M${h.L + 16} ${h.eyeY - 12}C${h.L + 10} ${h.top} 76 ${h.top - 12} ${104 + sweep} ${h.top - 8}C${h.R - 8} ${h.top - 2} ${h.R - 18} ${h.eyeY - 10} ${h.R - 20} ${h.eyeY - 6}Q100 ${h.eyeY - 4} ${h.L + 16} ${h.eyeY - 12}Z`} />
-      </g>
-    );
-  }
-  if (style === "curls") return <Curls h={h} hair={hair} dark={dark} />;
-  if (style === "pixie") {
-    return (
-      <g fill={fill}>
-        <path d={cap(h, 5, h.eyeY - 16)} />
-        <path d={`M${h.L + 14} ${h.eyeY - 14}Q${h.L + 8} ${h.top + 4} 86 ${h.top - 1}Q104 ${h.top - 12} 122 ${h.top + 2}L114 ${h.eyeY - 16}Z`} />
-      </g>
-    );
-  }
-  const tall = style === "crew" ? 4 : style === "side" ? 7 : 6;
+function scalp(h: Head, line: number, vol: number) {
+  const crown = h.top - vol;
+  const L = h.L - 4;
+  const R = h.R + 4;
+  return `M${L} ${line}
+    C${L - 6} ${h.top + 10} ${L + 8} ${crown + 2} 100 ${crown}
+    C${R - 8} ${crown + 2} ${R + 6} ${h.top + 10} ${R} ${line}
+    C${R - 6} ${line + 2} 100 ${line + 3} ${L} ${line}Z`;
+}
+
+function locks(h: Head, y0: number, y1: number, hair: string, dark: string, wave: number) {
+  const w = 18;
   return (
     <g>
-      <path fill={fill} d={cap(h, tall, h.eyeY - 16)} />
-      {style === "side" ? <path d={`M92 ${h.top}L100 ${h.eyeY - 18}`} stroke={dark} strokeWidth="1.3" /> : null}
-      <path d={`M${h.L + 18} ${h.top + 4}Q100 ${h.top - tall} ${h.R - 16} ${h.top + 7}`} fill="none" stroke={light} strokeWidth="1" opacity="0.45" />
+      <path fill={hair} d={`M${h.L + 16} ${y0 - 2}C${h.L - 1} ${y0 + 12} ${h.L - w - wave} ${(y0 + y1) / 2} ${h.L - 8 - wave} ${y1}L${h.L + 18} ${y1 - 4}C${h.L + 10} ${(y0 + y1) / 2} ${h.L + 12} ${y0 + 10} ${h.L + 16} ${y0}Z`} />
+      <path fill={dark} opacity="0.25" d={`M${h.L + 12} ${y0 + 6}C${h.L + 2} ${y0 + 28} ${h.L - 2} ${y1 - 18} ${h.L + 4} ${y1 - 8}L${h.L + 12} ${y1 - 12}C${h.L + 6} ${y1 - 24} ${h.L + 8} ${y0 + 22} ${h.L + 14} ${y0 + 8}Z`} />
+      <path fill={hair} d={`M${h.R - 16} ${y0 - 2}C${h.R + 1} ${y0 + 12} ${h.R + w + wave} ${(y0 + y1) / 2} ${h.R + 8 + wave} ${y1}L${h.R - 18} ${y1 - 4}C${h.R - 10} ${(y0 + y1) / 2} ${h.R - 12} ${y0 + 10} ${h.R - 16} ${y0}Z`} />
     </g>
   );
 }
 
-function Curls({ h, hair, dark }: { h: Head; hair: string; dark: string }) {
-  const front = h.eyeY - 15;
-  const n = 8;
-  let d = `M${h.L + 4} ${front}`;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const x = h.L + 4 + t * (h.R - h.L - 8);
-    const y = h.top - (i % 2 === 0 ? 2 : 10);
-    d += `Q${x - 7} ${y - 7} ${x} ${y}`;
-  }
-  d += `L${h.R - 6} ${front + 2}Q100 ${front + 6} ${h.L + 6} ${front + 2}Z`;
+function HairBack({ h, style, fill, hair, dark }: { h: Head; style: HairStyle; fill: string; hair: string; dark: string }) {
+  if (h.stage === "baby" || style === "bald" || style === "recede") return null;
+  const hanging = style === "long" || style === "waves" || style === "shoulder" || style === "bob" || style === "bangs";
+  if (!hanging && style !== "braid" && style !== "pony") return null;
+  const y1 = style === "bob" ? h.chin + 4 : style === "bangs" || style === "shoulder" ? h.chin + 36 : 228;
+  const wave = style === "waves" ? 8 : 0;
   return (
     <g>
-      <path fill={hair} d={d} />
-      <g fill="none" stroke={dark} strokeWidth="1.05" strokeLinecap="round" opacity="0.5">
-        {Array.from({ length: 5 }, (_, i) => {
-          const x = h.L + 16 + i * 13;
-          return <path key={i} d={`M${x} ${h.top + 6}q5 -6 9 1q-4 4 -8 0`} />;
-        })}
-      </g>
+      <path fill={fill} d={scalp(h, h.eyeY - 6, 10)} />
+      {style === "braid" || style === "pony" ? null : locks(h, h.eyeY - 4, y1, hair, dark, wave)}
     </g>
   );
 }
 
 function HairFront({ h, style, hair, dark, light }: { h: Head; style: HairStyle; hair: string; dark: string; light: string }) {
-  if (h.stage === "baby" || style === "bald") return null;
-  const line = style === "bangs" ? h.eyeY - 7 : style === "recede" ? h.eyeY - 1 : style === "buzz" || style === "fade" || style === "undercut" ? h.eyeY - 15 : h.woman ? h.eyeY - 12 : h.eyeY - 15;
-  const vol = style === "bun" || style === "updo" ? 4 : style === "pixie" || style === "crew" ? 6 : 9;
-  const hanging = style === "long" || style === "waves" || style === "shoulder" || style === "bob" || style === "bangs" || style === "braid";
-  const end = style === "bob" ? h.chin - 2 : style === "bangs" || style === "shoulder" ? h.chin + 22 : style === "braid" ? h.chin + 8 : 230;
-  const bend = style === "waves" ? 11 : 2;
+  if (h.stage === "baby") {
+    return (
+      <g fill={hair}>
+        <path d={`M78 ${h.top + 6}q8 -16 16 2q6 -14 14 0q8 -16 16 1q6 -12 12 2`} fill="none" stroke={hair} strokeWidth="3.2" strokeLinecap="round" />
+        <path d={scalp(h, h.eyeY - 10, 6)} />
+      </g>
+    );
+  }
+  if (style === "bald") return null;
+  const line = hairlineOf(h, style);
+  const vol = style === "bun" || style === "updo" ? 8 : style === "buzz" ? 3 : style === "pixie" ? 8 : 11;
+  if (style === "recede") {
+    return (
+      <g fill={hair}>
+        <path d={`M${h.L - 2} ${h.eyeY + 6}C${h.L - 6} ${h.top + 28} ${h.L + 14} ${h.top + 18} ${h.L + 18} ${h.eyeY - 8}L${h.L + 6} ${h.eyeY + 2}Z`} />
+        <path d={`M${h.R + 2} ${h.eyeY + 6}C${h.R + 6} ${h.top + 28} ${h.R - 14} ${h.top + 18} ${h.R - 18} ${h.eyeY - 8}L${h.R - 6} ${h.eyeY + 2}Z`} />
+        <path d={`M${h.L + 16} ${h.top + 10}Q100 ${h.top + 18} ${h.R - 16} ${h.top + 10}L${h.R - 20} ${h.top + 22}Q100 ${h.top + 28} ${h.L + 20} ${h.top + 22}Z`} />
+      </g>
+    );
+  }
+  const hanging = style === "long" || style === "waves" || style === "shoulder" || style === "bob" || style === "bangs";
+  const y1 = style === "bob" ? h.chin + 2 : style === "shoulder" || style === "bangs" ? h.chin + 34 : 226;
+  const wave = style === "waves" ? 10 : style === "long" ? 3 : 0;
   return (
     <g>
-      {hanging ? (
+      {hanging ? locks(h, line - 2, y1, hair, dark, wave) : null}
+      <path fill={hair} d={scalp(h, line, vol)} />
+      {style === "bangs" ? (
+        <path fill={hair} d={`M${h.L + 4} ${line}L${h.L + 10} ${h.eyeY - 6}L${h.L + 20} ${h.eyeY - 8}L100 ${h.eyeY - 5}L${h.R - 20} ${h.eyeY - 8}L${h.R - 10} ${h.eyeY - 6}L${h.R - 4} ${line}Z`} />
+      ) : null}
+      {style === "pixie" ? (
+        <path fill={hair} d={`M${h.L + 4} ${line}Q${h.L - 2} ${h.eyeY + 8} ${h.L + 8} ${h.eyeY + 2}Q${h.L + 16} ${line - 2} ${h.L + 10} ${h.top + 8}Z`} />
+      ) : null}
+      {style === "side" ? <path d={`M${h.L + 18} ${h.top + 4}Q100 ${line - 2} ${h.R - 8} ${h.top + 2}`} fill="none" stroke={light} strokeWidth="1.4" opacity="0.7" /> : null}
+      {style === "pony" ? (
         <g>
-          <path fill={hair} d={lock(h.L + 4, line - 2, h.L - 3, end, 10, 5.5, -bend)} />
-          <path fill={dark} opacity="0.45" d={lock(h.L + 10, line, h.L + 2, end - 12, 4, 2.2, -bend * 0.4)} />
-          <path fill={hair} d={lock(h.R - 4, line - 2, h.R + 3, end, 10, 5.5, bend)} />
-          <path fill={light} opacity="0.35" d={lock(h.R - 10, line, h.R - 2, end - 12, 3.5, 2, bend * 0.35)} />
+          <path fill={hair} d={`M108 ${h.top + 2}C118 ${h.top - 6} 132 ${h.chin} 126 ${h.chin + 46}L114 ${h.chin + 44}C118 ${h.chin} 112 ${h.top + 2} 104 ${h.top + 4}Z`} />
+          <path d={`M104 ${h.top + 2}h16`} stroke={dark} strokeWidth="2" strokeLinecap="round" />
         </g>
       ) : null}
-      {style === "recede" ? (
-        <g fill={hair}>
-          <path d={`M${h.L + 1} ${h.eyeY + 2}C${h.L + 4} ${h.top + 28} ${h.L + 20} ${h.top + 22} ${h.L + 22} ${h.eyeY - 4}L${h.L + 8} ${h.eyeY + 4}Z`} />
-          <path d={`M${h.R - 1} ${h.eyeY + 2}C${h.R - 4} ${h.top + 28} ${h.R - 20} ${h.top + 22} ${h.R - 22} ${h.eyeY - 4}L${h.R - 8} ${h.eyeY + 4}Z`} />
+      {style === "braid" ? (
+        <g>
+          <path fill={hair} d={`M${h.R - 2} ${h.top + 10}C${h.R + 18} ${h.eyeY + 6} ${h.R + 16} ${h.chin + 8} ${h.R + 6} ${h.chin + 30}C${h.R + 14} ${h.chin + 60} ${h.R + 2} 214 ${h.R - 2} 228L${h.R - 14} 226C${h.R - 6} 206 ${h.R - 2} ${h.chin + 24} ${h.R - 10} ${h.top + 14}Z`} />
+          <g fill="none" stroke={dark} strokeWidth="1.2" opacity="0.65" strokeLinecap="round">
+            {Array.from({ length: 7 }, (_, i) => {
+              const y = h.eyeY + 8 + i * 14;
+              const x = h.R + 2;
+              return <path key={i} d={i % 2 ? `M${x - 6} ${y}L${x + 6} ${y + 9}` : `M${x + 6} ${y}L${x - 6} ${y + 9}`} />;
+            })}
+          </g>
         </g>
-      ) : (
-        <path fill={hair} d={cap(h, vol, line)} />
-      )}
-      {style === "bangs" ? <path fill={hair} d={`M${h.L + 10} ${line + 2}Q100 ${h.eyeY - 5} ${h.R - 10} ${line + 2}L${h.R - 16} ${h.top + 8}Q100 ${h.top - 2} ${h.L + 16} ${h.top + 8}Z`} /> : null}
+      ) : null}
+      {style === "bun" || style === "updo" ? (
+        <g>
+          <ellipse cx="100" cy={h.top - (style === "updo" ? 2 : 10)} rx={style === "updo" ? 18 : 15} ry="11" fill={hair} />
+          <ellipse cx="100" cy={h.top - (style === "updo" ? 2 : 10)} rx={style === "updo" ? 18 : 15} ry="11" fill="none" stroke={dark} strokeWidth="1" opacity="0.35" />
+          <path d={`M86 ${h.top - 6}q14 -8 28 0`} fill="none" stroke={light} strokeWidth="1.1" opacity="0.55" />
+        </g>
+      ) : null}
       {style === "curls" ? (
-        <g fill="none" stroke={dark} strokeWidth="1.1" opacity="0.45" strokeLinecap="round">
-          {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M${h.L + 18 + i * 12} ${h.top + 4}q4 -6 8 1`} />)}
+        <g fill="none" stroke={dark} strokeWidth="1.3" opacity="0.4" strokeLinecap="round">
+          {Array.from({ length: 6 }, (_, i) => {
+            const x = h.L + 8 + i * ((h.R - h.L - 8) / 5);
+            return <path key={i} d={`M${x} ${h.top + 8}q6 -8 4 2q6 -7 2 3`} />;
+          })}
         </g>
       ) : null}
-      {style === "pony" ? <path fill={hair} d={lock(116, h.top + 4, 134, h.chin + 34, 7, 4.5, 9)} /> : null}
-      {style !== "buzz" && style !== "recede" ? <path d={`M${h.L + 18} ${h.top + 6}Q100 ${h.top - 1} ${h.R - 16} ${h.top + 8}`} fill="none" stroke={light} strokeWidth="1" opacity="0.4" /> : null}
+      {style === "fade" || style === "undercut" ? (
+        <path fill={hair} d={`M${h.L + 8} ${line + 2}C${h.L + 4} ${h.top + 4} 78 ${h.top - 8} ${108 + (style === "undercut" ? 10 : 4)} ${h.top - 4}L${h.R - 16} ${line}Q100 ${line + 4} ${h.L + 8} ${line + 2}Z`} />
+      ) : null}
     </g>
   );
 }
