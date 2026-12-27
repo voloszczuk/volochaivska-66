@@ -23,7 +23,7 @@ export type HairStyle =
 export type Eyes = "brown" | "green" | "blue" | "grey";
 export type Build = "slight" | "average" | "solid";
 export type Papers = "ua" | "ru" | "both" | "none";
-export type Nation = "ua" | "ru" | "pl" | "de" | "cz";
+export type Nation = "ua" | "ru" | "pl" | "de" | "cz" | "gb";
 export type Pace = "month" | "half" | "year";
 export type Illness = "flu" | "pneumonia" | "hunger" | "wound" | "anemia";
 export type Tongue = "ru" | "ukr" | "en" | "es" | "pt" | "pl" | "de" | "cs";
@@ -391,6 +391,9 @@ const LAST_PL = ["Kowalski", "Wisniewski", "Wojcik", "Kaminski", "Lewandowski", 
 const FIRST_W_DE = ["Anna", "Maria", "Lena", "Sophie", "Emma", "Hannah", "Laura", "Julia", "Sarah", "Lisa", "Katharina", "Johanna", "Clara", "Marie", "Greta", "Nina", "Petra", "Monika", "Sabine", "Heike"];
 const FIRST_M_DE = ["Lukas", "Finn", "Leon", "Paul", "Jonas", "Luis", "Max", "Tim", "Jan", "Felix", "David", "Moritz", "Niklas", "Tom", "Erik", "Stefan", "Markus", "Andreas", "Thomas", "Klaus"];
 const LAST_DE = ["Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Meyer", "Wagner", "Becker", "Schulz", "Hoffmann", "Schäfer", "Koch", "Bauer", "Richter", "Klein", "Wolf", "Schröder", "Neumann", "Schwarz", "Zimmermann"];
+const FIRST_W_GB = ["Emma", "Olivia", "Sophie", "Charlotte", "Amelia", "Grace", "Hannah", "Emily", "Lucy", "Jessica", "Megan", "Chloe", "Lauren", "Katie", "Sarah", "Rachel", "Natalie", "Rebecca", "Alice", "Eleanor"];
+const FIRST_M_GB = ["James", "Oliver", "Jack", "Harry", "George", "Thomas", "William", "Daniel", "Samuel", "Joseph", "Charlie", "Joshua", "Matthew", "Ben", "Adam", "Luke", "Ryan", "Callum", "Liam", "Nathan"];
+const LAST_GB = ["Smith", "Jones", "Taylor", "Brown", "Williams", "Wilson", "Johnson", "Davies", "Robinson", "Wright", "Thompson", "Evans", "Walker", "White", "Roberts", "Green", "Hall", "Wood", "Harris", "Clark"];
 const FIRST_W_CZ = ["Tereza", "Eliška", "Adéla", "Karolína", "Natálie", "Barbora", "Kristýna", "Lucie", "Veronika", "Petra", "Jana", "Eva", "Hana", "Alena", "Martina", "Lenka", "Kateřina", "Markéta", "Anna", "Marie"];
 const FIRST_M_CZ = ["Jakub", "Jan", "Tomáš", "Adam", "Ondřej", "Vojtěch", "Filip", "Matyáš", "Lukáš", "Martin", "Petr", "Jiří", "David", "Michal", "Pavel", "Marek", "Daniel", "Václav", "Karel", "Josef"];
 const LAST_CZ = ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horáček", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek", "Král", "Růžička", "Beneš", "Fiala", "Sedláček"];
@@ -398,8 +401,8 @@ const LAST_CZ = ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Proch�
 function pickFrom(list: string[], n: number) {
   return list[Math.floor(n * list.length) % list.length];
 }
-function genderedLast(gender: Gender, last: string, kind: "pl" | "cz" | "ru" | "ua" | "de") {
-  if (kind === "de") return last;
+function genderedLast(gender: Gender, last: string, kind: "pl" | "cz" | "ru" | "ua" | "de" | "gb") {
+  if (kind === "de" || kind === "gb") return last;
   if (kind === "pl") {
     if (gender === "woman" && /ski$/.test(last)) return last.slice(0, -1) + "a";
     if (gender === "woman" && /cki$/.test(last)) return last.slice(0, -1) + "a";
@@ -412,26 +415,27 @@ function pickName(life: Life, gender: Gender): { life: Life; first: string; last
   let s = life;
   let r = roll(s);
   s = r.life;
-  const abroad = s.place === "Poland" || s.place === "Germany" || s.place === "Czechia" || s.place === "Russia";
+  const abroad = s.place === "Poland" || s.place === "Germany" || s.place === "Czechia" || s.place === "England" || s.place === "Russia";
   const immigrant = abroad && s.place !== "Russia" && r.n < 0.12;
   r = roll(s);
   s = r.life;
   const fromRu = immigrant && r.n < 0.5;
   const uk = s.lang === "uk" && (s.place === "Donetsk" || s.place === "Dnipro" || s.place === "Kyiv" || s.place === "Kharkiv" || s.place === "Lviv" || s.place === "Mariupol" || s.place === "Russia");
-  let kind: "ua" | "ru" | "pl" | "de" | "cz" = "ua";
+  let kind: "ua" | "ru" | "pl" | "de" | "cz" | "gb" = "ua";
   if (immigrant) kind = fromRu ? "ru" : "ua";
   else if (s.place === "Russia") kind = "ru";
   else if (s.place === "Poland") kind = "pl";
   else if (s.place === "Germany") kind = "de";
   else if (s.place === "Czechia") kind = "cz";
-  const women = kind === "ru" ? FIRST_W_RU : kind === "pl" ? FIRST_W_PL : kind === "de" ? FIRST_W_DE : kind === "cz" ? FIRST_W_CZ : uk ? FIRST_W_UK : FIRST_W_EN;
-  const men = kind === "ru" ? FIRST_M_RU : kind === "pl" ? FIRST_M_PL : kind === "de" ? FIRST_M_DE : kind === "cz" ? FIRST_M_CZ : uk ? FIRST_M_UK : FIRST_M_EN;
-  const lasts = kind === "ru" ? LAST_RU : kind === "pl" ? LAST_PL : kind === "de" ? LAST_DE : kind === "cz" ? LAST_CZ : uk ? LAST_UK : LAST_EN;
+  else if (s.place === "England") kind = "gb";
+  const women = kind === "ru" ? FIRST_W_RU : kind === "pl" ? FIRST_W_PL : kind === "de" ? FIRST_W_DE : kind === "cz" ? FIRST_W_CZ : kind === "gb" ? FIRST_W_GB : uk ? FIRST_W_UK : FIRST_W_EN;
+  const men = kind === "ru" ? FIRST_M_RU : kind === "pl" ? FIRST_M_PL : kind === "de" ? FIRST_M_DE : kind === "cz" ? FIRST_M_CZ : kind === "gb" ? FIRST_M_GB : uk ? FIRST_M_UK : FIRST_M_EN;
+  const lasts = kind === "ru" ? LAST_RU : kind === "pl" ? LAST_PL : kind === "de" ? LAST_DE : kind === "cz" ? LAST_CZ : kind === "gb" ? LAST_GB : uk ? LAST_UK : LAST_EN;
   r = roll(s); s = r.life;
   const first = pickFrom(gender === "woman" ? women : men, r.n);
   r = roll(s); s = r.life;
   const last = genderedLast(gender, pickFrom(lasts, r.n), kind);
-  const nation: Nation = kind === "ua" ? "ua" : kind === "ru" ? "ru" : kind === "pl" ? "pl" : kind === "de" ? "de" : "cz";
+  const nation: Nation = kind === "ua" ? "ua" : kind === "ru" ? "ru" : kind === "pl" ? "pl" : kind === "de" ? "de" : kind === "gb" ? "gb" : "cz";
   return { life: s, first, last, nation };
 }
 
@@ -495,10 +499,12 @@ function localAverage(place: Place, year: number) {
   const pl = [3700, 3900, 4100, 4300, 4600, 4900, 5200, 5700, 6500, 7200];
   const de = [2800, 2900, 3000, 3100, 3200, 3300, 3400, 3500, 3700, 3900];
   const cz = [25000, 26500, 28000, 30000, 32000, 34500, 36000, 38000, 41000, 44000];
+  const gb = [2200, 2280, 2340, 2400, 2480, 2560, 2650, 2780, 3000, 3200];
   const ru = [32000, 34000, 36700, 39100, 43700, 47800, 51300, 57200, 65000, 74000];
   if (place === "Germany") return de[i];
   if (place === "Poland") return pl[i];
   if (place === "Czechia") return cz[i];
+  if (place === "England") return gb[i];
   if (place === "Russia") return ru[i];
   if (place === "Donetsk" && year >= 2015) return don[i];
   return ua[i];
@@ -528,6 +534,8 @@ export const CITIES: { id: string; place: Place; en: string; uk: string; cost: n
   { id: "munich", place: "Germany", en: "Munich", uk: "Мюнхен", cost: 1.7 },
   { id: "prague", place: "Czechia", en: "Prague", uk: "Прага", cost: 1.5 },
   { id: "brno", place: "Czechia", en: "Brno", uk: "Брно", cost: 1.05 },
+  { id: "london", place: "England", en: "London", uk: "Лондон", cost: 2.2 },
+  { id: "leeds", place: "England", en: "Leeds", uk: "Лідс", cost: 1.05 },
 ];
 
 export function cityLabel(id: string | undefined, lang: Lang) {
@@ -543,9 +551,10 @@ export function countryName(place: Place | undefined, lang: Lang) {
     if (place === "Russia") return "Росія";
     if (place === "Poland") return "Польща";
     if (place === "Germany") return "Німеччина";
+    if (place === "England") return "Англія";
     return "Чехія";
   }
-  return ukraine ? "Ukraine" : place === "Russia" ? "Russia" : place === "Poland" ? "Poland" : place === "Germany" ? "Germany" : "Czechia";
+  return ukraine ? "Ukraine" : place === "Russia" ? "Russia" : place === "Poland" ? "Poland" : place === "Germany" ? "Germany" : place === "England" ? "England" : "Czechia";
 }
 
 export function placeLine(city: string | undefined, place: Place | undefined, lang: Lang) {
@@ -636,6 +645,7 @@ export function rentOf(life: Life) {
 export function currency(life: Life) {
   if (life.place === "Germany") return "€";
   if (life.place === "Czechia") return "Kč";
+  if (life.place === "England") return "£";
   if (life.place === "Poland") return "zł";
   if (life.place === "Russia" || (life.place === "Donetsk" && life.year >= 2015)) return "₽";
   return "₴";
@@ -912,10 +922,10 @@ export function livingChildren(life: Life) {
   return life.people.filter((p) => p.alive && p.relation === "child" && !p.taken);
 }
 function ukraineSide(place: Place) {
-  return place !== "Russia" && place !== "Poland" && place !== "Germany" && place !== "Czechia" && place !== "Donetsk";
+  return place !== "Russia" && place !== "Poland" && place !== "Germany" && place !== "Czechia" && place !== "England" && place !== "Donetsk";
 }
 function canSearchFrom(place: Place) {
-  return ukraineSide(place) || place === "Poland" || place === "Germany" || place === "Czechia";
+  return ukraineSide(place) || place === "Poland" || place === "Germany" || place === "Czechia" || place === "England";
 }
 function hotCity(life: Life) {
   return (life.place === "Donetsk" && life.year <= 2022) || (life.place === "Mariupol" && life.year === 2022) || (life.place === "Kharkiv" && life.year === 2022);
@@ -1095,8 +1105,8 @@ function card2022(life: Life): Card {
       ch("back", "Go back as far as Lviv", "Повернутися, але лише до Львова"),
     ], bi("Millions of people from Ukraine crossed into Poland in 2022.", "Мільйони людей з України перетнули кордон із Польщею у 2022-му."));
   }
-  if (life.place === "Germany" || life.place === "Czechia") {
-    const ukPlace = life.place === "Germany" ? "Німеччині" : "Чехії";
+  if (life.place === "Germany" || life.place === "Czechia" || life.place === "England") {
+    const ukPlace = life.place === "Germany" ? "Німеччині" : life.place === "England" ? "Англії" : "Чехії";
     return card("eu-2022", bi(placeName(life.place, "en"), placeName(life.place, "uk")), bi(
       `You are in ${placeName(life.place, "en")} when the full-scale invasion starts. The news is on in a language you are still learning. Your street is not being shelled. Home is.`,
       `Ви в ${ukPlace}, коли починається повномасштабне вторгнення. Новини мовою, яку ви ще вчите. Вашу вулицю тут не обстрілюють. Дім — так.`,
@@ -1665,7 +1675,7 @@ function openingCard(life: Life): Card {
 
 function chanceOf(life: Life, base: number, dest: Place) {
   let c = base;
-  const far = dest === "Poland" || dest === "Russia" || dest === "Germany" || dest === "Czechia";
+  const far = dest === "Poland" || dest === "Russia" || dest === "Germany" || dest === "Czechia" || dest === "England";
   const russianPapers = life.papers === "ru" || life.papers === "both";
   const citizenExit = life.place === "Russia" && dest !== "Russia" && dest !== "Donetsk" && russianPapers;
   if (life.car && !far) c += 0.05;
@@ -1769,27 +1779,27 @@ function arrive(life: Life, place: Place, en: string, uk: string, city?: string)
   return s;
 }
 function placeNameUk(p: Place) {
-  return ({ Donetsk: "Донецька", Dnipro: "Дніпра", Kyiv: "Києва", Kharkiv: "Харкова", Lviv: "Львова", Mariupol: "Маріуполя", Russia: "Росії", Poland: "Польщі", Germany: "Німеччини", Czechia: "Чехії" } as Record<Place, string>)[p];
+  return ({ Donetsk: "Донецька", Dnipro: "Дніпра", Kyiv: "Києва", Kharkiv: "Харкова", Lviv: "Львова", Mariupol: "Маріуполя", Russia: "Росії", Poland: "Польщі", Germany: "Німеччини", Czechia: "Чехії", England: "Англії" } as Record<Place, string>)[p];
 }
 
 function movePlan(life: Life, dest: "lviv" | "poland" | "germany" | "czechia") {
   if (dest === "lviv") return { cost: life.place === "Donetsk" ? 14000 : 4000, base: life.place === "Donetsk" ? 0.12 : 0.55 };
   if (dest === "poland") {
     const fromEast = life.place === "Russia";
-    const fromEu = life.place === "Germany" || life.place === "Czechia";
+    const fromEu = life.place === "Germany" || life.place === "Czechia" || life.place === "England";
     return {
       cost: fromEast ? 28000 : fromEu ? 5000 : 14000,
       base: fromEast ? 0.16 : fromEu ? 0.6 : life.place === "Lviv" || life.year >= 2022 ? 0.4 : 0.18,
     };
   }
   if (dest === "germany") {
-    const near = life.place === "Poland" || life.place === "Czechia";
+    const near = life.place === "Poland" || life.place === "Czechia" || life.place === "England";
     return {
       cost: life.place === "Russia" ? 36000 : near ? 8000 : 18000,
       base: life.place === "Russia" ? 0.08 : near ? 0.55 : life.year >= 2022 ? 0.34 : 0.16,
     };
   }
-  const near = life.place === "Poland" || life.place === "Germany" || life.place === "Lviv";
+  const near = life.place === "Poland" || life.place === "Germany" || life.place === "England" || life.place === "Lviv";
   return {
     cost: life.place === "Russia" ? 32000 : near ? 6000 : 12000,
     base: life.place === "Russia" ? 0.08 : near ? 0.5 : life.year >= 2022 ? 0.36 : 0.18,
@@ -2219,13 +2229,17 @@ function resolveLeave(life: Life, choice: string): Life {
     munich: { place: "Germany", city: "munich", share: 4.8, base: 0.12, en: "You reach Munich. The rent will hurt before the work does.", uk: "Ви доїжджаєте до Мюнхена. Оренда вдарить раніше за роботу." },
     prague: { place: "Czechia", city: "prague", share: 3.8, base: 0.16, en: "You reach Prague.", uk: "Ви доїжджаєте до Праги." },
     brno: { place: "Czechia", city: "brno", share: 3.4, base: 0.18, en: "You reach Brno.", uk: "Ви доїжджаєте до Брно." },
+    london: { place: "England", city: "london", share: 5.4, base: 0.1, en: "You reach London. The visa was the hard part. The rent is the next one.", uk: "Ви доїжджаєте до Лондона. Важкою була віза. Далі — оренда." },
+    leeds: { place: "England", city: "leeds", share: 4.6, base: 0.12, en: "You reach Leeds. A smaller city than London, and still England.", uk: "Ви доїжджаєте до Лідса. Місто менше за Лондон, і це все ще Англія." },
   };
   const hop = cityMove[choice];
   if (hop) {
-    const near = life.place === "Poland" || life.place === "Germany" || life.place === "Czechia";
+    const near = life.place === "Poland" || life.place === "Germany" || life.place === "Czechia" || life.place === "England";
+    const same = life.place === hop.place;
     const russianPapers = life.papers === "ru" || life.papers === "both";
     const leavingRussia = life.place === "Russia" && hop.place !== "Russia";
-    const base = leavingRussia
+    const base = same ? 0.9
+      : leavingRussia
       ? (russianPapers ? 0.72 : Math.min(hop.base, 0.12))
       : near && hop.place !== "Russia" ? Math.max(hop.base, 0.45) : hop.base;
     const share = life.place === hop.place ? hop.share * 0.35 : leavingRussia ? (russianPapers ? 1.1 : hop.share * 1.4) : hop.share;
@@ -2238,7 +2252,7 @@ function resolveLeave(life: Life, choice: string): Life {
     const plan = movePlan(life, "lviv");
     return tryMove(life, "Lviv", plan.cost, plan.base, "You reach Lviv.", "Ви доїжджаєте до Львова.", "Lviv");
   }
-  if (choice === "poland") return resolveLeave(life, life.place === "Germany" || life.place === "Czechia" ? "warsaw" : "rzeszow");
+  if (choice === "poland") return resolveLeave(life, life.place === "Germany" || life.place === "Czechia" || life.place === "England" ? "warsaw" : "rzeszow");
   if (choice === "germany") return resolveLeave(life, "berlin");
   if (choice === "czechia") return resolveLeave(life, "prague");
   if (choice === "west") return tryMove(life, "Dnipro", price(life, life.documents ? 1.8 : 3.2), life.documents ? 0.24 : 0.1, "The checkpoint lets you through. Dnipro.", "Блокпост пропускає. Дніпро.", "Dnipro");
@@ -2284,10 +2298,12 @@ export function leaveCard(life: Life): Card {
       ch("warsaw", `Warsaw, Poland (${moneyText(life, price(life, russianPapers ? 1.1 : 5))})`, `Варшава, Польща (${moneyText(life, price(life, russianPapers ? 1.1 : 5), "uk")})`),
       ch("berlin", `Berlin, Germany (${moneyText(life, price(life, russianPapers ? 1.1 : 6))})`, `Берлін, Німеччина (${moneyText(life, price(life, russianPapers ? 1.1 : 6), "uk")})`),
       ch("prague", `Prague, Czechia (${moneyText(life, price(life, russianPapers ? 1.1 : 5))})`, `Прага, Чехія (${moneyText(life, price(life, russianPapers ? 1.1 : 5), "uk")})`),
+      ch("london", `London, England (${moneyText(life, price(life, russianPapers ? 1.4 : 6.5))})`, `Лондон, Англія (${moneyText(life, price(life, russianPapers ? 1.4 : 6.5), "uk")})`),
+      ch("leeds", `Leeds, England (${moneyText(life, price(life, russianPapers ? 1.3 : 5.8))})`, `Лідс, Англія (${moneyText(life, price(life, russianPapers ? 1.3 : 5.8), "uk")})`),
       ch("back", "Stay", "Лишитися"),
     ]);
   }
-  if (life.place === "Poland" || life.place === "Germany" || life.place === "Czechia") {
+  if (life.place === "Poland" || life.place === "Germany" || life.place === "Czechia" || life.place === "England") {
     const where = hereName(life, "en");
     const whereUk = hereName(life, "uk");
     const choices: Choice[] = [];
@@ -2299,6 +2315,8 @@ export function leaveCard(life: Life): Card {
     if (life.city !== "prague") go("prague", "Go to Prague", "Їхати до Праги", 0.4);
     if (life.city !== "warsaw") go("warsaw", "Go to Warsaw", "Їхати до Варшави", 0.35);
     if (life.city !== "krakow") go("krakow", "Go to Krakow", "Їхати до Кракова", 0.32);
+    if (life.city !== "london") go("london", "Go to London", "Їхати до Лондона", life.place === "England" ? 0.4 : 0.7);
+    if (life.city !== "leeds") go("leeds", "Go to Leeds", "Їхати до Лідса", life.place === "England" ? 0.28 : 0.6);
     go("lviv", "Back as far as Lviv", "Назад, але до Львова", 0.5);
     choices.push(ch("back", "Stay", "Лишитися"));
     return card("leave", bi(`Leave ${where}`, `Виїзд: ${whereUk}`), bi(
@@ -2316,6 +2334,8 @@ export function leaveCard(life: Life): Card {
   choices.push(ch("warsaw", `Try Warsaw (${moneyText(life, price(life, 3.6))})`, `Спробувати Варшаву (${moneyText(life, price(life, 3.6), "uk")})`));
   choices.push(ch("berlin", `Try Berlin (${moneyText(life, price(life, 4.2))})`, `Спробувати Берлін (${moneyText(life, price(life, 4.2), "uk")})`));
   choices.push(ch("prague", `Try Prague (${moneyText(life, price(life, 3.8))})`, `Спробувати Прагу (${moneyText(life, price(life, 3.8), "uk")})`));
+  choices.push(ch("london", `Try London (${moneyText(life, price(life, 5.4))})`, `Спробувати Лондон (${moneyText(life, price(life, 5.4), "uk")})`));
+  choices.push(ch("leeds", `Try Leeds (${moneyText(life, price(life, 4.6))})`, `Спробувати Лідс (${moneyText(life, price(life, 4.6), "uk")})`));
   choices.push(ch("return", "Go back to Donetsk", "Повернутися в Донецьк"));
   choices.push(ch("back", "Stay here", "Лишитися тут"));
   return card("leave", bi(`Leave ${where}`, "Переїзд"), bi(`You got out of Donetsk. You are in ${where}. From here you can go further.${fam.en}`, `Ви виїхали з Донецька. Ви в місті ${whereUk}. Звідси можна їхати далі.${fam.uk}`), choices);
@@ -2576,12 +2596,13 @@ export function localTongue(place: Place, year = 2014): Tongue {
   if (place === "Poland") return "pl";
   if (place === "Germany") return "de";
   if (place === "Czechia") return "cs";
+  if (place === "England") return "en";
   if (place === "Russia") return "ru";
   if (place === "Donetsk" && year >= 2015) return "ru";
   return "ukr";
 }
 
-const CITIZEN_MONTHS: Record<Nation, number> = { ua: 12, ru: 18, pl: 24, de: 36, cz: 30 };
+const CITIZEN_MONTHS: Record<Nation, number> = { ua: 12, ru: 18, pl: 24, de: 36, cz: 30, gb: 48 };
 
 export function citizenList(life: Life): Nation[] {
   const fromPapers: Nation[] = life.papers === "ru" ? ["ru"] : life.papers === "both" ? ["ua", "ru"] : life.papers === "none" ? [] : ["ua"];
@@ -2633,6 +2654,7 @@ export function nationHere(place: Place): Nation {
   if (place === "Poland") return "pl";
   if (place === "Germany") return "de";
   if (place === "Czechia") return "cz";
+  if (place === "England") return "gb";
   return "ua";
 }
 
@@ -2660,8 +2682,8 @@ export function nationOf(p: Person, life: Life): Nation {
 }
 
 export function nationLabel(n: Nation, lang: Lang) {
-  const en: Record<Nation, string> = { ua: "Ukrainian", ru: "Russian", pl: "Polish", de: "German", cz: "Czech" };
-  const uk: Record<Nation, string> = { ua: "українське", ru: "російське", pl: "польське", de: "німецьке", cz: "чеське" };
+  const en: Record<Nation, string> = { ua: "Ukrainian", ru: "Russian", pl: "Polish", de: "German", cz: "Czech", gb: "English" };
+  const uk: Record<Nation, string> = { ua: "українське", ru: "російське", pl: "польське", de: "німецьке", cz: "чеське", gb: "англійське" };
   return lang === "uk" ? uk[n] : en[n];
 }
 
@@ -4226,7 +4248,7 @@ export function act(life: Life, id: string, mode?: string): Life {
 
 export function jobsOpen(life: Life) {
   if (life.player.age < 13) return [];
-  const abroad = life.place === "Russia" || life.place === "Poland" || life.place === "Germany" || life.place === "Czechia";
+  const abroad = life.place === "Russia" || life.place === "Poland" || life.place === "Germany" || life.place === "Czechia" || life.place === "England";
   const ua = !abroad && life.place !== "Donetsk";
   const early = life.place === "Donetsk" && life.year === 2014 && life.month <= 7;
   const open = JOBS.filter((j) => {

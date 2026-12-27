@@ -235,15 +235,15 @@ export function ui(lang: Lang, key: UiKey) {
   return UI[key][lang];
 }
 
-export type PlaceId = "Donetsk" | "Dnipro" | "Kyiv" | "Kharkiv" | "Lviv" | "Mariupol" | "Russia" | "Poland" | "Germany" | "Czechia";
+export type PlaceId = "Donetsk" | "Dnipro" | "Kyiv" | "Kharkiv" | "Lviv" | "Mariupol" | "Russia" | "Poland" | "Germany" | "Czechia" | "England";
 
 const PLACE_EN: Record<PlaceId, string> = {
   Donetsk: "Donetsk", Dnipro: "Dnipro", Kyiv: "Kyiv", Kharkiv: "Kharkiv", Lviv: "Lviv", Mariupol: "Mariupol",
-  Russia: "Russia", Poland: "Poland", Germany: "Germany", Czechia: "Czechia",
+  Russia: "Russia", Poland: "Poland", Germany: "Germany", Czechia: "Czechia", England: "England",
 };
 const PLACE_UK: Record<PlaceId, string> = {
   Donetsk: "Донецьк", Dnipro: "Дніпро", Kyiv: "Київ", Kharkiv: "Харків", Lviv: "Львів", Mariupol: "Маріуполь",
-  Russia: "Росія", Poland: "Польща", Germany: "Німеччина", Czechia: "Чехія",
+  Russia: "Росія", Poland: "Польща", Germany: "Німеччина", Czechia: "Чехія", England: "Англія",
 };
 
 export function placeName(id: PlaceId, lang: Lang) {
