@@ -476,7 +476,7 @@ export function GameApp() {
                     gender={life.pending.gender}
                     age={0}
                     skin={life.pending.skin ?? life.player.skin}
-                    hairStyle={life.pending.hairStyle ?? (life.pending.gender === "woman" ? "pony" : "crop")}
+                    hairStyle={life.pending.hairStyle ?? (life.pending.gender === "woman" ? "pixie" : "short")}
                     hairColor={life.pending.hairColor ?? life.player.hairColor}
                     eyes={life.pending.eyes ?? life.player.eyes}
                     freckles={!!life.pending.freckles}

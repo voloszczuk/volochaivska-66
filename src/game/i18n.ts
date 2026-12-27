@@ -299,18 +299,18 @@ export function numbersNote(lang: Lang) {
 
 export function hairWord(style: string, lang: Lang) {
   const en: Record<string, string> = {
-    short: "Short", long: "Long", tied: "Tied", buzz: "Buzz", curls: "Curls", bob: "Bob", braid: "Braid", bun: "Bun", undercut: "Undercut", afro: "Curls", bald: "Bald", pony: "Ponytail",
-    waves: "Waves", bangs: "Bangs", shoulder: "Shoulder", pixie: "Pixie", updo: "Updo",
-    layers: "Layers", curtain: "Curtain bangs", halfup: "Half-up", lob: "Lob", crown: "Braided crown",
-    crop: "Crop", fade: "Fade", side: "Side part", crew: "Crew", recede: "Receding",
-    quiff: "Quiff", slick: "Slicked back", textured: "Textured", caesar: "Caesar", part: "Deep part",
+    short: "Short", long: "Long", tied: "Bun", buzz: "Short", curls: "Curls", bob: "Bob", braid: "Braids", bun: "Bun", undercut: "Swept", afro: "Curls", bald: "Short", pony: "Bun",
+    waves: "Long", bangs: "Side bob", shoulder: "Long", pixie: "Pixie", updo: "Bun",
+    layers: "Side bob", curtain: "Side bob", halfup: "Bun", lob: "Bob", crown: "Braids",
+    crop: "Short", fade: "Short", side: "Swept", crew: "Short", recede: "Short",
+    quiff: "Spikes", slick: "Swept", textured: "Textured", caesar: "Short", part: "Side part",
   };
   const uk: Record<string, string> = {
-    short: "Коротке", long: "Довге", tied: "Зібране", buzz: "Їжак", curls: "Кучері", bob: "Каре", braid: "Коса", bun: "Пучок", undercut: "Андеркат", afro: "Кучері", bald: "Лисина", pony: "Хвіст",
-    waves: "Хвилі", bangs: "Чубчик", shoulder: "До плечей", pixie: "Піксі", updo: "Зачіска",
-    layers: "Каскад", curtain: "Шторки", halfup: "Напівзібране", lob: "Лоб", crown: "Коса навколо",
-    crop: "Кроп", fade: "Фейд", side: "Проділ", crew: "Їжак", recede: "Залисини",
-    quiff: "Чуб", slick: "Зализане", textured: "Текстурне", caesar: "Цезар", part: "Глибокий проділ",
+    short: "Коротке", long: "Довге", tied: "Пучок", buzz: "Коротке", curls: "Кучері", bob: "Каре", braid: "Коси", bun: "Пучок", undercut: "Набік", afro: "Кучері", bald: "Коротке", pony: "Пучок",
+    waves: "Довге", bangs: "Бокове каре", shoulder: "Довге", pixie: "Піксі", updo: "Пучок",
+    layers: "Бокове каре", curtain: "Бокове каре", halfup: "Пучок", lob: "Каре", crown: "Коси",
+    crop: "Коротке", fade: "Коротке", side: "Набік", crew: "Коротке", recede: "Коротке",
+    quiff: "Їжачок", slick: "Набік", textured: "Текстурне", caesar: "Коротке", part: "Проділ",
   };
   return lang === "uk" ? (uk[style] ?? style) : (en[style] ?? style);
 }
@@ -335,18 +335,18 @@ export function portraitLine(
   ];
   const color = colors[p.hairColor] ?? colors[0];
   const stylesEn: Record<string, string> = {
-    short: "short", long: "long", tied: "tied-back", buzz: "very short", curls: "short curly", bob: "a bob", braid: "a braid", bun: "a bun", undercut: "an undercut", afro: "curly", bald: "no", pony: "a ponytail",
-    waves: "wavy", bangs: "straight hair with bangs", shoulder: "shoulder-length", pixie: "a pixie cut", updo: "an updo",
-    layers: "layered", curtain: "curtain bangs", halfup: "half-up", lob: "a lob", crown: "a braided crown",
-    crop: "a short crop", fade: "a fade", side: "a side part", crew: "a crew cut", recede: "a receding hairline",
-    quiff: "a quiff", slick: "slicked-back", textured: "textured", caesar: "a Caesar cut", part: "a deep side part",
+    short: "short", long: "long", tied: "a bun", buzz: "short", curls: "curly", bob: "a bob", braid: "braids", bun: "a bun", undercut: "swept", afro: "curly", bald: "short", pony: "a bun",
+    waves: "long", bangs: "a side bob", shoulder: "long", pixie: "a pixie cut", updo: "a bun",
+    layers: "a side bob", curtain: "a side bob", halfup: "a bun", lob: "a bob", crown: "braids",
+    crop: "short", fade: "short", side: "swept", crew: "short", recede: "short",
+    quiff: "spiky", slick: "swept", textured: "textured", caesar: "short", part: "a side part",
   };
   const stylesUk: Record<string, string> = {
-    short: "коротке", long: "довге", tied: "зібране", buzz: "дуже коротке", curls: "короткі кучері", bob: "каре", braid: "коса", bun: "пучок", undercut: "андеркат", afro: "кучері", bald: "немає", pony: "хвіст",
-    waves: "хвилясте", bangs: "волосся з чубчиком", shoulder: "до плечей", pixie: "піксі", updo: "зібрана зачіска",
-    layers: "каскад", curtain: "шторки", halfup: "напівзібране", lob: "лоб", crown: "коса навколо голови",
-    crop: "кроп", fade: "фейд", side: "проділ", crew: "їжак", recede: "залисини",
-    quiff: "чуб", slick: "зализане", textured: "текстурне", caesar: "цезар", part: "глибокий проділ",
+    short: "коротке", long: "довге", tied: "пучок", buzz: "коротке", curls: "кучері", bob: "каре", braid: "коси", bun: "пучок", undercut: "набік", afro: "кучері", bald: "коротке", pony: "пучок",
+    waves: "довге", bangs: "бокове каре", shoulder: "довге", pixie: "піксі", updo: "пучок",
+    layers: "бокове каре", curtain: "бокове каре", halfup: "пучок", lob: "каре", crown: "коси",
+    crop: "коротке", fade: "коротке", side: "набік", crew: "коротке", recede: "коротке",
+    quiff: "їжачок", slick: "набік", textured: "текстурне", caesar: "коротке", part: "проділ",
   };
   const buildEn = p.build === "slight" ? "a slight build" : p.build === "solid" ? "a solid build" : "an average build";
   const buildUk = p.build === "slight" ? "тендітної статури" : p.build === "solid" ? "міцної статури" : "середньої статури";

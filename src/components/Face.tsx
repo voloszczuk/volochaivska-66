@@ -102,61 +102,31 @@ function buildHead(gender: Gender, age: number, jawGene: number, lipGene: number
 }
 
 function earsOut(style: HairStyle) {
-  return style === "bun" || style === "updo" || style === "pony" || style === "pixie" || style === "crop" || style === "short" || style === "buzz" || style === "fade" || style === "side" || style === "crew" || style === "curls" || style === "recede" || style === "bald" || style === "undercut" || style === "quiff" || style === "slick" || style === "textured" || style === "caesar" || style === "part" || style === "braid" || style === "crown";
+  return style === "short" || style === "side" || style === "textured" || style === "curls" || style === "quiff" || style === "part" || style === "pixie" || style === "bun";
 }
 
-function HairBack({ style, fill, hair, dark }: { style: HairStyle; fill: string; hair: string; dark: string }) {
-  if (style === "long" || style === "layers") {
-    return (
-      <g>
-        <path fill={fill} d="M28 108C18 70 36 36 62 40C70 18 130 18 138 40C164 36 182 70 172 108C196 160 176 214 140 220L60 220C24 214 4 160 28 108Z" />
-        {style === "layers" ? (
-          <g fill={hair}>
-            <path d="M36 150C28 186 58 214 86 200C64 190 48 172 36 150Z" />
-            <path d="M164 150C172 186 142 214 114 200C136 190 152 172 164 150Z" />
-          </g>
-        ) : null}
-        <path d="M48 120C40 160 58 200 78 208" fill="none" stroke={dark} strokeWidth="1.4" opacity="0.25" />
-        <path d="M152 120C160 160 142 200 122 208" fill="none" stroke={dark} strokeWidth="1.4" opacity="0.25" />
-      </g>
-    );
+function HairBack({ style, fill, hair }: { style: HairStyle; fill: string; hair: string; dark: string }) {
+  if (style === "bangs") {
+    return <path fill={fill} d="M34 104C24 66 48 34 92 32C128 28 166 48 172 86C182 122 178 158 168 174C154 186 136 172 124 158C104 148 84 152 72 140C54 156 36 148 32 126C26 112 28 106 34 104Z" />;
   }
-  if (style === "waves") {
+  if (style === "long") {
     return (
-      <g>
-        <path fill={fill} d="M18 120C8 72 28 40 52 36C64 14 136 14 148 36C172 40 192 72 182 120C196 150 176 168 160 176C174 196 150 222 120 214C108 226 92 226 80 214C50 222 26 196 40 176C24 168 4 150 18 120Z" />
-        <path d="M40 90q16 18 8 36q18 10 6 32" fill="none" stroke={dark} strokeWidth="2" opacity="0.28" strokeLinecap="round" />
-        <path d="M160 90q-16 18 -8 36q-18 10 -6 32" fill="none" stroke={dark} strokeWidth="2" opacity="0.28" strokeLinecap="round" />
-      </g>
+      <path fill={fill} d="M22 112C12 68 36 32 78 30C108 22 146 28 164 48C186 72 196 112 188 156C180 196 160 220 124 222L76 222C40 220 18 196 22 156C14 120 14 90 22 112Z" />
     );
-  }
-  if (style === "shoulder" || style === "bangs") {
-    return <path fill={fill} d="M34 112C22 68 44 40 70 42C78 28 122 28 130 42C156 40 178 68 166 112C178 148 160 186 132 188L68 188C40 186 22 148 34 112Z" />;
   }
   if (style === "bob") {
-    return <path fill={fill} d="M36 108C24 66 48 42 78 46C84 34 116 34 122 46C152 42 176 66 164 108C172 136 156 162 132 164L68 164C44 162 28 136 36 108Z" />;
-  }
-  if (style === "lob") {
-    return <path fill={fill} d="M32 110C18 64 46 38 74 44C82 28 118 28 126 44C154 38 182 64 168 110C180 150 158 178 130 176L70 176C42 178 20 150 32 110Z" />;
-  }
-  if (style === "curtain" || style === "halfup") {
-    return <path fill={fill} d="M30 112C16 66 42 36 72 42C80 22 120 22 128 42C158 36 184 66 170 112C188 162 164 210 128 214L72 214C36 210 12 162 30 112Z" />;
-  }
-  if (style === "pony") {
     return (
-      <g>
-        <path fill={fill} d="M118 52C150 48 168 86 160 130C168 168 154 206 140 214L122 200C138 176 142 120 128 78C124 62 118 54 118 52Z" />
-        <path d="M132 90C148 110 146 160 136 200" fill="none" stroke={dark} strokeWidth="2" opacity="0.3" />
-      </g>
+      <path fill={fill} d="M28 110C18 66 42 32 100 30C158 32 182 66 172 110C184 146 166 174 132 176L68 176C34 174 16 146 28 110Z" />
     );
   }
   if (style === "braid") {
-    const bumps = Array.from({ length: 7 }, (_, i) => {
-      const y = 86 + i * 16;
-      const x = 158 + (i % 2 ? -8 : 8);
-      return <ellipse key={i} cx={x} cy={y} rx="12" ry="9" fill={i % 2 ? hair : fill} />;
-    });
-    return <g>{bumps}<ellipse cx="150" cy="198" rx="7" ry="8" fill={dark} /></g>;
+    return <path fill={fill} d="M30 112C20 70 44 36 100 34C156 36 180 70 170 112C182 150 164 188 136 192L64 192C36 188 18 150 30 112Z" />;
+  }
+  if (style === "curls") {
+    const side: [number, number, number][] = [
+      [40, 86, 15], [160, 86, 15], [34, 106, 13], [166, 106, 13], [44, 122, 11], [156, 122, 11],
+    ];
+    return <g>{side.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? hair : fill} />)}</g>;
   }
   return null;
 }
@@ -242,285 +212,143 @@ function Ears({ h, skin }: { h: Head; skin: string }) {
 
 
 function HairFront({ h, style, fill, hair, dark, light }: { h: Head; style: HairStyle; fill: string; hair: string; dark: string; light: string }) {
-  if (style === "bald") {
-    return <ellipse cx="100" cy={h.top + 18} rx="34" ry="16" fill="#fff" opacity="0.28" />;
-  }
+  const sheen = (cx: number, cy: number, rx: number, ry: number) => <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={light} opacity="0.42" />;
   if (h.stage === "baby") {
     return (
       <g fill={hair}>
-        <path d="M64 108C58 70 76 46 100 44C124 46 142 70 136 108C124 88 112 80 100 80C88 80 76 88 64 108Z" />
-        <path d="M90 46q5 -12 10 1" fill="none" stroke={hair} strokeWidth="5" strokeLinecap="round" />
-      </g>
-    );
-  }
-  if (style === "buzz") {
-    return (
-      <g>
-        <path fill={fill} d="M46 108C44 74 62 52 100 50C138 52 156 74 154 108C140 86 122 78 100 78C78 78 60 86 46 108Z" />
-        <path d="M52 96C78 84 122 84 148 96" fill="none" stroke={dark} strokeWidth="1.2" opacity="0.45" />
-      </g>
-    );
-  }
-  if (style === "crop") {
-    return (
-      <g fill={fill}>
-        <path d="M48 112C46 72 64 46 100 44C136 46 154 72 152 112C138 90 120 82 100 80C80 82 62 90 48 112Z" />
-        <path d="M70 70l6 -14 8 12z" />
-        <path d="M96 64l6 -16 8 14z" />
-        <path d="M120 68l8 -12 6 12z" />
+        <path d="M66 104C60 72 78 50 100 48C122 50 140 72 134 104C122 86 112 78 100 78C88 78 78 86 66 104Z" />
+        {sheen(86, 62, 16, 8)}
       </g>
     );
   }
   if (style === "short") {
     return (
-      <g fill={fill}>
-        <path d="M44 116C40 70 62 42 96 40C128 36 160 64 156 112C142 88 124 78 100 78C76 78 58 90 44 116Z" />
-        <path d="M58 86C78 70 96 78 108 70C96 92 74 96 58 86Z" />
-      </g>
-    );
-  }
-  if (style === "fade") {
-    return (
       <g>
-        <path fill={fill} d="M58 78C70 40 130 38 144 76C132 60 112 54 100 56C84 54 70 64 58 78Z" />
-        <path d="M48 108C52 88 70 82 84 88" fill="none" stroke={dark} strokeWidth="3" opacity="0.35" strokeLinecap="round" />
-        <path d="M152 108C148 88 130 82 116 88" fill="none" stroke={dark} strokeWidth="3" opacity="0.35" strokeLinecap="round" />
-      </g>
-    );
-  }
-  if (style === "crew") {
-    return (
-      <path fill={fill} d="M50 100C52 70 68 52 78 50L122 50C132 52 148 70 150 100C138 78 122 70 100 70C78 70 62 78 50 100Z" />
-    );
-  }
-  if (style === "caesar") {
-    return (
-      <g fill={fill}>
-        <path d="M48 112C46 74 64 50 100 48C136 50 154 74 152 112C136 92 118 86 100 86C82 86 64 92 48 112Z" />
-        <path d="M58 96C78 108 122 108 142 96L140 108C120 118 80 118 60 108Z" />
-      </g>
-    );
-  }
-  if (style === "quiff") {
-    return (
-      <g fill={fill}>
-        <path d="M52 112C48 78 66 58 100 56C134 58 152 78 148 112C134 90 116 84 100 84C84 84 66 90 52 112Z" />
-        <path d="M72 70C78 22 132 16 146 64C124 36 90 34 72 70Z" />
-        <path d="M96 28C110 18 128 24 134 40" fill="none" stroke={light} strokeWidth="3" strokeLinecap="round" opacity="0.7" />
-      </g>
-    );
-  }
-  if (style === "slick") {
-    return (
-      <g>
-        <path fill={fill} d="M46 108C40 64 64 40 100 42C140 38 164 62 154 108C140 78 120 68 100 70C78 68 58 80 46 108Z" />
-        <path d="M70 64C96 48 130 46 154 70" fill="none" stroke={light} strokeWidth="3.4" strokeLinecap="round" opacity="0.75" />
-        <path d="M62 82C90 66 130 64 150 84" fill="none" stroke={light} strokeWidth="1.6" strokeLinecap="round" opacity="0.4" />
+        <path fill={fill} d="M44 106C40 70 58 36 100 32C142 36 160 70 156 106C142 84 122 72 100 70C78 72 58 84 44 106Z" />
+        {sheen(78, 50, 26, 12)}
       </g>
     );
   }
   if (style === "side") {
     return (
       <g fill={fill}>
-        <path d="M46 116C42 74 64 48 108 46C140 50 158 76 154 114C138 90 118 80 96 82C74 80 58 94 46 116Z" />
-        <path d="M70 78C96 48 140 52 158 86C136 62 100 58 70 78Z" />
-      </g>
-    );
-  }
-  if (style === "part") {
-    return (
-      <g fill={fill}>
-        <path d="M48 114C44 74 66 50 100 48C136 46 156 74 152 114C138 90 118 82 100 82C80 82 62 92 48 114Z" />
-        <path d="M108 46C124 34 150 48 156 78L140 70C132 52 118 44 108 46Z" />
-        <path d="M86 42C100 28 112 36 116 58" fill="none" stroke={light} strokeWidth="3" strokeLinecap="round" />
-      </g>
-    );
-  }
-  if (style === "undercut") {
-    return (
-      <g fill={fill}>
-        <path d="M70 108C74 62 96 42 124 46C150 50 160 78 154 112C140 86 122 76 104 78C90 80 78 92 70 108Z" />
-        <path d="M86 70C104 36 146 34 156 72C136 48 108 46 86 70Z" />
-        <path d="M48 100C52 84 64 80 72 88" fill="none" stroke={dark} strokeWidth="4" opacity="0.35" strokeLinecap="round" />
+        <path d="M44 106C40 70 58 36 100 32C142 36 160 70 156 106C142 84 122 72 100 70C78 72 58 84 44 106Z" />
+        <path d="M26 68C34 42 72 32 118 44C96 72 62 90 34 98C22 82 18 72 26 68Z" />
+        {sheen(70, 46, 18, 9)}
       </g>
     );
   }
   if (style === "textured") {
     return (
-      <g fill={fill}>
-        <path d="M50 110C48 76 66 56 100 54C134 56 152 76 150 110C136 90 118 84 100 84C82 84 64 90 50 110Z" />
-        <path d="M64 78l10 -22 8 16z" />
-        <path d="M90 68l8 -26 10 18z" />
-        <path d="M116 70l12 -20 6 18z" />
-        <path d="M136 80l8 -14 8 16z" />
+      <g>
+        <path fill={fill} d="M44 106C40 70 58 36 100 32C142 36 160 70 156 106C142 84 122 72 100 70C78 72 58 84 44 106Z" />
+        <ellipse cx="76" cy="50" rx="16" ry="11" fill={fill} />
+        <ellipse cx="104" cy="40" rx="18" ry="12" fill={hair} />
+        <ellipse cx="132" cy="52" rx="16" ry="11" fill={fill} />
+        {sheen(82, 44, 14, 7)}
       </g>
     );
   }
   if (style === "curls") {
+    const top: [number, number, number][] = [
+      [100, 28, 15], [80, 34, 14], [120, 34, 14], [62, 50, 14], [138, 50, 14],
+      [52, 70, 14], [148, 70, 14], [48, 90, 13], [152, 90, 13], [100, 48, 13], [88, 42, 11], [112, 42, 11],
+    ];
     return (
-      <g fill={hair}>
-        <circle cx="70" cy="62" r="11" />
-        <circle cx="90" cy="46" r="12" />
-        <circle cx="112" cy="42" r="13" />
-        <circle cx="134" cy="50" r="12" />
-        <circle cx="148" cy="68" r="10" />
-        <circle cx="78" cy="78" r="9" />
-        <circle cx="126" cy="74" r="9" />
-        <circle cx="102" cy="64" r="10" fill={fill} />
+      <g>
+        {top.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? hair : fill} />)}
+        {sheen(84, 38, 14, 8)}
       </g>
     );
   }
-  if (style === "recede") {
+  if (style === "quiff") {
     return (
-      <g fill={fill}>
-        <path d="M40 118C36 84 54 66 74 72C64 98 58 114 66 126C52 122 44 120 40 118Z" />
-        <path d="M160 118C164 84 146 66 126 72C136 98 142 114 134 126C148 122 156 120 160 118Z" />
-        <path d="M72 78C88 62 112 62 128 78C116 86 84 86 72 78Z" />
-        <ellipse cx="100" cy="58" rx="22" ry="12" fill="#fff" opacity="0.16" />
+      <g>
+        <path fill={fill} d="M48 108C46 80 60 68 68 64L58 36L76 60L86 24L102 58L116 18L128 56L144 32L146 66C156 74 160 90 154 108C138 88 118 78 100 78C78 78 60 90 48 108Z" />
+        {sheen(84, 42, 14, 7)}
       </g>
     );
   }
-  if (style === "long") {
+  if (style === "part") {
     return (
-      <g fill={fill}>
-        <path d="M42 112C36 66 58 36 100 34C142 36 164 66 158 112C144 82 124 70 100 70C76 70 56 82 42 112Z" />
-        <path d="M48 96C40 130 46 168 62 188L78 176C62 150 58 118 48 96Z" />
-        <path d="M152 96C160 130 154 168 138 188L122 176C138 150 142 118 152 96Z" />
-      </g>
-    );
-  }
-  if (style === "waves") {
-    return (
-      <g fill={fill}>
-        <path d="M40 108C34 64 60 34 100 32C140 34 166 64 160 108C146 80 124 68 100 68C76 68 54 80 40 108Z" />
-        <path d="M36 100C28 128 46 146 40 170C52 150 58 124 50 104Z" />
-        <path d="M164 100C172 128 154 146 160 170C148 150 142 124 150 104Z" />
-        <path d="M58 78q14 16 10 -4" fill="none" stroke={dark} strokeWidth="2" opacity="0.35" />
-      </g>
-    );
-  }
-  if (style === "bob") {
-    return (
-      <g fill={fill}>
-        <path d="M40 120C32 68 56 40 100 38C144 40 168 68 160 120C168 146 150 164 128 162L72 162C50 164 32 146 40 120Z" />
-        <path d="M56 92C72 108 128 108 144 92" fill="none" stroke={light} strokeWidth="2" opacity="0.4" />
+      <g>
+        <path fill={fill} d="M46 106C44 72 62 40 100 36C140 40 158 72 154 106C140 86 120 74 100 72C78 74 60 86 46 106Z" />
+        <path fill={fill} d="M82 60C74 72 80 86 96 82C86 76 82 68 94 62C88 52 80 52 82 60Z" />
+        <path d="M112 40L122 64" fill="none" stroke={light} strokeWidth="2.4" strokeLinecap="round" opacity="0.9" />
+        {sheen(78, 50, 16, 8)}
       </g>
     );
   }
   if (style === "bangs") {
     return (
       <g fill={fill}>
-        <path d="M40 116C32 66 56 38 100 36C144 38 168 66 160 116C146 86 124 74 100 74C76 74 54 86 40 116Z" />
-        <path d="M52 78C70 108 130 108 148 78C132 70 112 66 100 68C88 66 68 70 52 78Z" />
+        <path d="M36 100C30 62 52 34 96 32C140 30 168 58 164 96C150 72 122 60 92 66C68 72 48 68 36 100Z" />
+        <path d="M42 74C64 98 112 96 146 72C124 62 86 60 42 74Z" />
+        {sheen(78, 50, 22, 10)}
       </g>
     );
   }
-  if (style === "shoulder") {
+  if (style === "long") {
     return (
       <g fill={fill}>
-        <path d="M42 114C34 66 58 38 100 36C142 38 166 66 158 114C144 84 122 72 100 72C78 72 56 84 42 114Z" />
-        <path d="M46 108L58 176L76 164L62 108Z" />
-        <path d="M154 108L142 176L124 164L138 108Z" />
+        <path d="M34 104C28 64 52 34 90 32C128 28 166 52 162 98C148 70 122 58 94 64C70 70 48 66 34 104Z" />
+        <path d="M78 36C70 56 66 74 78 86" fill="none" stroke={light} strokeWidth="2.6" strokeLinecap="round" opacity="0.75" />
+        {sheen(86, 48, 22, 10)}
       </g>
     );
   }
-  if (style === "lob") {
+  if (style === "bob") {
     return (
       <g fill={fill}>
-        <path d="M42 116C34 68 58 40 100 38C142 40 166 68 158 116C148 96 124 86 100 86C76 86 52 96 42 116Z" />
-        <path d="M48 112C58 150 78 162 92 150L78 118Z" />
-        <path d="M152 112C142 150 122 162 108 150L122 118Z" />
-      </g>
-    );
-  }
-  if (style === "layers") {
-    return (
-      <g fill={fill}>
-        <path d="M42 112C34 64 58 36 100 34C142 36 166 64 158 112C144 82 122 70 100 70C78 70 56 82 42 112Z" />
-        <path d="M50 100C42 140 64 176 84 168L72 120Z" />
-        <path d="M150 100C158 140 136 176 116 168L128 120Z" />
-        <path d="M60 108C72 128 88 132 100 124" fill="none" stroke={dark} strokeWidth="1.5" opacity="0.35" />
-        <path d="M140 108C128 128 112 132 100 124" fill="none" stroke={dark} strokeWidth="1.5" opacity="0.35" />
-      </g>
-    );
-  }
-  if (style === "curtain") {
-    return (
-      <g fill={fill}>
-        <path d="M44 110C38 68 60 40 100 42C140 40 162 68 156 110C142 84 122 74 100 76C78 74 58 84 44 110Z" />
-        <path d="M62 58C74 96 90 112 98 118L100 78C86 66 72 54 62 58Z" />
-        <path d="M138 58C126 96 110 112 102 118L100 78C114 66 128 54 138 58Z" />
-        <path d="M96 40V70" stroke={light} strokeWidth="2" opacity="0.55" />
-      </g>
-    );
-  }
-  if (style === "halfup") {
-    return (
-      <g>
-        <path fill={fill} d="M42 112C34 66 58 38 100 36C142 38 166 66 158 112C144 84 122 72 100 72C78 72 56 84 42 112Z" />
-        <ellipse cx="100" cy="30" rx="18" ry="12" fill={fill} />
-        <path d="M88 32h24" stroke={dark} strokeWidth="2.4" strokeLinecap="round" />
-        <ellipse cx="100" cy="26" rx="8" ry="4" fill={light} opacity="0.4" />
-      </g>
-    );
-  }
-  if (style === "pony") {
-    return (
-      <g>
-        <path fill={fill} d="M48 108C46 70 64 48 100 46C136 48 154 70 152 108C138 82 120 74 100 74C80 74 62 82 48 108Z" />
-        <ellipse cx="128" cy="36" rx="16" ry="10" fill={fill} />
-        <path d="M118 34h18" stroke={dark} strokeWidth="3" strokeLinecap="round" />
-      </g>
-    );
-  }
-  if (style === "braid") {
-    return (
-      <g fill={fill}>
-        <path d="M50 104C48 68 66 46 100 44C134 46 152 68 150 104C136 80 118 72 100 72C82 72 64 80 50 104Z" />
-        <path d="M118 48C138 36 156 52 148 66C134 54 122 50 118 48Z" />
-      </g>
-    );
-  }
-  if (style === "bun") {
-    return (
-      <g>
-        <path fill={fill} d="M52 108C50 72 68 52 100 50C132 52 150 72 148 108C134 86 118 78 100 78C82 78 66 86 52 108Z" />
-        <ellipse cx="100" cy="22" rx="26" ry="16" fill={fill} />
-        <ellipse cx="100" cy="16" rx="12" ry="6" fill={light} opacity="0.45" />
-      </g>
-    );
-  }
-  if (style === "updo") {
-    return (
-      <g fill={fill}>
-        <path d="M52 106C50 72 68 52 100 50C132 52 150 72 148 106C134 84 118 76 100 76C82 76 66 84 52 106Z" />
-        <ellipse cx="72" cy="28" rx="20" ry="14" />
-        <ellipse cx="128" cy="26" rx="20" ry="14" fill={hair} />
-        <ellipse cx="100" cy="14" rx="18" ry="12" />
-        <ellipse cx="96" cy="10" rx="7" ry="4" fill={light} opacity="0.4" />
+        <path d="M34 104C26 64 50 34 100 32C150 34 174 64 166 104C152 78 128 64 100 62C72 64 48 78 34 104Z" />
+        <path d="M46 80C68 100 132 100 154 80C136 70 114 64 100 66C86 64 64 70 46 80Z" />
+        {sheen(78, 50, 24, 11)}
       </g>
     );
   }
   if (style === "pixie") {
     return (
       <g fill={fill}>
-        <path d="M48 112C44 74 64 50 100 52C132 48 154 74 148 108C134 86 116 78 100 80C80 78 62 90 48 112Z" />
-        <path d="M46 86C36 62 58 46 80 56C62 70 52 82 60 96C50 96 44 92 46 86Z" />
-        <path d="M118 58C136 46 156 62 150 82C136 68 122 62 118 58Z" />
+        <path d="M48 106C44 70 64 44 100 42C136 44 158 70 152 104C136 80 112 68 86 74C68 64 54 80 48 106Z" />
+        <path d="M108 48C140 40 172 68 158 106C138 74 118 54 108 48Z" />
+        {sheen(86, 54, 14, 7)}
       </g>
     );
   }
-  if (style === "crown") {
+  if (style === "bun") {
     return (
       <g>
-        <path fill={fill} d="M50 108C48 72 66 52 100 50C134 52 152 72 150 108C136 86 118 78 100 78C82 78 64 86 50 108Z" />
-        <path fill={hair} d="M58 62C74 42 126 42 142 62C126 52 74 52 58 62Z" />
-        <path d="M64 56C82 46 118 46 136 56" fill="none" stroke={dark} strokeWidth="2" opacity="0.35" />
-        <path d="M70 64C86 54 114 54 130 64" fill="none" stroke={light} strokeWidth="1.4" opacity="0.45" />
+        <path fill={fill} d="M48 110C44 72 64 50 100 48C136 50 156 72 152 110C136 86 118 74 100 74C82 74 64 86 48 110Z" />
+        <ellipse cx="100" cy="36" rx="28" ry="18" fill={fill} />
+        {sheen(86, 30, 12, 7)}
+        <path d="M80 36C96 26 118 26 128 40" fill="none" stroke={dark} strokeWidth="1.6" opacity="0.4" strokeLinecap="round" />
+        <path d="M84 46C100 36 120 38 126 50" fill="none" stroke={dark} strokeWidth="1.3" opacity="0.35" strokeLinecap="round" />
       </g>
     );
   }
-  return <path fill={fill} d="M48 112C44 72 64 48 100 46C136 48 156 72 152 112C138 88 120 80 100 80C80 80 62 88 48 112Z" />;
+  if (style === "braid") {
+    const strand = (d: string) => (
+      <g>
+        <path d={d} fill="none" stroke={hair} strokeWidth="9" strokeLinecap="round" />
+        <path d={d} fill="none" stroke={dark} strokeWidth="1.4" strokeDasharray="3 7" strokeLinecap="round" opacity="0.55" />
+      </g>
+    );
+    return (
+      <g>
+        <path fill={fill} d="M46 104C42 66 64 38 100 36C136 38 158 66 154 104C138 78 118 66 100 66C82 66 60 78 46 104Z" />
+        {strand("M74 52C58 78 48 108 52 156")}
+        {strand("M126 52C142 78 152 108 148 156")}
+        <path d="M100 38V66" stroke={light} strokeWidth="2" opacity="0.7" />
+        {sheen(82, 48, 16, 8)}
+      </g>
+    );
+  }
+  return (
+    <g>
+      <path fill={fill} d="M44 106C40 70 58 36 100 32C142 36 160 70 156 106C142 84 122 72 100 70C78 72 58 84 44 106Z" />
+      {sheen(78, 50, 26, 12)}
+    </g>
+  );
 }
 
 function Brows({ h, color, thick }: { h: Head; color: string; thick: number }) {

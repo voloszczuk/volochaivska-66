@@ -28,17 +28,21 @@ export type Pace = "month" | "half" | "year";
 export type Illness = "flu" | "pneumonia" | "hunger" | "wound" | "anemia";
 export type Tongue = "ru" | "ukr" | "en" | "es" | "pt" | "pl" | "de" | "cs";
 export type Major = "medicine" | "engineering" | "teaching" | "law" | "economics" | "computer" | "history" | "languages";
-export const HAIR_WOMEN: HairStyle[] = ["long", "waves", "bob", "bangs", "braid", "bun", "pony", "shoulder", "pixie", "updo", "layers", "curtain", "halfup", "lob", "crown"];
-export const HAIR_MEN: HairStyle[] = ["crop", "short", "buzz", "fade", "side", "crew", "curls", "recede", "bald", "undercut", "quiff", "slick", "textured", "caesar", "part"];
+export const HAIR_WOMEN: HairStyle[] = ["bangs", "long", "bob", "pixie", "bun", "braid"];
+export const HAIR_MEN: HairStyle[] = ["short", "side", "textured", "curls", "quiff", "part"];
 export const HAIR_STYLES: HairStyle[] = [...HAIR_WOMEN, ...HAIR_MEN];
 
 const LEGACY_W: Record<string, HairStyle> = {
-  short: "pixie", tied: "updo", buzz: "pixie", undercut: "pixie", afro: "waves", bald: "pixie", curls: "waves",
-  crop: "pixie", fade: "pixie", side: "long", crew: "pixie", recede: "updo",
+  waves: "long", shoulder: "long", layers: "bangs", curtain: "bangs", halfup: "bun", lob: "bob", crown: "braid",
+  pony: "bun", updo: "bun", tied: "bun", short: "pixie", crop: "pixie", buzz: "pixie", fade: "pixie", crew: "pixie",
+  side: "bangs", part: "long", curls: "long", afro: "long", bald: "pixie", recede: "bun", undercut: "pixie",
+  quiff: "pixie", slick: "bun", textured: "pixie", caesar: "bob",
 };
 const LEGACY_M: Record<string, HairStyle> = {
-  long: "crop", waves: "curls", bob: "crop", bangs: "side", braid: "crop", bun: "crop", pony: "crop",
-  shoulder: "crop", pixie: "buzz", updo: "side", tied: "side", afro: "curls",
+  crop: "short", buzz: "short", fade: "short", crew: "short", caesar: "short", slick: "side", undercut: "side",
+  long: "side", waves: "side", bob: "short", bangs: "side", braid: "short", bun: "short", pony: "short",
+  shoulder: "side", pixie: "short", updo: "side", tied: "side", afro: "curls", bald: "short", recede: "short",
+  layers: "textured", curtain: "side", halfup: "side", lob: "short", crown: "short",
 };
 
 export function hairList(gender: Gender): HairStyle[] {
@@ -46,16 +50,10 @@ export function hairList(gender: Gender): HairStyle[] {
 }
 
 export function coerceHair(gender: Gender, style: string | undefined, age = 30): HairStyle {
-  const raw = style || (gender === "woman" ? "long" : "crop");
+  const raw = style || (gender === "woman" ? "long" : "short");
   const list = gender === "woman" ? HAIR_WOMEN : HAIR_MEN;
-  const mapped = (list as string[]).includes(raw) ? (raw as HairStyle) : ((gender === "woman" ? LEGACY_W[raw] : LEGACY_M[raw]) ?? (gender === "woman" ? "long" : "crop"));
-  if (age < 2) return gender === "woman" ? "pixie" : "buzz";
-  if (age < 5) return gender === "woman" ? "pony" : "crop";
-  if (age < 13) {
-    if (gender === "woman") return (["bob", "pony", "braid", "shoulder", "bangs", "long", "waves"].includes(mapped) ? mapped : "bob");
-    return (["crop", "short", "buzz", "curls"].includes(mapped) ? mapped : "crop");
-  }
-  if (gender === "man" && age >= 72 && mapped !== "bald" && mapped !== "buzz" && mapped !== "recede") return "recede";
+  const mapped = (list as string[]).includes(raw) ? (raw as HairStyle) : ((gender === "woman" ? LEGACY_W[raw] : LEGACY_M[raw]) ?? (gender === "woman" ? "long" : "short"));
+  if (age < 5) return gender === "woman" ? "pixie" : "short";
   return mapped;
 }
 
@@ -802,8 +800,8 @@ function makePerson(life: Life, relation: Relation, age: number, gender?: Gender
   const jobs = ["shop", "factory", "mine", "cleaner", "nurse", "home", "construction", "clerk"];
   const eyes: Eyes[] = ["brown", "green", "blue", "grey"];
   const builds: Build[] = ["slight", "average", "solid"];
-  const styles = age < 13
-    ? (g === "woman" ? (["bob", "pony", "braid", "shoulder"] as HairStyle[]) : (["crop", "short", "buzz"] as HairStyle[]))
+  const styles = age < 5
+    ? (g === "woman" ? (["pixie", "bob"] as HairStyle[]) : (["short", "curls"] as HairStyle[]))
     : (g === "woman" ? HAIR_WOMEN : HAIR_MEN);
   r = roll(s); s = r.life;
   const skin = Math.floor(r.n * 4) % 4;
@@ -1906,7 +1904,7 @@ function inheritFrom(life: Life, other: Person | undefined, gender: Gender) {
   const smarts = clamp(Math.round((a.smarts + (other?.smarts ?? 50)) / 2 + (r.n * 16 - 8)));
   const hairStyle: HairStyle = gender === "woman"
     ? (a.gender === "woman" && (HAIR_WOMEN as string[]).includes(a.hairStyle) ? a.hairStyle : other?.gender === "woman" && other.hairStyle && (HAIR_WOMEN as string[]).includes(other.hairStyle) ? other.hairStyle : "long")
-    : (a.gender === "man" && (HAIR_MEN as string[]).includes(a.hairStyle) ? a.hairStyle : other?.gender === "man" && other.hairStyle && (HAIR_MEN as string[]).includes(other.hairStyle) ? other.hairStyle : "crop");
+    : (a.gender === "man" && (HAIR_MEN as string[]).includes(a.hairStyle) ? a.hairStyle : other?.gender === "man" && other.hairStyle && (HAIR_MEN as string[]).includes(other.hairStyle) ? other.hairStyle : "short");
   return {
     life: s,
     look: {
@@ -2539,7 +2537,7 @@ export function nameChild(life: Life, raw: string, side: "yours" | "other" | "mo
     met: life.year,
     birthMonth: life.month,
     skin: prompt.skin ?? life.player.skin,
-    hairStyle: prompt.hairStyle ?? (girl ? "pony" : "crop"),
+    hairStyle: prompt.hairStyle ?? (girl ? "pixie" : "short"),
     hairColor: prompt.hairColor ?? life.player.hairColor,
     eyes: prompt.eyes ?? life.player.eyes,
     build: "slight",
@@ -3020,7 +3018,7 @@ function agePeople(life: Life, month: number): Person[] {
     if (!beard && p.gender === "man" && age >= 18 && p.age < 18 && (p.relation === "child" || p.relation === "sibling") && stableMod(`${p.id}b`, 10) < 3) beard = true;
     let hairStyle = p.hairStyle;
     if ((p.relation === "child" || p.relation === "sibling") && p.gender === "man" && age >= 13) hairStyle = coerceHair("man", hairStyle, age);
-    if ((p.relation === "child" || p.relation === "sibling") && p.gender === "woman" && age >= 13 && age < 18 && (!hairStyle || hairStyle === "crop" || hairStyle === "buzz")) {
+    if ((p.relation === "child" || p.relation === "sibling") && p.gender === "woman" && age >= 13 && age < 18 && !hairStyle) {
       hairStyle = life.player.gender === "woman" ? coerceHair("woman", life.player.hairStyle, 30) : "long";
     }
     return { ...p, age, job, glasses, beard, hairStyle };
