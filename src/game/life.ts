@@ -455,12 +455,15 @@ export function jobName(id: JobId | string, lang: Lang, gender: Gender = "man") 
 export function personWork(job: string, lang: Lang, gender: Gender, age = 40) {
   if (age < 2) return tx(lang, "a baby", "немовля");
   if (age < 5) return tx(lang, "a toddler", gender === "woman" ? "маленька" : "маленький");
-  if (job === "school" || ((job === "child" || job === "home") && age < 18)) {
+  if (age >= 18) {
+    if (job === "school" || job === "child") return tx(lang, "between jobs", "без постійної роботи");
+    if (job === "home" || job === "none") return tx(lang, "at home", "вдома");
+    return jobName(job, lang, gender);
+  }
+  if (job === "school" || job === "child" || job === "home") {
     if (age < 13) return tx(lang, "a child", "дитина");
     return tx(lang, gender === "woman" ? "a teenage girl" : "a teenage boy", gender === "woman" ? "дівчина" : "хлопець");
   }
-  if (job === "child") return tx(lang, "a child", "дитина");
-  if (job === "home") return tx(lang, "at home", "вдома");
   return jobName(job, lang, gender);
 }
 
@@ -1674,6 +1677,17 @@ function openingCard(life: Life): Card {
 }
 
 function chanceOf(life: Life, base: number, dest: Place) {
+  const checkpoint = checkpointRoad(life, dest);
+  const destNation = nationHere(dest);
+  if (!checkpoint && destNation !== "ua" && citizenList(life).includes(destNation)) return 0.94;
+  if (!checkpoint && life.place !== "Russia") {
+    let c = Math.max(base, life.place === dest ? 0.9 : 0.7);
+    if (!life.documents && dest !== life.place && destNation !== nationHere(life.place)) c -= 0.18;
+    if (spouse(life)) c -= 0.03;
+    c -= livingChildren(life).length * 0.03;
+    if (life.player.health < 30) c -= 0.05;
+    return Math.max(0.42, Math.min(0.9, c));
+  }
   let c = base;
   const far = dest === "Poland" || dest === "Russia" || dest === "Germany" || dest === "Czechia" || dest === "England";
   const russianPapers = life.papers === "ru" || life.papers === "both";
@@ -1691,7 +1705,33 @@ function chanceOf(life: Life, base: number, dest: Place) {
   return Math.max(citizenExit ? 0.45 : 0.05, Math.min(cap, c));
 }
 
-function failLeave(life: Life): Life {
+function checkpointRoad(life: Life, dest?: Place) {
+  if (life.place === "Donetsk" && (life.year > 2014 || life.month >= 5)) return !dest || dest !== "Donetsk";
+  if (life.place === "Mariupol" && life.year >= 2022 && life.year <= 2023) return true;
+  if (life.place === "Russia" && dest && dest !== "Russia" && !(life.papers === "ru" || life.papers === "both")) return true;
+  return false;
+}
+
+function failLeave(life: Life, dest?: Place): Life {
+  if (!checkpointRoad(life, dest)) {
+    const where = dest ? countryName(dest, "en") : "there";
+    const whereUk = dest ? countryName(dest, "uk") : "туди";
+    const r = roll(life);
+    const s = r.life;
+    if (dest && dest === s.place) {
+      return say(stats(s, { happiness: -1 }), "The move inside the country does not happen this month. A delay, a deposit, a full train. You stay. You can try again.", "Переїзд усередині країни цього місяця не виходить. Затримка, завдаток, повний поїзд. Ви лишаєтесь. Можна спробувати ще.");
+    }
+    if (!s.documents && dest && nationHere(dest) !== nationHere(s.place)) {
+      return say(stats(s, { happiness: -2 }), "They will not stamp a visa without a passport you can show. You stay where you are. The fee is gone.", "Візу не ставлять без паспорта, який можна показати. Ви лишаєтесь де є. Збір зник.");
+    }
+    const lines: [string, string][] = [
+      [`The visa for ${where} is refused. You are still here. The fee is gone. You can apply again.`, `Візу до країни ${whereUk} не дають. Ви ще тут. Збір зник. Можна подати ще раз.`],
+      [`The booking falls through. There is no checkpoint. You simply do not go. The money for the try is gone.`, `Бронювання зривається. Блокпоста немає. Ви просто не їдете. Гроші за спробу зникли.`],
+      [`The papers for ${where} come back short one stamp. You sleep in the same city.`, `На паперах для країни ${whereUk} бракує однієї печатки. Ви спите в тому самому місті.`],
+    ];
+    const line = lines[Math.floor(r.n * lines.length) % lines.length];
+    return say(stats(s, { happiness: -2 }), line[0], line[1]);
+  }
   const legalExit = life.place === "Russia" && (life.papers === "ru" || life.papers === "both");
   if (legalExit) {
     return say(stats(life, { happiness: -3 }), "The visa is refused. You are still in Russia. The fee is gone. You can try again.", "Візу не дають. Ви все ще в Росії. Збір зник. Можна спробувати ще.");
@@ -1814,7 +1854,7 @@ function tryMove(life: Life, place: Place, cost: number, base: number, okEn: str
   const r = roll(s);
   s = r.life;
   if (r.n < chanceOf(s, base, place)) return arrive(s, place, okEn, okUk, city);
-  return failLeave(s);
+  return failLeave(s, place);
 }
 
 function takeChild(life: Life, id: string): Life {
@@ -2893,15 +2933,33 @@ function stableMod(id: string, mod: number) {
   return (h >>> 0) % mod;
 }
 
+function driftRelations(people: Person[], month: number): Person[] {
+  const close = new Set(["spouse", "engaged", "dating", "friend", "parent", "stepparent", "sibling", "child", "grandparent"]);
+  return people.map((p) => {
+    if (!p.alive || p.taken || !close.has(p.relation)) return p;
+    const romantic = p.relation === "spouse" || p.relation === "engaged" || p.relation === "dating";
+    const loveDrop = romantic ? 2 : 1;
+    const closeDrop = month % 2 === 0 || romantic ? 1 : 0;
+    return { ...p, love: clamp(p.love - loveDrop), closeness: clamp((p.closeness ?? 0) - closeDrop) };
+  });
+}
+
+function settleJob(p: Person, age: number) {
+  if (age >= 18 && (p.job === "school" || p.job === "child")) {
+    const pool = ["shop", "factory", "cleaner", "clerk", "construction", "cook", "market", "warehouse", "home"];
+    return pool[stableMod(`${p.id}work`, pool.length)];
+  }
+  if (age < 6 && (p.relation === "child" || p.relation === "sibling" || p.job === "school" || p.job === "child")) return "child";
+  if (age < 18 && (p.relation === "child" || p.relation === "sibling") && (p.job === "child" || p.job === "school" || p.job === "home" || p.job === "none")) return "school";
+  return p.job;
+}
+
 function agePeople(life: Life, month: number): Person[] {
   const parentGlasses = life.player.glasses || life.people.some((p) => (p.relation === "spouse" || p.relation === "parent") && p.glasses);
   return life.people.map((p) => {
     if (!p.alive) return p;
     const age = month === (p.birthMonth ?? 1) ? p.age + 1 : p.age;
-    let job = p.job;
-    if ((p.relation === "child" || p.relation === "sibling") && (job === "child" || job === "school" || (job === "home" && age < 18))) {
-      job = age >= 18 ? "home" : age >= 6 ? "school" : "child";
-    }
+    const job = settleJob(p, age);
     let glasses = !!p.glasses;
     if (!glasses && age >= 8 && (p.relation === "child" || p.relation === "sibling") && parentGlasses && stableMod(p.id, 4) === 0) glasses = true;
     let beard = p.gender === "man" && age >= 18 && !!p.beard;
@@ -3462,7 +3520,7 @@ export function nextMonth(life: Life): Life {
     actionsLeft: 99,
     used: [],
     player: { ...life.player, age: birthday ? life.player.age + 1 : life.player.age },
-    people: agePeople(life, month),
+    people: driftRelations(agePeople(life, month), month),
   };
   if (birthday && s.player.age >= 6 && s.job === "child") s = { ...s, job: "school" };
   if (birthday && s.player.age >= 18 && s.job === "school") {
@@ -3492,6 +3550,24 @@ export function nextMonth(life: Life): Life {
   if (birthday) {
     bitsEn.push(`You turn ${s.player.age}.`);
     bitsUk.push(`Вам виповнюється ${s.player.age}.`);
+    const nudge = (n: number, bias = 0) => Math.max(-3, Math.min(3, Math.round((n - 0.5) * 6) + bias));
+    const r1 = roll(s); s = r1.life;
+    const r2 = roll(s); s = r2.life;
+    const r3 = roll(s); s = r3.life;
+    const r4 = roll(s); s = r4.life;
+    const dh = nudge(r1.n, s.player.age > 60 ? -1 : s.player.age < 25 ? 1 : 0);
+    const dha = nudge(r2.n);
+    const ds = nudge(r3.n, s.player.age < 30 ? 1 : 0);
+    const dl = nudge(r4.n, s.player.age > 50 ? -1 : 0);
+    s = stats(s, { health: dh, happiness: dha, smarts: ds, looks: dl });
+    const signed = (n: number) => `${n > 0 ? "+" : ""}${n}`;
+    const driftEn = `The year moves you. Health ${signed(dh)}, happiness ${signed(dha)}, smarts ${signed(ds)}, looks ${signed(dl)}.`;
+    const driftUk = `Рік вас зрушує. Здоров'я ${signed(dh)}, щастя ${signed(dha)}, розум ${signed(ds)}, вигляд ${signed(dl)}.`;
+    if (life.mute) s = { ...s, notes: [...(s.notes ?? []), { en: driftEn, uk: driftUk }] };
+    else {
+      bitsEn.push(driftEn);
+      bitsUk.push(driftUk);
+    }
     if (s.player.age === 6) {
       bitsEn.push("You start school.");
       bitsUk.push("Ви йдете до школи.");
@@ -4856,6 +4932,12 @@ export function tidyFamily(people: Person[]): Person[] {
     if (group.length <= 1) continue;
     const youngest = group[0].age;
     for (const extra of group.slice(1)) extra.relation = extra.age - youngest >= 16 ? "grandparent" : "stepparent";
+  }
+  for (const p of next) {
+    if (p.age >= 18 && (p.job === "school" || p.job === "child")) {
+      const pool = ["shop", "factory", "cleaner", "clerk", "construction", "cook", "market", "warehouse", "home"];
+      p.job = pool[stableMod(`${p.id}work`, pool.length)];
+    }
   }
   return next;
 }

@@ -151,6 +151,7 @@ export function GameApp() {
   const [childSide, setChildSide] = useState<"yours" | "other">("yours");
   const [resultQ, setResultQ] = useState<LogLine[]>([]);
   const [logSync, setLogSync] = useState(0);
+  const [showToll, setShowToll] = useState(true);
   const [story, setStory] = useState(false);
   const [draft, setDraft] = useState({
     first: "", last: "", gender: "woman" as Gender, interest: "men" as Interest,
@@ -165,6 +166,7 @@ export function GameApp() {
     const saved = loadSave();
     setHasSave(!!saved);
     if (saved) setLangState(saved.lang);
+    if (localStorage.getItem("volochaivska-toll") === "hide") setShowToll(false);
   }, []);
 
   useEffect(() => {
@@ -425,6 +427,12 @@ export function GameApp() {
           onPeople={() => setScreen("people")}
           onDo={() => setScreen("do")}
           onOccupy={() => setScreen("occupy")}
+          showToll={showToll}
+          onToggleToll={() => setShowToll((v) => {
+            const next = !v;
+            localStorage.setItem("volochaivska-toll", next ? "show" : "hide");
+            return next;
+          })}
         />
       ) : null}
       {screen === "job" ? <JobScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
@@ -553,9 +561,10 @@ export function GameApp() {
   );
 }
 
-function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStudy, onPeople, onDo, onOccupy }: {
+function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStudy, onPeople, onDo, onOccupy, showToll, onToggleToll }: {
   life: Life; onSettings: () => void; onPlace: () => void; onStory: () => void; onNumbers: () => void;
   onWork: () => void; onStudy: () => void; onPeople: () => void; onDo: () => void; onOccupy: () => void;
+  showToll: boolean; onToggleToll: () => void;
 }) {
   const L = life.lang;
   const deaths = deathTotal(life.year, life.month);
@@ -614,23 +623,30 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
             <p className="line-clamp-2 text-[12px] leading-snug">{textOf(L, life.briefing)}</p>
           </button>
         ) : null}
-        <button type="button" className="mt-2 w-full rounded-xl bg-white/10 px-3 py-2 text-left text-[11px] leading-snug text-white/90 active:bg-white/20" onClick={onNumbers}>
-          {killedSinceInvasion(life.year, life.month) === null ? (
-            <span className="block">{deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {ui(L, "deaths")} {monthName(life.month, L)} {life.year}{delta > 0 ? ` · +${delta.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}` : ""}</span>
-          ) : (
-            <>
-              <span className="block">{killedSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито" : "civilians killed"} · {injuredSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "поранено" : "injured"} · {L === "uk" ? "перевірено ООН" : "UN verified"}</span>
-              <span className="block">{L === "uk" ? "Оцінка, не перевірено" : "Estimate, not verified"}: ~{estimatedDeaths(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "вбито" : "killed"} · ~{estimatedHurt(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "поранено" : "injured"}</span>
-              <span className="block">{L === "uk" ? "ООН, з 24 лютого 2022, на" : "UN, since 24 Feb 2022, through"} {monthName(life.month, L)} {Math.min(life.year, 2026)}{life.year > 2026 ? (L === "uk" ? " · далі за останньою цифрою" : " · held at the latest figure") : ""}</span>
-              <span className="block">{deathTotal(2021, 12).toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито на Донбасі, 2014–2021, окремо" : "civilians killed in the Donbas, 2014–2021, counted apart"}</span>
-            </>
-          )}
-          <span className="block">{kids === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${kids.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}${life.year > 2026 || (life.year === 2026 && life.month >= 11) ? (L === "uk" ? " · оцінка Єля до 38 601" : " · Yale estimate up to 38,601") : ""}`}</span>
-          <span className="block">{L === "uk" ? "Під окупацією" : "Under occupation"}: ~{(occupationNow(life.year, life.month).people / 1e6).toFixed(1)} {L === "uk" ? "млн" : "million"} · ~{occupationNow(life.year, life.month).percent}% {L === "uk" ? "території" : "of the country"}</span>
-          <span className="block">{occupationNow(life.year, life.month).forces === null
-            ? (L === "uk" ? "Військові втрати: немає одного перевіреного підсумку ООН" : "Military deaths: no single verified UN total")
-            : `${L === "uk" ? "Сили, обидві сторони, ООН" : "Forces, both sides, UN"}: ~${occupationNow(life.year, life.month).forces!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}`}</span>
-        </button>
+        {showToll ? (
+          <div className="mt-2">
+            <button type="button" className="w-full rounded-xl bg-white/10 px-3 py-2 text-left text-[11px] leading-snug text-white/90 active:bg-white/20" onClick={onNumbers}>
+              {killedSinceInvasion(life.year, life.month) === null ? (
+                <span className="block">{deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {ui(L, "deaths")} {monthName(life.month, L)} {life.year}{delta > 0 ? ` · +${delta.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}` : ""}</span>
+              ) : (
+                <>
+                  <span className="block">{killedSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито" : "civilians killed"} · {injuredSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "поранено" : "injured"} · {L === "uk" ? "перевірено ООН" : "UN verified"}</span>
+                  <span className="block">{L === "uk" ? "Оцінка, не перевірено" : "Estimate, not verified"}: ~{estimatedDeaths(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "вбито" : "killed"} · ~{estimatedHurt(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "поранено" : "injured"}</span>
+                  <span className="block">{L === "uk" ? "ООН, з 24 лютого 2022, на" : "UN, since 24 Feb 2022, through"} {monthName(life.month, L)} {Math.min(life.year, 2026)}{life.year > 2026 ? (L === "uk" ? " · далі за останньою цифрою" : " · held at the latest figure") : ""}</span>
+                  <span className="block">{deathTotal(2021, 12).toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито на Донбасі, 2014–2021, окремо" : "civilians killed in the Donbas, 2014–2021, counted apart"}</span>
+                </>
+              )}
+              <span className="block">{kids === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${kids.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}${life.year > 2026 || (life.year === 2026 && life.month >= 11) ? (L === "uk" ? " · оцінка Єля до 38 601" : " · Yale estimate up to 38,601") : ""}`}</span>
+              <span className="block">{L === "uk" ? "Під окупацією" : "Under occupation"}: ~{(occupationNow(life.year, life.month).people / 1e6).toFixed(1)} {L === "uk" ? "млн" : "million"} · ~{occupationNow(life.year, life.month).percent}% {L === "uk" ? "території" : "of the country"}</span>
+              <span className="block">{occupationNow(life.year, life.month).forces === null
+                ? (L === "uk" ? "Військові втрати: немає одного перевіреного підсумку ООН" : "Military deaths: no single verified UN total")
+                : `${L === "uk" ? "Сили, обидві сторони, ООН" : "Forces, both sides, UN"}: ~${occupationNow(life.year, life.month).forces!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}`}</span>
+            </button>
+            <button type="button" className="mt-1 text-[12px] font-semibold text-[#FFD500]" onClick={onToggleToll}>{L === "uk" ? "Сховати" : "Hide"}</button>
+          </div>
+        ) : (
+          <button type="button" className="mt-2 text-[12px] font-semibold text-[#FFD500]" onClick={onToggleToll}>{L === "uk" ? "Показати втрати" : "Show the toll"}</button>
+        )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
         <div className="grid grid-cols-3 gap-2">
