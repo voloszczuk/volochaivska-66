@@ -113,6 +113,37 @@ const CHILDREN: [string, number][] = [
   ["2022-05-01", 4600],
   ["2022-08-01", 9200],
   ["2022-12-31", 13800],
+  ["2026-09-18", 20651],
+  ["2026-12-04", 20775],
+  ["2026-12-31", 20775],
+];
+
+/**
+ * OHCHR verified civilian casualties since 24 February 2022.
+ * Year-ends are the mission's revised annual totals. 31 October 2026
+ * is the published cumulative 17,994 killed and 57,854 injured.
+ * November 2026 added 337 killed and 1,372 injured. These are verified
+ * minimums. OHCHR says the real toll is higher.
+ */
+const INVASION_KILLED: [string, number][] = [
+  ["2022-02-23", 0],
+  ["2022-12-31", 8423],
+  ["2023-12-31", 10398],
+  ["2024-12-31", 12487],
+  ["2025-12-31", 15037],
+  ["2026-10-31", 17994],
+  ["2026-11-30", 18331],
+  ["2026-12-31", 18331],
+];
+const INVASION_INJURED: [string, number][] = [
+  ["2022-02-23", 0],
+  ["2022-12-31", 12670],
+  ["2023-12-31", 19321],
+  ["2024-12-31", 28460],
+  ["2025-12-31", 40636],
+  ["2026-10-31", 57854],
+  ["2026-11-30", 59226],
+  ["2026-12-31", 59226],
 ];
 
 function interp(points: [string, number][], date: string): number {
@@ -233,6 +264,18 @@ export function combatantDeaths(date: string): number | null {
   if (date < "2014-04-14") return 0;
   if (date >= "2022-02-24") return null;
   return interp(COMBAT, date);
+}
+
+/** Verified civilians killed since 24 February 2022. Null before that morning. */
+export function invasionKilled(date: string): number | null {
+  if (date < "2022-02-24") return null;
+  return interp(INVASION_KILLED, date);
+}
+
+/** Verified civilians injured since 24 February 2022. Null before that morning. */
+export function invasionInjured(date: string): number | null {
+  if (date < "2022-02-24") return null;
+  return interp(INVASION_INJURED, date);
 }
 
 export function deathCaption(date: string): string {

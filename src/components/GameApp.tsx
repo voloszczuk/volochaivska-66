@@ -21,6 +21,8 @@ import {
   currency,
   deathMonthDelta,
   deathTotal,
+  injuredSinceInvasion,
+  killedSinceInvasion,
   dropStudies,
   engagedTo,
   enroll,
@@ -381,7 +383,13 @@ export function GameApp() {
           <p className="mt-1 text-sm text-black/50">{life.player.age} · {life.place} · {life.year}</p>
           <p className="mt-5 text-[16px] leading-relaxed">{obituary(life)}</p>
           <p className="mt-4 text-sm leading-relaxed text-black/55">
-            {deathTotal(life.year).toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} — {ui(L, "deaths")} {Math.min(life.year, 2022)}. {life.year < 2022 ? ui(L, "donbas") : ui(L, "ukraineWide")}. {childTotal(life.year) === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${childTotal(life.year)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}.`}
+            {(() => {
+              const killed = killedSinceInvasion(life.year);
+              const hurt = injuredSinceInvasion(life.year);
+              return killed === null
+                ? `${deathTotal(life.year).toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} — ${ui(L, "deaths")} ${life.year}. ${ui(L, "donbas")}.`
+                : `${killed.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} ${L === "uk" ? "вбито" : "killed"}, ${hurt!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} ${L === "uk" ? "поранено" : "injured"} — ${L === "uk" ? "ООН, з 24 лютого 2022, на" : "UN, since 24 Feb 2022, through"} ${life.year}.`;
+            })()} {childTotal(life.year) === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${childTotal(life.year)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}.`}
           </p>
           <div className="mt-6 space-y-2">
             {heirs(life).map((k) => (
@@ -605,11 +613,19 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
           </button>
         ) : null}
         <button type="button" className="mt-2 w-full rounded-xl bg-white/10 px-3 py-2 text-left text-[11px] leading-snug text-white/90 active:bg-white/20" onClick={onNumbers}>
-          <span className="block">{deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {ui(L, "deaths")} {monthName(life.month, L)} {Math.min(life.year, 2022)}{delta > 0 ? ` · +${delta.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}` : ""}</span>
+          {killedSinceInvasion(life.year, life.month) === null ? (
+            <span className="block">{deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {ui(L, "deaths")} {monthName(life.month, L)} {life.year}{delta > 0 ? ` · +${delta.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}` : ""}</span>
+          ) : (
+            <>
+              <span className="block">{killedSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито" : "civilians killed"} · {injuredSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "поранено" : "injured"}</span>
+              <span className="block">{L === "uk" ? "ООН, з 24 лютого 2022, на" : "UN, since 24 Feb 2022, through"} {monthName(life.month, L)} {Math.min(life.year, 2026)}{life.year > 2026 ? (L === "uk" ? " · далі за останньою цифрою" : " · held at the latest figure") : ""}</span>
+              <span className="block">{deathTotal(2021, 12).toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито на Донбасі, 2014–2021, окремо" : "civilians killed in the Donbas, 2014–2021, counted apart"}</span>
+            </>
+          )}
           <span className="block">{kids === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${kids.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}`}</span>
           <span className="block">{L === "uk" ? "Під окупацією" : "Under occupation"}: ~{(occupationNow(life.year, life.month).people / 1e6).toFixed(1)} {L === "uk" ? "млн" : "million"} · ~{occupationNow(life.year, life.month).percent}% {L === "uk" ? "території" : "of the country"}</span>
           <span className="block">{occupationNow(life.year, life.month).forces === null
-            ? (L === "uk" ? "Військові втрати 2022: немає одного перевіреного підсумку" : "2022 military deaths: no single verified total")
+            ? (L === "uk" ? "Військові втрати: немає одного перевіреного підсумку ООН" : "Military deaths: no single verified UN total")
             : `${L === "uk" ? "Сили, обидві сторони, ООН" : "Forces, both sides, UN"}: ~${occupationNow(life.year, life.month).forces!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}`}</span>
         </button>
       </header>

@@ -1,4 +1,4 @@
-import { childrenTaken, civilianDeaths, combatantDeaths, occupiedPeople, occupiedPercent } from "./casualty";
+import { childrenTaken, civilianDeaths, combatantDeaths, invasionInjured, invasionKilled, occupiedPeople, occupiedPercent } from "./casualty";
 import { loveWord, placeName, portraitLine, statWord, tx, type Gender, type Lang, type PlaceId } from "./i18n";
 
 export type { Gender, Lang };
@@ -340,7 +340,7 @@ export const ACTIVITIES: { id: string; group: "study" | "self" | "people" | "mon
   { id: "therapy", group: "boost", en: "See a therapist", uk: "Піти до психолога", den: "Happiness. Not cheap, and not a cure for the war.", duk: "Настрій. Не дешево, і це не ліки від війни." },
   { id: "dentist", group: "boost", en: "Dentist", uk: "Стоматолог", den: "Looks. Expensive. From 18.", duk: "Зовнішність. Дорого. З 18." },
   { id: "surgery", group: "boost", en: "Plastic surgery", uk: "Пластична операція", den: "Looks, a lot. Costs many months of wages. It can go wrong.", duk: "Зовнішність, сильно. Коштує багато місяців зарплати. Може піти не так." },
-  { id: "pill", group: "boost", en: "Birth control", uk: "Контрацепція", den: "Go on it, or stop. It is not perfect.", duk: "Почати або припинити. Це не ідеально." },
+  { id: "pill", group: "self", en: "Birth control", uk: "Контрацепція", den: "Go on it, or stop. It is not perfect.", duk: "Почати або припинити. Це не ідеально." },
   { id: "draw", group: "self", en: "Draw", uk: "Малювати", den: "For a small child. Paper, if there is paper.", duk: "Для малої дитини. Папір, якщо він є." },
   { id: "story", group: "self", en: "A story", uk: "Казка", den: "Someone reads, or you tell one.", duk: "Хтось читає, або ви розповідаєте." },
   { id: "yard", group: "self", en: "The yard", uk: "Двір", den: "The step, the sand, an adult in the doorway.", duk: "Східці, пісок, дорослий у дверях." },
@@ -632,15 +632,20 @@ export function moneyText(life: Life, n: number, lang: Lang = life.lang) {
 export function recordDate(year: number, month = 12) {
   const m = Math.min(12, Math.max(1, month || 12));
   if (year < 2014 || (year === 2014 && m < 4)) return "2014-04-14";
-  if (year > 2022) return "2022-12-31";
   const day = new Date(year, m, 0).getDate();
   const iso = `${year}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  if (iso > "2022-12-31") return "2022-12-31";
   if (iso < "2014-04-14") return "2014-04-14";
+  if (iso > "2026-12-31") return "2026-12-31";
   return iso;
 }
 export function deathTotal(year: number, month = 12) {
   return civilianDeaths(recordDate(year, month));
+}
+export function killedSinceInvasion(year: number, month = 12) {
+  return invasionKilled(recordDate(year, month));
+}
+export function injuredSinceInvasion(year: number, month = 12) {
+  return invasionInjured(recordDate(year, month));
 }
 export function deathMonthDelta(year: number, month: number) {
   const now = deathTotal(year, month);
