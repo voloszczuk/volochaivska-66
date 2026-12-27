@@ -291,7 +291,7 @@ export const CLUBS: { id: ClubId; dues: number; sport: boolean; en: string; uk: 
   { id: "choir", dues: 250, sport: false, en: "Choir", uk: "Хор", ben: "One evening a week. You sing. It is not a fix.", buk: "Один вечір на тиждень. Ви співаєте. Це нічого не лагодить." },
 ];
 
-export const ACTIVITIES: { id: string; group: "study" | "self" | "people" | "money" | "city" | "boost"; en: string; uk: string; den: string; duk: string }[] = [
+export const ACTIVITIES: { id: string; group: "study" | "self" | "people" | "money" | "city" | "boost" | "school"; en: string; uk: string; den: string; duk: string }[] = [
   { id: "study", group: "study", en: "Study", uk: "Вчитися", den: "An hour with the subject. Smarts go up. Less, the more you repeat it.", duk: "Година з предметом. Розум росте. Менше, якщо повторювати." },
   { id: "read", group: "study", en: "Read", uk: "Читати", den: "Not for an exam. Just the page.", duk: "Не для іспиту. Просто сторінка." },
   { id: "write", group: "study", en: "Write it down", uk: "Записати", den: "A page about the month.", duk: "Сторінка про місяць." },
@@ -335,7 +335,22 @@ export const ACTIVITIES: { id: string; group: "study" | "self" | "people" | "mon
   { id: "therapy", group: "boost", en: "See a therapist", uk: "Піти до психолога", den: "Happiness. Not cheap, and not a cure for the war.", duk: "Настрій. Не дешево, і це не ліки від війни." },
   { id: "dentist", group: "boost", en: "Dentist", uk: "Стоматолог", den: "Looks. Expensive. From 18.", duk: "Зовнішність. Дорого. З 18." },
   { id: "surgery", group: "boost", en: "Plastic surgery", uk: "Пластична операція", den: "Looks, a lot. Costs many months of wages. It can go wrong.", duk: "Зовнішність, сильно. Коштує багато місяців зарплати. Може піти не так." },
-  { id: "pill", group: "boost", en: "Birth control", uk: "Контрацепція", den: "If you can carry a pregnancy. It is not perfect.", duk: "Якщо ви можете завагітніти. Це не ідеально." },
+  { id: "pill", group: "boost", en: "Birth control", uk: "Контрацепція", den: "Go on it, or stop. It is not perfect.", duk: "Почати або припинити. Це не ідеально." },
+  { id: "draw", group: "self", en: "Draw", uk: "Малювати", den: "For a small child. Paper, if there is paper.", duk: "Для малої дитини. Папір, якщо він є." },
+  { id: "story", group: "self", en: "A story", uk: "Казка", den: "Someone reads, or you tell one.", duk: "Хтось читає, або ви розповідаєте." },
+  { id: "yard", group: "self", en: "The yard", uk: "Двір", den: "The step, the sand, an adult in the doorway.", duk: "Східці, пісок, дорослий у дверях." },
+  { id: "classmate", group: "school", en: "Sit with a classmate", uk: "Сидіти з однокласником", den: "The person in the next seat. Talk, share lunch, or stay quiet.", duk: "Людина за сусідньою партою. Говорити, поділитися обідом або мовчати." },
+  { id: "teacher", group: "school", en: "After class", uk: "Після уроку", den: "Ask the teacher, argue the lesson, or pack your bag.", duk: "Спитати вчителя, сперечатися з уроком або зібрати рюкзак." },
+  { id: "recess", group: "school", en: "Recess", uk: "Перерва", den: "The yard between lessons.", duk: "Двір між уроками." },
+  { id: "skip", group: "school", en: "The next lesson", uk: "Наступний урок", den: "Go in, skip it, or hide.", duk: "Зайти, прогуляти або сховатися." },
+  { id: "examday", group: "school", en: "A test", uk: "Контрольна", den: "Answer it, copy, or hand it in blank.", duk: "Писати, списувати або здати порожню." },
+  { id: "corridor", group: "school", en: "The corridor", uk: "Коридор", den: "Someone is waiting where the teacher cannot see.", duk: "Хтось чекає там, де вчитель не бачить." },
+  { id: "assembly", group: "school", en: "Morning line", uk: "Лінійка", den: "You stand in the yard before lessons.", duk: "Ви стоїте у дворі перед уроками." },
+  { id: "schoollib", group: "school", en: "School library", uk: "Шкільна бібліотека", den: "Read, hide from a lesson, or help put books back.", duk: "Читати, сховатися від уроку або розставити книжки." },
+  { id: "canteen", group: "school", en: "School lunch", uk: "Шкільний обід", den: "Eat it, give it away, or skip it.", duk: "З'їсти, віддати або не брати." },
+  { id: "detention", group: "school", en: "Kept after school", uk: "Залишили після уроків", den: "Sit it, sneak out, or do the extra work.", duk: "Сидіти, втекти або зробити додаткове." },
+  { id: "concert", group: "school", en: "School concert", uk: "Шкільний концерт", den: "Sing, sit in the hall, or refuse.", duk: "Співати, сидіти в залі або відмовитися." },
+  { id: "walkhome", group: "school", en: "Walk home from school", uk: "Іти зі школи", den: "With someone, alone, or the long way.", duk: "З кимось, самим або довшою дорогою." },
 ];
 
 const FIRST_W_EN = ["Olena", "Natalia", "Iryna", "Tetiana", "Anna", "Maria", "Kateryna", "Yulia", "Viktoria", "Alina", "Daria", "Anastasia", "Halyna", "Oksana", "Olga", "Vera", "Sofia", "Polina", "Yana", "Lana"];
@@ -568,6 +583,15 @@ export function monthlyPay(life: Life, jobId: string, part = 1) {
   if (jobId === "student") return Math.round(avg * 0.22 * part);
   const share = job.monthly / 3500;
   return Math.max(0, Math.round(avg * share * part));
+}
+
+export function spouseMonthly(life: Life, person?: Person | null) {
+  const p = person ?? spouse(life);
+  if (!p || !p.alive || p.taken || p.age < 16) return 0;
+  if (p.city && life.city && p.city !== life.city) return 0;
+  if (p.place && p.place !== life.place && p.city !== life.city) return 0;
+  if (p.job === "home" || p.job === "none" || p.job === "school" || p.job === "child") return 0;
+  return monthlyPay(life, p.job) || Math.round(localAverage(life.place, life.year) * 0.7);
 }
 
 export function salaryOf(life: Life) {
@@ -1640,19 +1664,63 @@ function arrive(life: Life, place: Place, en: string, uk: string, city?: string)
   const cityId = city || (CITIES.some((c) => c.id === place) ? place : "rostov");
   const owned = life.home === "owned";
   const ownedName = PROPERTIES.find((p) => p.id === life.property);
-  let s: Life = { ...life, place, city: cityId, home: owned ? "room" : life.home, property: null };
+  const fromJob = life.job;
+  const fromSide = life.sideJob;
+  const paid = fromJob !== "none" && fromJob !== "school" && fromJob !== "child" && fromJob !== "student";
+  const wasStudent = fromJob === "student";
+  const hadSide = !!fromSide && fromSide !== "none";
+  let s: Life = {
+    ...life,
+    place,
+    city: cityId,
+    home: owned ? "room" : life.home,
+    property: null,
+    job: fromJob === "school" || fromJob === "child" ? fromJob : "none",
+    sideJob: "none",
+    major: wasStudent ? null : life.major,
+    jobMonths: fromJob === "school" || fromJob === "child" ? life.jobMonths : 0,
+    jobYears: fromJob === "school" || fromJob === "child" ? life.jobYears : 0,
+  };
   if (from === "Donetsk" && place !== "Donetsk") s = ribbon(s, `Left Donetsk for ${cityLabel(cityId, "en")} in ${s.year}.`, `Виїхали з Донецька до міста ${cityLabel(cityId, "uk")} у ${s.year}.`);
   s = say(s, en, uk);
   if (owned) s = say(s, `You leave the ${ownedName ? ownedName.en.toLowerCase() : "flat"} behind. In ${cityLabel(cityId, "en")} you rent a room.`, `Ви лишаєте ${ownedName ? ownedName.uk.toLowerCase() : "квартиру"}. У місті ${cityLabel(cityId, "uk")} винаймаєте кімнату.`);
+  const found: string[] = [];
+  const foundUk: string[] = [];
   s = {
     ...s,
     people: s.people.map((p) => {
       const comes = p.alive && !p.taken && (p.together || p.relation === "spouse" || p.relation === "engaged" || (p.relation === "child" && p.age < 18));
-      return comes ? { ...p, city: cityId, place } : p;
+      if (!comes) return p;
+      if ((p.relation === "spouse" || p.relation === "engaged") && p.age >= 18 && p.job !== "school" && p.job !== "child" && p.job !== "home" && p.job !== "none") {
+        const pool = ["shop", "cleaner", "factory", "construction", "clerk", "cook", "market"];
+        const next = pool[Math.abs([...p.id].reduce((n, ch) => n + ch.charCodeAt(0), 0)) % pool.length];
+        if (p.relation === "spouse") {
+          found.push(`${p.first} loses the old job and finds work here as a ${jobName(next, "en", p.gender)}.`);
+          foundUk.push(`${p.first} втрачає стару роботу і знаходить тут місце: ${jobName(next, "uk", p.gender)}.`);
+        }
+        return { ...p, city: cityId, place, job: next };
+      }
+      return { ...p, city: cityId, place };
     }),
   };
   const withYou = s.people.filter((p) => p.alive && !p.taken && p.city === cityId && (p.relation === "spouse" || p.relation === "engaged" || p.relation === "child"));
   if (withYou.length) s = say(s, `${withYou.map((p) => p.first).join(", ")} comes with you to ${cityLabel(cityId, "en")}.`, `${withYou.map((p) => p.first).join(", ")} їде з вами до міста ${cityLabel(cityId, "uk")}.`);
+  if (paid || wasStudent || hadSide) {
+    const bits = [
+      paid ? `${jobName(fromJob, "en", s.player.gender)} does not come with you.` : "",
+      wasStudent ? "The university stays in the city you left. You are not enrolled here." : "",
+      hadSide ? `The part-time job (${jobName(fromSide || "none", "en", s.player.gender)}) ends.` : "",
+      `You have to find work again in ${cityLabel(cityId, "en")}.`,
+    ].filter(Boolean);
+    const bitsUk = [
+      paid ? `${jobName(fromJob, "uk", s.player.gender)} з вами не їде.` : "",
+      wasStudent ? "Університет лишається в місті, яке ви покинули. Тут ви не студент." : "",
+      hadSide ? `Підробіток (${jobName(fromSide || "none", "uk", s.player.gender)}) закінчується.` : "",
+      `Роботу в місті ${cityLabel(cityId, "uk")} треба шукати знову.`,
+    ].filter(Boolean);
+    s = say(s, bits.join(" "), bitsUk.join(" "));
+  }
+  if (found.length) s = say(s, found.join(" "), foundUk.join(" "));
   return s;
 }
 function placeNameUk(p: Place) {
@@ -1842,6 +1910,10 @@ function resolveScenario(life: Life, choice: string): Life {
 }
 
 function resolve(life: Life, id: string, choice: string, who?: string): Life {
+  if (id.startsWith("do-")) {
+    if (choice === "back" || choice === "no" || choice === "not") return life;
+    return act(life, id.slice(3), choice);
+  }
   if (id.startsWith("sc-")) return resolveScenario(life, choice);
   if (id.startsWith("wm-")) return resolveWar(life, id.split("-")[3] || "shell", choice);
   if (id === "apr2014") {
@@ -3317,6 +3389,13 @@ export function nextMonth(life: Life): Life {
     bitsEn.push(`Part-time, ${jobName(s.sideJob, "en", s.player.gender)}, pays ${moneyText(s, sideMonth, "en")}.`);
     bitsUk.push(`Підробіток, ${jobName(s.sideJob, "uk", s.player.gender)}, платить ${moneyText(s, sideMonth, "uk")}.`);
   }
+  const homePay = spouseMonthly(s);
+  const earner = spouse(s);
+  if (homePay && earner) {
+    s = stats(s, { money: homePay });
+    bitsEn.push(`${earner.first} brings home ${moneyText(s, homePay, "en")}. Married, so the wages are one purse.`);
+    bitsUk.push(`${earner.first} приносить ${moneyText(s, homePay, "uk")}. Ви в шлюбі, тож зарплати спільні.`);
+  }
   if (s.player.money < -12000 && s.home === "room" && !kept) {
     bitsEn.push("You cannot cover the rent. You lose the room.");
     bitsUk.push("Оренди не покрити. Кімнату забирають.");
@@ -3496,12 +3575,254 @@ function improve(life: Life, id: string): Life {
   ]);
 }
 
-export function act(life: Life, id: string): Life {
-  if (life.dead || life.pending) return life;
+const SCHOOL_IDS = ["classmate", "teacher", "recess", "skip", "examday", "corridor", "assembly", "schoollib", "canteen", "detention", "concert", "walkhome"];
+
+function forks(id: string): Choice[] | null {
+  if (id === "study") return [ch("go", "An hour", "Година"), ch("hard", "All evening", "Весь вечір"), ch("back", "Not now", "Не зараз")];
+  if (id === "train") return [ch("go", "An easy session", "Легке тренування"), ch("hard", "A hard session", "Важке тренування"), ch("back", "Not now", "Не зараз")];
+  if (id === "walk") return [ch("go", "Around the block", "Навколо кварталу"), ch("far", "Further than that", "Далі"), ch("back", "Not now", "Не зараз")];
+  if (id === "homework") return [ch("go", "Do it yourself", "Зробити самому"), ch("copy", "Copy a classmate", "Списати"), ch("skip", "Leave it", "Не робити")];
+  if (id === "play") return [ch("go", "Outside", "Надворі"), ch("in", "Indoors", "Вдома"), ch("back", "Not now", "Не зараз")];
+  if (id === "chores") return [ch("go", "The dishes", "Посуд"), ch("floors", "The floor", "Підлога"), ch("back", "Not now", "Не зараз")];
+  if (id === "haircut") return [ch("go", "A trim", "Підрівняти"), ch("restyle", "Change the cut", "Змінити стрижку"), ch("back", "Not now", "Не зараз")];
+  if (id === "gym") return [ch("go", "A normal session", "Звичайне тренування"), ch("hard", "Push it", "Вижати з себе"), ch("back", "Not now", "Не зараз")];
+  if (id === "surgery") return [ch("go", "Book it", "Записатися"), ch("back", "Back out", "Відмовитися")];
+  if (id === "draw") return [ch("go", "Draw what you saw", "Намалювати, що бачили"), ch("scribble", "Just scribble", "Просто малювати"), ch("back", "Not now", "Не зараз")];
+  if (id === "story") return [ch("go", "Ask someone to read", "Попросити почитати"), ch("tell", "Tell one yourself", "Розказати свою"), ch("back", "Not now", "Не зараз")];
+  if (id === "yard") return [ch("go", "Play in the yard", "Гратися у дворі"), ch("watch", "Watch from the step", "Дивитися зі сходів"), ch("back", "Not now", "Не зараз")];
+  return null;
+}
+
+function offerActivity(life: Life, id: string): Card {
+  const occ = life.place === "Donetsk" && life.year >= 2015;
+  const lesson = occ
+    ? bi("The lesson is the one the administration wrote. The children are still children.", "Урок написала адміністрація. Діти все одно діти.")
+    : bi("An ordinary school day, as ordinary as this year allows.", "Звичайний шкільний день, наскільки цей рік дозволяє.");
+  if (id === "pill") {
+    const you = life.player.gender === "woman";
+    const on = you ? !!life.pill : !!life.partnerPill;
+    return card("do-pill", bi("Birth control", "Контрацепція"), on
+      ? bi("You are on it. You can keep taking it, or stop.", "Ви це приймаєте. Можна продовжити або припинити.")
+      : bi(you ? "You are not on it. You can start, or leave it." : "Ask her to start, or leave it. You can also ask her to stop later.", you ? "Ви це не приймаєте. Можна почати або лишити." : "Попросіть її почати або лишіть. Потім можна попросити припинити."), [
+      ch("on", on ? "Stay on it" : "Go on it", on ? "Лишитись на ній" : "Почати"),
+      ch("off", "Get off it", "Припинити"),
+      ch("back", "Not now", "Не зараз"),
+    ]);
+  }
+  if (id === "classmate") return card("do-classmate", bi("A classmate", "Однокласник"), lesson, [ch("talk", "Talk", "Говорити"), ch("lunch", "Share your lunch", "Поділитися обідом"), ch("quiet", "Stay quiet", "Мовчати")]);
+  if (id === "teacher") return card("do-teacher", bi("After class", "Після уроку"), lesson, [ch("help", "Ask for help", "Попросити допомогти"), ch("argue", "Argue the lesson", "Сперечатися з уроком"), ch("bag", "Pack your bag", "Зібрати рюкзак")]);
+  if (id === "recess") return card("do-recess", bi("Recess", "Перерва"), bi("Ten minutes in the yard.", "Десять хвилин у дворі."), [ch("play", "Play", "Гратися"), ch("alone", "Sit alone", "Сидіти самим"), ch("fight", "Someone starts a fight", "Хтось починає бійку")]);
+  if (id === "skip") return card("do-skip", bi("The next lesson", "Наступний урок"), bi("The bell is about to go.", "Зараз буде дзвоник."), [ch("go", "Go in", "Зайти"), ch("skip", "Skip it", "Прогуляти"), ch("hide", "Hide", "Сховатися")]);
+  if (id === "examday") return card("do-examday", bi("A test", "Контрольна"), occ ? bi("The questions are written in the language of the occupation.", "Питання написані мовою окупації.") : bi("The paper is on the desk.", "Аркуш лежить на парті."), [ch("honest", "Answer it", "Писати"), ch("cheat", "Copy", "Списати"), ch("blank", "Hand it in blank", "Здати порожню")]);
+  if (id === "corridor") return card("do-corridor", bi("The corridor", "Коридор"), bi("Someone is waiting where the teacher cannot see.", "Хтось чекає там, де вчитель не бачить."), [ch("past", "Walk past", "Пройти повз"), ch("stand", "Stand up to them", "Не відступити"), ch("tell", "Tell a teacher", "Сказати вчителю")]);
+  if (id === "assembly") return card("do-assembly", bi("Morning line", "Лінійка"), occ ? bi("The flag in the yard is not the one your parents grew up under.", "Прапор у дворі не той, під яким виросли ваші батьки.") : bi("You stand in rows before the first lesson.", "Ви стоїте в рядах перед першим уроком."), [ch("quiet", "Stand quietly", "Стояти тихо"), ch("whisper", "Whisper", "Шепотіти"), ch("refuse", "Refuse", "Відмовитися")]);
+  if (id === "schoollib") return card("do-schoollib", bi("School library", "Шкільна бібліотека"), bi("The shelves are thinner than they were.", "Полиці тонші, ніж були."), [ch("read", "Read", "Читати"), ch("hide", "Miss a lesson in here", "Пропустити урок тут"), ch("help", "Put books back", "Розставити книжки")]);
+  if (id === "canteen") return card("do-canteen", bi("School lunch", "Шкільний обід"), bi("A tray, if there is food.", "Таця, якщо їжа є."), [ch("eat", "Eat it", "З'їсти"), ch("give", "Give it away", "Віддати"), ch("skip", "Skip it", "Не брати")]);
+  if (id === "detention") return card("do-detention", bi("Kept after school", "Залишили після уроків"), bi("The classroom is empty except for you and a teacher.", "Клас порожній, крім вас і вчителя."), [ch("sit", "Sit it out", "Відсидіти"), ch("sneak", "Try to leave", "Спробувати піти"), ch("work", "Do the extra work", "Зробити додаткове")]);
+  if (id === "concert") return card("do-concert", bi("School concert", "Шкільний концерт"), bi("The hall smells of coats and floor polish.", "У залі пахне пальтами і підлогою."), [ch("sing", "Take part", "Брати участь"), ch("seats", "Sit in the hall", "Сидіти в залі"), ch("refuse", "Refuse", "Відмовитися")]);
+  if (id === "walkhome") return card("do-walkhome", bi("Walk home", "Дорога додому"), bi("School is over. The street is still the street.", "Уроки закінчились. Вулиця все та сама."), [ch("with", "Walk with someone", "Іти з кимось"), ch("alone", "Walk alone", "Іти самим"), ch("long", "Take the long way", "Довша дорога")]);
+  const a = ACTIVITIES.find((x) => x.id === id);
+  return card(`do-${id}`, a ? bi(a.en, a.uk) : bi(id, id), a ? bi(a.den, a.duk) : bi("Do this?", "Зробити це?"), forks(id) ?? [ch("go", "Do it", "Зробити"), ch("back", "Not now", "Не зараз")]);
+}
+
+function classFriend(life: Life, chance: number, okEn: string, okUk: string, noEn: string, noUk: string): Life {
+  const friends = life.people.filter((p) => p.alive && p.relation === "friend").length;
+  const r = roll(life);
+  if (friends >= 8 || r.n > chance) return say(stats(r.life, { happiness: 2 }), noEn, noUk);
+  const made = makePerson(r.life, "friend", Math.max(6, life.player.age + (r.n > 0.5 ? 1 : 0)));
+  made.person.job = made.person.age < 18 ? "school" : made.person.job;
+  const s = { ...made.life, people: [...made.life.people, made.person] };
+  return say(stats(s, { happiness: 3 }), `${okEn} ${made.person.first} ${made.person.last}, ${made.person.age}, will know you after school too.`, `${okUk} ${made.person.first} ${made.person.last}, ${made.person.age}, знатиме вас і після уроків.`);
+}
+
+function schoolAct(life: Life, id: string, mode: string): Life {
+  const occ = life.place === "Donetsk" && life.year >= 2015;
+  if (id === "classmate") {
+    if (mode === "quiet") return say(stats(life, { happiness: -1 }), "You stay in your seat. The person next to you does not learn your name.", "Ви сидите на місці. Сусід по парті не дізнається вашого імені.");
+    if (mode === "lunch") return say(stats(life, { happiness: 3 }), "You split what you brought. It is not much. They remember.", "Ви ділите те, що принесли. Цього небагато. Вони запам'ятають.");
+    return classFriend(life, 0.62, "You talk through the lesson. You make a friend:", "Ви говорите весь урок. З'являється друг:", "You talk. They already have someone to sit with.", "Ви говорите. Їм уже є з ким сидіти.");
+  }
+  if (id === "teacher") {
+    if (mode === "bag") return say(life, "You pack the bag and go. The question stays in your mouth.", "Ви збираєте рюкзак і йдете. Питання лишається в роті.");
+    if (mode === "argue") {
+      if (occ) return say(stats({ ...life, flagged: true }, { happiness: -4, smarts: 1 }), "You argue the lesson. The teacher writes your name down. The textbook does not change.", "Ви сперечаєтесь з уроком. Вчитель записує прізвище. Підручник не змінюється.");
+      return say(stats(life, { smarts: 2, happiness: -1 }), "You argue the lesson. The teacher does not like it. You understand the page better.", "Ви сперечаєтесь з уроком. Вчителю це не подобається. Сторінку ви розумієте краще.");
+    }
+    return say(stats(life, { smarts: 2 }), occ ? "The teacher helps you with the official book. Reading is still reading." : "The teacher stays late and walks you through the page.", occ ? "Вчитель допомагає з офіційною книжкою. Читати — це все одно читати." : "Вчитель лишається і пояснює сторінку.");
+  }
+  if (id === "recess") {
+    if (mode === "alone") return say(stats(life, { happiness: 1 }), "You sit on the step. The game goes on without you. It is quieter.", "Ви сидите на сходах. Гра йде без вас. Так тихіше.");
+    if (mode === "fight") return say(stats(life, { health: -6, happiness: -2 }), "It is a stupid fight. Your lip splits. A teacher pulls you apart and both names go in the book.", "Бійка дурна. Губина тріскається. Вчитель розводить вас, і обидва прізвища йдуть у журнал.");
+    return say(stats(life, { happiness: 4, health: 1 }), "You play until the bell. For ten minutes the war is not the game.", "Ви граєтесь до дзвоника. Десять хвилин війна не є грою.");
+  }
+  if (id === "skip") {
+    if (mode === "go") return say(stats(life, { smarts: 1 }), "You go in. The lesson is dull and you are there for it.", "Ви заходите. Урок нудний, і ви на ньому є.");
+    if (mode === "hide") {
+      const r = roll(life);
+      if (r.n < 0.28) return say(stats(r.life, { happiness: -3 }), "They find you in the toilet. You do the lesson anyway, and you are in trouble.", "Вас знаходять у туалеті. Урок ви все одно робите, і ще маєте неприємності.");
+      return say(stats(r.life, { happiness: 2 }), "You wait it out. Nobody opens the door.", "Ви перечікуєте. Двері ніхто не відчиняє.");
+    }
+    const r = roll(life);
+    if (r.n < 0.34) return say(stats(r.life, { happiness: -4, smarts: -1 }), "You skip it. The teacher notices the empty chair.", "Ви прогулюєте. Вчитель помічає порожній стілець.");
+    return say(stats(r.life, { happiness: 2, smarts: -2 }), "You skip it. The afternoon is yours. The page is not.", "Ви прогулюєте. День ваш. Сторінка — ні.");
+  }
+  if (id === "examday") {
+    if (mode === "blank") return say(stats(life, { happiness: -2, smarts: -1 }), "You hand it in blank. The mark will be what a blank mark is.", "Ви здаєте порожню. Оцінка буде такою, якою буває порожня.");
+    if (mode === "cheat") {
+      const r = roll(life);
+      if (r.n < 0.4) return say(stats(r.life, { happiness: -5, smarts: -1 }), "The teacher sees two notebooks with the same mistake. Yours is taken.", "Вчитель бачить два зошити з тією самою помилкою. Ваш забирають.");
+      return say(stats(r.life, { happiness: 1 }), "You copy it and the mark is fine. You still do not know the page.", "Ви списуєте, і оцінка нормальна. Сторінку ви все одно не знаєте.");
+    }
+    return say(stats(life, { smarts: 2, happiness: -1 }), occ ? "You answer what they asked. Some of it is not what you were told at home." : "You answer it yourself. Some of it sticks.", occ ? "Ви пишете те, що спитали. Частина — не те, що вам казали вдома." : "Ви пишете самі. Частина лишається.");
+  }
+  if (id === "corridor") {
+    if (mode === "past") return say(life, "You walk past. They laugh at your back. You keep the bag.", "Ви проходите повз. Вони сміються в спину. Рюкзак ви не віддаєте.");
+    if (mode === "tell") return say(stats(life, { happiness: -1, smarts: 1 }), "You tell a teacher. The corridor is watched for a week. The person knows it was you.", "Ви кажете вчителю. Коридор тиждень під наглядом. Та людина знає, що це були ви.");
+    return say(stats(life, { health: -4, happiness: 2 }), "You do not move. You get shoved. You do not give them the bag.", "Ви не відступаєте. Вас штовхають. Рюкзак ви не віддаєте.");
+  }
+  if (id === "assembly") {
+    if (mode === "whisper") {
+      const r = roll(life);
+      if (r.n < 0.25) return say(stats(r.life, { happiness: -2 }), "A teacher hears you. You stand out for the rest of the line.", "Вчитель чує. Решту лінійки ви стоїте окремо.");
+      return say(stats(r.life, { happiness: 2 }), "You whisper. The person next to you almost laughs. The line ends.", "Ви шепочете. Сусід ледь не сміється. Лінійка закінчується.");
+    }
+    if (mode === "refuse") {
+      if (occ) return say(stats({ ...life, flagged: true }, { happiness: -5 }), "You do not sing. They write the name. You are still standing in the same yard.", "Ви не співаєте. Прізвище записують. Ви все ще стоїте в тому самому дворі.");
+      return say(stats(life, { happiness: 1 }), "You stay quiet through it. In this school, nobody makes a case of it.", "Ви мовчите. У цій школі з цього не роблять справи.");
+    }
+    return say(stats(life, { happiness: occ ? -2 : 0 }), occ ? "You stand through a flag that is not yours. The bell is a relief." : "You stand in the line. Then the day starts.", occ ? "Ви стоїте під прапором, який не ваш. Дзвоник — полегшення." : "Ви стоїте в лінійці. Потім починається день.");
+  }
+  if (id === "schoollib") {
+    if (mode === "hide") return say(stats(life, { happiness: 2, smarts: 1 }), "You miss a lesson between the shelves. The librarian pretends not to count you.", "Ви пропускаєте урок між полицями. Бібліотекарка робить вигляд, що вас не рахує.");
+    if (mode === "help") return classFriend(life, 0.35, "You put the books back. The librarian talks to you like a person.", "Ви розставляєте книжки. Бібліотекарка говорить з вами як з людиною.", "You put the books back. It is a quiet hour.", "Ви розставляєте книжки. Година тиха.");
+    return say(stats(life, { smarts: 2, happiness: 1 }), occ ? "You read what is still on the shelf. Some of the old books are gone." : "You read until the bell. The page is better than the corridor.", occ ? "Ви читаєте те, що ще на полиці. Частини старих книжок уже немає." : "Ви читаєте до дзвоника. Сторінка краща за коридор.");
+  }
+  if (id === "canteen") {
+    if (mode === "give") return say(stats(life, { happiness: 3, health: -1 }), "You give the tray away. You are hungry later. They are not.", "Ви віддаєте тацю. Потім голодні ви. Вони — ні.");
+    if (mode === "skip") return say(stats(life, { happiness: -1, health: -1 }), "You skip it. By the last lesson your stomach is the loudest thing in the room.", "Ви не берете. До останнього уроку шлунок — найгучніше в класі.");
+    return say(stats(life, { health: 1, happiness: 1 }), "You eat what they put on the tray. It is hot. That is the review.", "Ви їсте те, що поклали. Воно гаряче. Це і є відгук.");
+  }
+  if (id === "detention") {
+    if (mode === "sneak") {
+      const r = roll(life);
+      if (r.n < 0.5) return say(stats(r.life, { happiness: -4 }), "You get as far as the door. The teacher is already there.", "Ви доходите до дверей. Вчитель уже там.");
+      return say(stats(r.life, { happiness: 2 }), "You leave while they are in the corridor. Tomorrow will be worse if they notice.", "Ви виходите, поки вони в коридорі. Завтра буде гірше, якщо помітять.");
+    }
+    if (mode === "work") return say(stats(life, { smarts: 2, happiness: -1 }), "You do the extra page. It is boring and it counts.", "Ви робите додаткову сторінку. Нудно, і це зараховується.");
+    return say(stats(life, { happiness: -2, smarts: 1 }), "You sit until the clock says you can go. The classroom ticks.", "Ви сидите, поки годинник не відпустить. Клас цокає.");
+  }
+  if (id === "concert") {
+    if (mode === "seats") return say(stats(life, { happiness: 2 }), "You sit in the hall. Someone's parent cries at the wrong moment. It is still a good hour.", "Ви сидите в залі. Чиясь мама плаче невчасно. Година все одно добра.");
+    if (mode === "refuse") return say(stats(life, { happiness: -1 }), "You will not go on. A teacher is annoyed. You watch from the side.", "Ви не виходите. Вчитель дратується. Ви дивитеся збоку.");
+    return say(stats(life, { happiness: 4 }), "You stand up and do your part. For a few minutes the room is only a school.", "Ви виходите і робите свою частину. Кілька хвилин кімната — просто школа.");
+  }
+  if (mode === "alone") {
+    let s = stats(life, { happiness: 1 });
+    s = streetRisk(s);
+    if (s.dead) return s;
+    return say(s, "You walk home alone. The bag is heavy and nobody talks.", "Ви йдете додому самі. Рюкзак важкий, і ніхто не говорить.");
+  }
+  if (mode === "long") {
+    let s = stats(life, { happiness: 2 });
+    s = streetRisk(s);
+    if (s.dead) return s;
+    return say(s, "You take the long way. You see more of the district than the lesson taught.", "Ви йдете довшою дорогою. Району бачите більше, ніж навчив урок.");
+  }
+  return classFriend(life, 0.55, "You walk home with", "Ви йдете додому з", "You walk with someone as far as the corner. Then you split.", "Ви йдете з кимось до рогу. Потім розходитесь.");
+}
+
+function pillAct(life: Life, mode: string): Life {
+  if (life.player.age < 12) return say(life, "Not at this age.", "Не в цьому віці.");
+  const you = life.player.gender === "woman";
+  const partner = romantic(life);
+  const her = !you && partner?.gender === "woman" ? partner : undefined;
+  if (!you && !her) return say(life, "There is nobody here who can take it. Ask a partner, if you have one.", "Немає кому це приймати. Попросіть партнера, якщо він є.");
+  if (mode === "off") {
+    if (you) {
+      if (!life.pill) return say(life, "You are not on it. There is nothing to stop.", "Ви це не приймаєте. Припиняти нічого.");
+      return say({ ...life, pill: false }, "You stop. A pregnancy is more likely now. That was the choice.", "Ви припиняєте. Вагітність тепер імовірніша. Це і був вибір.");
+    }
+    if (!life.partnerPill || life.partnerPill !== her!.id) return say(life, `${her!.first} is not on it.`, `${her!.first} це не приймає.`);
+    return say({ ...life, partnerPill: null }, `${her!.first} stops, because you asked. A pregnancy is more likely now.`, `${her!.first} припиняє, бо ви попросили. Вагітність тепер імовірніша.`);
+  }
+  if (you) {
+    const cost = price(life, 0.18);
+    if (life.player.money < cost) return say(life, `Birth control is ${moneyText(life, cost)}. You don't have it.`, `Контрацепція коштує ${moneyText(life, cost)}. У вас цього немає.`);
+    if (life.pill) return say(stats(life, { money: -cost }), "You stay on it. Another packet. It still fails sometimes.", "Ви лишаєтесь на ній. Ще одна упаковка. Інколи вона все одно не спрацьовує.");
+    return say(stats({ ...life, pill: true }, { money: -cost }), "You start. A pregnancy is less likely now. It is not impossible.", "Ви починаєте. Вагітність тепер менш імовірна. Не неможлива.");
+  }
+  if (her!.love < 42) return say(patchPerson(life, her!.id, (q) => ({ ...q, love: clamp(q.love - 3) })), `${her!.first} says no. It is too soon to ask.`, `${her!.first} каже ні. Питати ще рано.`);
+  if (life.partnerPill === her!.id) return say(life, `${her!.first} is already on it.`, `${her!.first} уже це приймає.`);
+  const r = roll(life);
+  if (r.n < 0.68) return say({ ...r.life, partnerPill: her!.id }, `${her!.first} agrees and starts. It can still fail.`, `${her!.first} погоджується і починає. Це все ще може не спрацювати.`);
+  return say(patchPerson(r.life, her!.id, (q) => ({ ...q, love: clamp(q.love - 2) })), `${her!.first} says she will not.`, `${her!.first} каже, що не буде.`);
+}
+
+function vary(life: Life, id: string, mode: string): Life | null {
+  if (SCHOOL_IDS.includes(id)) return schoolAct(life, id, mode);
+  if (id === "pill") return pillAct(life, mode === "go" ? "on" : mode);
+  if (id === "draw") {
+    if (mode === "scribble") return say(stats(life, { happiness: 3 }), "You scribble until the page is full. Nobody asks what it is.", "Ви малюєте, поки сторінка не заповниться. Ніхто не питає, що це.");
+    return say(stats(life, { happiness: 3, smarts: 1 }), "You draw the room, or the yard, or a person you know. It looks like what you meant.", "Ви малюєте кімнату, двір або знайому людину. Схоже на те, що ви хотіли.");
+  }
+  if (id === "story") {
+    if (mode === "tell") return say(stats(life, { happiness: 3, smarts: 1 }), "You tell a story. The adult listening does not correct it.", "Ви розповідаєте історію. Дорослий, який слухає, не виправляє.");
+    return say(stats(life, { happiness: 3, smarts: 1 }), "Someone reads to you. You ask for the same page again.", "Вам читають. Ви просите ту саму сторінку ще раз.");
+  }
+  if (id === "yard") {
+    if (mode === "watch") return say(stats(life, { happiness: 1 }), "You sit on the step and watch. An adult stays in the doorway.", "Ви сидите на сходах і дивитеся. Дорослий лишається у дверях.");
+    return say(stats(life, { happiness: 4, health: 1 }), "You play in the yard. Someone calls you in before it gets dark.", "Ви граєтесь у дворі. Вас кличуть, поки не стемніло.");
+  }
+  if (id === "study" && mode === "hard") return say(stats(life, { smarts: 5, happiness: -3, health: -1 }), "You stay with it until the room is dark. More of it stays. You are tired.", "Ви сидите над цим, поки в кімнаті не темно. Більше лишається. Ви втомлені.");
+  if (id === "train" && mode === "hard") {
+    let s = stats(life, { health: 6, happiness: -1, looks: 1 });
+    s = streetRisk(s);
+    if (s.dead) return s;
+    const r = roll(s);
+    if (r.n < 0.16) return say(stats(r.life, { health: -8 }), "You push it and something pulls. You limp for a week.", "Ви тинете на себе, і щось смикає. Тиждень кульгаєте.");
+    return say(s, "You train until your arms shake. It was the hard session.", "Ви тренуєтесь, поки руки не тремтять. Це було важке тренування.");
+  }
+  if (id === "walk" && mode === "far") {
+    let s = stats(life, { happiness: 2, health: 2 });
+    s = streetRisk(s);
+    if (s.dead) return s;
+    s = streetRisk(s);
+    if (s.dead) return s;
+    return say(s, "You walk further than the block. You come back the same way.", "Ви йдете далі за квартал. Повертаєтесь тією самою дорогою.");
+  }
+  if (id === "homework" && mode === "copy") {
+    const r = roll(life);
+    if (r.n < 0.38) return say(stats(r.life, { happiness: -4, smarts: -1 }), "The teacher sees the same sentence in two notebooks.", "Вчитель бачить те саме речення у двох зошитах.");
+    return say(stats(r.life, { happiness: 1 }), "You copy it. The mark is fine. You do not know the page.", "Ви списуєте. Оцінка нормальна. Сторінку ви не знаєте.");
+  }
+  if (id === "homework" && mode === "skip") return say(stats(life, { happiness: 1, smarts: -1 }), "You leave it. Tomorrow the teacher will ask.", "Ви не робите. Завтра вчитель спитає.");
+  if (id === "play" && mode === "in") return say(stats(life, { happiness: 4 }), "You play on the floor. The street stays outside.", "Ви граєтесь на підлозі. Вулиця лишається надворі.");
+  if (id === "chores" && mode === "floors") return say(stats(life, { happiness: 2 }), "You sweep. The room looks like someone lives in it.", "Ви метете. Кімната виглядає так, ніби в ній хтось живе.");
+  if (id === "haircut" && mode === "restyle") {
+    const cutCost = price(life, 0.12);
+    if (life.player.money < cutCost) return say(life, `Changing the cut is ${moneyText(life, cutCost)}. You don't have it.`, `Змінити стрижку коштує ${moneyText(life, cutCost)}. У вас цього немає.`);
+    const list = life.player.gender === "woman" ? HAIR_WOMEN : HAIR_MEN;
+    const at = Math.max(0, list.indexOf(life.player.hairStyle as HairStyle));
+    const next = list[(at + 1) % list.length];
+    return say(stats({ ...life, player: { ...life.player, hairStyle: next } }, { looks: 2, happiness: 1, money: -cutCost }), "You change the cut. The mirror takes a second to agree.", "Ви змінюєте стрижку. Дзеркалу потрібна секунда, щоб погодитися.");
+  }
+  if (id === "gym" && mode === "hard") {
+    const cost = price(life, 0.35);
+    if (life.player.money < cost) return say(life, `The gym is ${moneyText(life, cost)}. You don't have it.`, `Зал коштує ${moneyText(life, cost)}. У вас цього немає.`);
+    const r = roll(stats(life, { money: -cost, health: 8, looks: 2, happiness: -1 }));
+    if (r.n < 0.12) return say(stats(r.life, { health: -6 }), "You push it and you strain something. The month's fee is still paid.", "Ви тинете на себе і щось тягне. Внесок за місяць усе одно сплачено.");
+    return say(r.life, "You stay until the gym closes. You are sore in a way you chose.", "Ви лишаєтесь, поки зал не зачинять. Біль такий, який ви обрали.");
+  }
+  return null;
+}
+
+export function act(life: Life, id: string, mode?: string): Life {
+  if (life.dead || (life.pending && !mode)) return life;
   const age = life.player.age;
-  if (age < 6 && !["nap", "play", "rest", "clinic", "wash"].includes(id)) {
+  if (age < 6 && !["nap", "play", "rest", "clinic", "wash", "draw", "story", "yard"].includes(id)) {
     return say(life, "You are too young for that. Sleep, play, or stay with whoever is looking after you.", "Ви замалі для цього. Спіть, грайтесь або будьте з тим, хто вас доглядає.");
   }
+  if ((age < 6 || age >= 18) && SCHOOL_IDS.includes(id)) return say(life, "That is a school day, and you are not in school.", "Це шкільний день, а ви не в школі.");
   if (age < 10 && id === "date") return say(life, "Not yet. Dating starts at 10. Nothing else that comes with it.", "Ще ні. Побачення — з 10. І нічого, що з ними йде.");
   if (age < 13 && ["leave", "papers", "market", "overtime", "oddjob", "tutor", "square", "go-out"].includes(id)) {
     return say(life, "Not at your age. School, homework, a friend, the courtyard.", "Не у вашому віці. Школа, завдання, друг, двір.");
@@ -3509,6 +3830,9 @@ export function act(life: Life, id: string): Life {
   if (age < 16 && (id === "leave" || id === "papers")) {
     return say(life, "You are still in school. That decision is not yours yet.", "Ви ще в школі. Це рішення ще не ваше.");
   }
+  if (!mode && id !== "leave" && id !== "date") return { ...life, pending: offerActivity(life, id) };
+  const varied = vary(life, id, mode || "go");
+  if (varied) return varied;
   if (id === "play") {
     if (age > 12) return say(life, "You are past the age when play is the whole afternoon.", "Ви вже не в тому віці, коли гра — це весь день.");
     return say(stats(life, { happiness: 5, health: 1 }), "You play until someone calls you in.", "Ви граєтесь, поки вас не кличуть.");

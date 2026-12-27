@@ -49,6 +49,7 @@ import {
   randomName,
   rentOf,
   salaryOf,
+  spouseMonthly,
   setLang,
   setPace,
   setPapers,
@@ -431,8 +432,11 @@ export function GameApp() {
       ) : null}
 
       {life.pending && !popup && !story ? (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 px-4 py-6">
-          <div className="max-h-full w-full overflow-y-auto rounded-3xl bg-white p-5 shadow-xl">
+        <div className="absolute inset-0 z-20 flex items-end justify-center bg-[#0b2d5c]/55 px-0 backdrop-blur-[2px] sm:items-center sm:px-4">
+          <div className="max-h-[92%] w-full overflow-y-auto rounded-t-[28px] bg-[#f6f3ec] shadow-2xl sm:max-w-[420px] sm:rounded-[28px]">
+            <div className="h-1.5 bg-[#0057B8]" />
+            <div className="h-1 bg-[#FFD500]" />
+            <div className="px-5 pt-4 pb-[max(18px,env(safe-area-inset-bottom))]">
             {life.pending.kind === "name" ? (
               <>
                 <div className="flex flex-col items-center">
@@ -487,18 +491,19 @@ export function GameApp() {
               </>
             ) : (
               <>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#8c3b32]">{monthName(life.month, L)} {life.year}</p>
-                <h2 className="mt-1 font-serif text-2xl">{textOf(L, life.pending.title)}</h2>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#0057B8]">{monthName(life.month, L)} {life.year}</p>
+                <h2 className="mt-1 font-serif text-[28px] leading-tight">{textOf(L, life.pending.title)}</h2>
                 {life.pending.id === "date" ? <DateLook life={life} /> : null}
-                <p className="mt-3 whitespace-pre-wrap text-[16px] leading-relaxed">{textOf(L, life.pending.body)}</p>
+                <p className="mt-3 whitespace-pre-wrap rounded-2xl bg-white px-4 py-3 text-[16px] leading-relaxed shadow-sm">{textOf(L, life.pending.body)}</p>
                 {life.pending.source ? <p className="mt-3 text-xs leading-relaxed text-black/45">{textOf(L, life.pending.source)}</p> : null}
-                <div className="mt-4 space-y-2">
+                <div className="mt-4 grid grid-cols-1 gap-2">
                   {life.pending.choices.map((c) => (
-                    <button key={c.id} className="w-full rounded-2xl border border-black/10 bg-[#eef3fa] px-4 py-3 text-left text-[16px] leading-snug" onClick={() => update((s) => choose(s, c.id))}>{textOf(L, c)}</button>
+                    <button key={c.id} className="w-full rounded-2xl border border-[#0057B8]/15 bg-white px-4 py-3.5 text-left text-[16px] font-semibold leading-snug shadow-sm active:scale-[0.99]" onClick={() => update((s) => choose(s, c.id))}>{textOf(L, c)}</button>
                   ))}
                 </div>
               </>
             )}
+            </div>
           </div>
         </div>
       ) : null}
@@ -512,14 +517,19 @@ export function GameApp() {
         </div>
       ) : null}
       {result ? (
-        <div className="absolute inset-0 z-40 flex items-end justify-center bg-black/55 px-0 pb-0">
-          <div className="max-h-[88%] w-full overflow-y-auto rounded-t-3xl bg-white px-5 pt-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{monthName(result.month || life.month, L)} {result.year}</p>
-            <p className="mt-3 whitespace-pre-wrap text-[18px] leading-relaxed">{textOf(L, result)}</p>
-            <button type="button" className="mt-5 w-full rounded-2xl bg-[#0057B8] px-4 py-3.5 text-[17px] font-semibold text-white" onClick={() => setResultQ((q) => q.slice(1))}>{ui(L, "ok")}</button>
+        <div className="absolute inset-0 z-40 flex items-end justify-center bg-[#0b2d5c]/60 backdrop-blur-[2px]">
+          <div className="max-h-[88%] w-full overflow-y-auto rounded-t-[28px] bg-[#f6f3ec] shadow-2xl">
+            <div className="h-1.5 bg-[#0057B8]" />
+            <div className="h-1 bg-[#FFD500]" />
+            <div className="px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">
+              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-black/15" />
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#0057B8]">{monthName(result.month || life.month, L)} {result.year}</p>
+              <p className="mt-3 rounded-2xl bg-white px-4 py-4 text-[18px] leading-relaxed shadow-sm">{textOf(L, result)}</p>
+              <button type="button" className="mt-4 w-full rounded-2xl bg-[#0057B8] px-4 py-3.5 text-[17px] font-semibold text-white" onClick={() => setResultQ((q) => q.slice(1))}>{ui(L, "ok")}</button>
+            </div>
           </div>
         </div>
-      ) : waitingOnLog ? <div className="absolute inset-0 z-40 bg-black/40" /> : null}
+      ) : waitingOnLog ? <div className="absolute inset-0 z-40 bg-[#0b2d5c]/35" /> : null}
     </Shell>
   );
 }
@@ -570,6 +580,7 @@ function LifeHome({ life, onSettings, onPlace, onStory, onWork, onStudy, onPeopl
           <Stat label={ui(L, "looks")} word={statWord("looks", life.player.looks, L, g)} value={life.player.looks} light compact />
         </div>
         <p className="mt-2 truncate text-[13px] leading-snug text-white/90">{jobLine}</p>
+        {spouseMonthly(life) > 0 && spouse(life) ? <p className="truncate text-[12px] text-[#FFD500]">{spouse(life)?.first}: {moneyText(life, spouseMonthly(life))} {L === "uk" ? "· спільні" : "· shared"}</p> : null}
         {life.ill ? <p className="text-[13px] font-semibold text-[#FFD500]">{L === "uk" ? "Хвороба" : "Ill"}: {illName(life.ill, L)}</p> : null}
         {life.pregnant ? (
           <p className="text-[13px] font-semibold text-[#FFD500]">
@@ -915,7 +926,12 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
 }
 
 function fitsAge(id: string, age: number) {
-  if (age < 6) return ["nap", "play", "rest", "clinic", "wash"].includes(id);
+  const school = ["classmate", "teacher", "recess", "skip", "examday", "corridor", "assembly", "schoollib", "canteen", "detention", "concert", "walkhome"];
+  if (school.includes(id)) return age >= 6 && age < 18;
+  if (id === "draw") return age < 11;
+  if (id === "story") return age < 9;
+  if (id === "yard") return age < 8;
+  if (age < 6) return ["nap", "play", "rest", "clinic", "wash", "draw", "story", "yard"].includes(id);
   if (id === "date") return age >= 10;
   if (id === "surgery" || id === "dentist") return age >= 18;
   if (id === "classes") return age >= 16;
@@ -931,7 +947,7 @@ function fitsAge(id: string, age: number) {
 
 function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
   const L = life.lang;
-  const [section, setSection] = useState<null | "clubs" | "self" | "people" | "money" | "city" | "boost">(null);
+  const [section, setSection] = useState<null | "clubs" | "self" | "people" | "money" | "city" | "boost" | "school">(null);
   const titles = {
     clubs: ui(L, "clubs"),
     self: ui(L, "self"),
@@ -939,9 +955,11 @@ function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; on
     money: ui(L, "money"),
     city: ui(L, "city"),
     boost: ui(L, "improve"),
+    school: L === "uk" ? "Школа" : "School",
   };
   if (!section) {
-    const rows: { id: "clubs" | "self" | "boost" | "people" | "money" | "city"; title: string; detail: string }[] = [
+    const rows: { id: "clubs" | "school" | "self" | "boost" | "people" | "money" | "city"; title: string; detail: string }[] = [
+      ...(life.player.age >= 6 && life.player.age < 18 ? [{ id: "school" as const, title: L === "uk" ? "Школа" : "School", detail: L === "uk" ? "Уроки, однокласники, дорога додому" : "Lessons, classmates, the walk home" }] : []),
       { id: "clubs", title: ui(L, "clubs"), detail: L === "uk" ? "Спорт і гуртки. Спершу записатися." : "Sports and circles. Join first." },
       { id: "boost", title: ui(L, "improve"), detail: L === "uk" ? "Розум, здоров'я, зовнішність. Дещо дуже дороге." : "Smarts, health, looks. Some of it is very expensive." },
       { id: "self", title: ui(L, "self"), detail: L === "uk" ? "Лікар, їжа, одяг, сон" : "Clinic, food, clothes, sleep" },
@@ -988,7 +1006,7 @@ function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; on
         <div className="space-y-2">
           {ACTIVITIES.filter((a) => a.group === section && fitsAge(a.id, life.player.age)).map((a) => (
             <button key={a.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => act(s, a.id))}>
-              <span className="block text-[16px]">{L === "uk" ? a.uk : a.en}</span>
+              <span className="block text-[16px]">{L === "uk" ? a.uk : a.en}{a.id === "pill" && life.pill ? (L === "uk" ? " · приймаєте" : " · on it") : ""}</span>
               <span className="block text-sm text-black/50">{L === "uk" ? a.duk : a.den}</span>
             </button>
           ))}
@@ -1016,7 +1034,7 @@ function Stat({ label, word, value, light = false, compact = false }: { label: s
   );
 }
 function Shell({ children }: { children: ReactNode }) {
-  return <div className="min-h-dvh bg-[#dbe7f5] text-[#17241c]"><div className="relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-[#f4f7fb] shadow-2xl">{children}</div></div>;
+  return <div className="min-h-dvh bg-[#c5d7ee] text-[#17241c]"><div className="relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-[#f3f6fb] shadow-2xl">{children}</div></div>;
 }
 function Sub({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
   return (
