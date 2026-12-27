@@ -115,7 +115,11 @@ function loadSave(): Life | null {
     life.logSeq = life.logSeq ?? life.log.reduce((m, line) => Math.max(m, line.seq ?? 0), 0);
     life.city = life.city || life.place;
     life.property = life.property ?? null;
-    life.people = life.people.map((p) => ({ ...p, city: p.city || life.city, place: p.place || life.place }));
+    life.people = life.people.map((p) => {
+      if (p.city) return p;
+      const withYou = p.together || p.relation === "spouse" || p.relation === "engaged" || (p.relation === "child" && p.age < 18);
+      return { ...p, city: withYou ? life.city : "Donetsk", place: withYou ? life.place : "Donetsk" };
+    });
     return life;
   } catch {
     return null;
