@@ -1200,10 +1200,7 @@ export function newLife(input: {
     job: age < 6 ? "child" : young ? "school" : "none",
     sideJob: "none", jobYears: 0, jobMonths: 0, place: "Donetsk", home: "room", car: false, clubs: [],
     actionsLeft: 99, used: [], log: [], pending: null, queue: [], dead: false, deathReason: null, seen: [],
-    ribbon: [bi(
-      `${age}, ${young ? "with your parents" : "alone"}, in a room in Kalininskyi, Donetsk, April 2014.`,
-      `${age}, ${young ? "з батьками" : "самі"}, кімната в Калінінському районі Донецька, квітень 2014.`,
-    )],
+    ribbon: [bi("April 2014. Kalininskyi, Donetsk.", "Квітень 2014. Калінінський район, Донецьк.")],
     university: false, major: null, documents: true, flagged: false, garnish: 0, collaborator: false,
     papers: "ua",
     languages: ["ru"],
@@ -1227,35 +1224,147 @@ export function newLife(input: {
     looks: Math.floor(r.n * 20) - 6,
     money: age < 13 ? 0 : Math.floor(r.n * 4000) - 1200,
   });
-  if (young) {
-    const stem = surnameStem(life.player.last);
-    const familyMan = lastNameFor("man", stem);
-    const familyWoman = lastNameFor("woman", stem);
-    life = { ...life, player: { ...life.player, last: life.player.gender === "man" ? familyMan : familyWoman } };
-    const mom = makePerson(life, "parent", Math.max(19, age + 22), "woman");
-    life = mom.life;
-    life = { ...life, people: [...life.people, { ...mom.person, last: familyWoman, love: 74, closeness: 68, job: "shop" }] };
-    const dad = makePerson(life, "parent", Math.max(21, age + 25), "man");
-    life = dad.life;
-    life = { ...life, people: [...life.people, { ...dad.person, last: familyMan, love: 60, closeness: 48, job: "factory" }] };
-  }
+  life = giveParents(life);
   life = giveSiblings(life, surnameStem(life.player.last));
-  return enqueue(life, openingCard(life));
+  life = { ...life, ribbon: [familyRibbon(life)] };
+  return enqueue(life, finishOpening(life, openingCard(life)));
+}
+
+function giveParents(life: Life): Life {
+  let s = life;
+  const stem = surnameStem(s.player.last);
+  const familyMan = lastNameFor("man", stem);
+  const familyWoman = lastNameFor("woman", stem);
+  s = { ...s, player: { ...s.player, last: s.player.gender === "man" ? familyMan : familyWoman } };
+  const r = roll(s);
+  s = r.life;
+  const single = r.n < 0.3;
+  const r2 = roll(s);
+  s = r2.life;
+  const momOnly = r2.n < 0.72;
+  const wantMom = !single || momOnly;
+  const wantDad = !single || !momOnly;
+  if (wantMom) s = addParent(s, "woman", familyWoman, 19);
+  if (wantDad) s = addParent(s, "man", familyMan, 21);
+  return s;
+}
+
+function addParent(life: Life, gender: Gender, last: string, gapMin: number): Life {
+  const r = roll(life);
+  let s = r.life;
+  const atBirth = gapMin + Math.floor(r.n * 13);
+  const age = s.player.age + atBirth;
+  const made = makePerson(s, "parent", age, gender);
+  s = made.life;
+  const dead = age >= 90;
+  const old = age >= 64;
+  return {
+    ...s,
+    people: [...s.people, {
+      ...made.person,
+      last,
+      love: gender === "woman" ? 74 : 62,
+      closeness: gender === "woman" ? 68 : 50,
+      job: dead ? "none" : old ? "home" : gender === "woman" ? "shop" : "factory",
+      alive: !dead,
+      together: s.player.age < 18 && !dead,
+    }],
+  };
+}
+
+function familyNote(life: Life): Bi {
+  const mom = life.people.find((p) => p.relation === "parent" && p.gender === "woman");
+  const dad = life.people.find((p) => p.relation === "parent" && p.gender === "man");
+  const sibs = life.people.filter((p) => p.relation === "sibling");
+  const home = life.player.age < 18;
+  let en = "";
+  let uk = "";
+  if (mom && dad) {
+    if (!mom.alive && !dad.alive) {
+      en = "Both of your parents are already dead.";
+      uk = "Обох батьків уже немає.";
+    } else if (!mom.alive) {
+      en = `Your father is ${dad.first} ${dad.last}. Your mother is dead.`;
+      uk = `Батько — ${dad.first} ${dad.last}. Матері вже немає.`;
+    } else if (!dad.alive) {
+      en = `Your mother is ${mom.first} ${mom.last}. Your father is dead.`;
+      uk = `Мати — ${mom.first} ${mom.last}. Батька вже немає.`;
+    } else if (home) {
+      en = `You live with your mother ${mom.first} and your father ${dad.first}.`;
+      uk = `Ви живете з мамою ${mom.first} і татом ${dad.first}.`;
+    } else {
+      en = `Your mother is ${mom.first} ${mom.last}. Your father is ${dad.first} ${dad.last}.`;
+      uk = `Мати — ${mom.first} ${mom.last}. Батько — ${dad.first} ${dad.last}.`;
+    }
+  } else if (mom) {
+    if (!mom.alive) {
+      en = "Your mother raised you alone. She is dead.";
+      uk = "Вас виростила мати. Її вже немає.";
+    } else if (home) {
+      en = `You live with your mother, ${mom.first}. There is no father in the house.`;
+      uk = `Ви живете з мамою, ${mom.first}. Батька в хаті немає.`;
+    } else {
+      en = `Your mother, ${mom.first} ${mom.last}, raised you alone.`;
+      uk = `Вас виростила мати, ${mom.first} ${mom.last}. Батька в хаті не було.`;
+    }
+  } else if (dad) {
+    if (!dad.alive) {
+      en = "Your father raised you alone. He is dead.";
+      uk = "Вас виростив батько. Його вже немає.";
+    } else if (home) {
+      en = `You live with your father, ${dad.first}. There is no mother in the house.`;
+      uk = `Ви живете з татом, ${dad.first}. Матері в хаті немає.`;
+    } else {
+      en = `Your father, ${dad.first} ${dad.last}, raised you alone.`;
+      uk = `Вас виростив батько, ${dad.first} ${dad.last}. Матері в хаті не було.`;
+    }
+  }
+  const sibEn = sibs.length === 0
+    ? "You have no brothers or sisters."
+    : sibs.length === 1
+      ? `You have one ${sibs[0].gender === "woman" ? "sister" : "brother"}, ${sibs[0].first}, ${sibs[0].age}.`
+      : `You have ${sibs.length} siblings: ${sibs.map((p) => `${p.first} (${p.age})`).join(", ")}.`;
+  const sibUk = sibs.length === 0
+    ? "Братів і сестер немає."
+    : sibs.length === 1
+      ? `У вас ${sibs[0].gender === "woman" ? "сестра" : "брат"} ${sibs[0].first}, ${sibs[0].age}.`
+      : `Братів і сестер: ${sibs.length} — ${sibs.map((p) => `${p.first} (${p.age})`).join(", ")}.`;
+  return bi(`${en} ${sibEn}`, `${uk} ${sibUk}`);
+}
+
+function familyRibbon(life: Life): Bi {
+  const mom = life.people.some((p) => p.alive && p.relation === "parent" && p.gender === "woman");
+  const dad = life.people.some((p) => p.alive && p.relation === "parent" && p.gender === "man");
+  const age = life.player.age;
+  if (age < 18 && mom && dad) return bi(`${age}, with your parents, Kalininskyi, April 2014.`, `${age}, з батьками, Калінінський, квітень 2014.`);
+  if (age < 18 && mom) return bi(`${age}, with your mother, Kalininskyi, April 2014.`, `${age}, з мамою, Калінінський, квітень 2014.`);
+  if (age < 18 && dad) return bi(`${age}, with your father, Kalininskyi, April 2014.`, `${age}, з татом, Калінінський, квітень 2014.`);
+  if (mom && dad) return bi(`${age}. Your parents are in Donetsk. A room in Kalininskyi, April 2014.`, `${age}. Батьки в Донецьку. Кімната в Калінінському, квітень 2014.`);
+  if (mom) return bi(`${age}. Your mother raised you. A room in Kalininskyi, April 2014.`, `${age}. Вас виростила мати. Кімната в Калінінському, квітень 2014.`);
+  if (dad) return bi(`${age}. Your father raised you. A room in Kalininskyi, April 2014.`, `${age}. Вас виростив батько. Кімната в Калінінському, квітень 2014.`);
+  return bi(`${age}, Kalininskyi, Donetsk, April 2014.`, `${age}, Калінінський район Донецька, квітень 2014.`);
+}
+
+function finishOpening(life: Life, c: Card): Card {
+  const note = familyNote(life);
+  return { ...c, body: bi(`${c.body.en}\n\n${note.en}`, `${c.body.uk}\n\n${note.uk}`) };
 }
 
 function giveSiblings(life: Life, stem: string): Life {
   let s = life;
   const r0 = roll(s);
   s = r0.life;
-  const n = s.player.age < 18 ? (r0.n < 0.35 ? 2 : 1) : 1;
+  const n = r0.n < 0.4 ? 0 : r0.n < 0.75 ? 1 : r0.n < 0.93 ? 2 : 3;
+  const youngestParent = s.people.filter((p) => p.relation === "parent").reduce((m, p) => Math.min(m, p.age), 200);
   for (let i = 0; i < n; i++) {
     const r = roll(s);
     s = r.life;
-    const older = r.n > 0.42;
-    const gap = 2 + (Math.floor(r.n * 1000) % 6);
+    const older = r.n > 0.45;
+    const gap = 1 + (Math.floor(r.n * 1000) % 8);
     let age = older ? s.player.age + gap : Math.max(0, s.player.age - gap);
-    if (age === s.player.age) age += 3;
-    if (age > 60) age = Math.max(0, s.player.age - 3);
+    if (age === s.player.age) age = Math.max(0, age - 2);
+    if (age > youngestParent - 16) age = Math.max(0, youngestParent - 16);
+    if (age > 70) age = Math.max(0, s.player.age - 4);
     const made = makePerson(s, "sibling", age);
     s = made.life;
     s = {
@@ -1277,8 +1386,8 @@ function openingCard(life: Life): Card {
   const fact = bi("Seizure of the Donetsk regional administration on 6 April 2014, and of the SBU building on 7 April 2014.", "Захоплення Донецької обласної адміністрації 6 квітня 2014-го і будівлі СБУ 7 квітня 2014-го.");
   if (age < 6) {
     return card("apr2014", bi("6 April 2014", "6 квітня 2014"), bi(
-      `You are ${age === 0 ? "a baby" : age + " years old"}. The room is in Kalininskyi, not far from 66 Volochaivska Street. You do not know the date. You know the noise, and the arms you are in.\n\nOn 6 April, armed men take the regional administration. Your parents do not take you down to see it.`,
-      `Вам ${age === 0 ? "не виповнилося й року" : age + " років"}. Кімната в Калінінському районі, недалеко від Волочаївської, 66. Дати ви не знаєте. Ви знаєте шум і руки, в яких ви є.\n\n6 квітня озброєні люди захоплюють обласну адміністрацію. Батьки вас туди не несуть.`,
+      `You are ${age === 0 ? "a baby" : age + " years old"}. The room is in Kalininskyi, not far from 66 Volochaivska Street. You do not know the date. You know the noise, and the arms you are in.\n\nOn 6 April, armed men take the regional administration. Nobody takes you down to see it.`,
+      `Вам ${age === 0 ? "не виповнилося й року" : age + " років"}. Кімната в Калінінському районі, недалеко від Волочаївської, 66. Дати ви не знаєте. Ви знаєте шум і руки, в яких ви є.\n\n6 квітня озброєні люди захоплюють обласну адміністрацію. Вас туди не несуть.`,
     ), [
       ch("sleep", "Sleep", "Спати"),
       ch("cry", "Cry", "Плакати"),
@@ -1287,8 +1396,8 @@ function openingCard(life: Life): Card {
   }
   if (age < 13) {
     return card("apr2014", bi("6 April 2014", "6 квітня 2014"), bi(
-      `You are ${age}. You live with your parents in Kalininskyi, Donetsk, not far from 66 Volochaivska Street. School is your job.\n\nOn 6 April, armed men take the regional administration on Pushkin Boulevard. On 7 April they announce a "Donetsk People's Republic". Your parents argue in the kitchen about whether you go to school tomorrow.`,
-      `Вам ${age}. Ви живете з батьками в Калінінському районі Донецька, недалеко від Волочаївської, 66. Ваша робота — школа.\n\n6 квітня озброєні люди захоплюють обласну адміністрацію на бульварі Пушкіна. 7 квітня оголошують «Донецьку народну республіку». Батьки на кухні сперечаються, чи йти вам завтра до школи.`,
+      `You are ${age}. You live in Kalininskyi, Donetsk, not far from 66 Volochaivska Street. School is your job.\n\nOn 6 April, armed men take the regional administration on Pushkin Boulevard. On 7 April they announce a "Donetsk People's Republic". In the kitchen they argue about whether you go to school tomorrow.`,
+      `Вам ${age}. Ви живете в Калінінському районі Донецька, недалеко від Волочаївської, 66. Ваша робота — школа.\n\n6 квітня озброєні люди захоплюють обласну адміністрацію на бульварі Пушкіна. 7 квітня оголошують «Донецьку народну республіку». На кухні сперечаються, чи йти вам завтра до школи.`,
     ), [
       ch("school", "Ask to go to school", "Попроситися до школи"),
       ch("home", "Stay home", "Лишитися вдома"),
@@ -1297,12 +1406,12 @@ function openingCard(life: Life): Card {
   }
   if (age < 18) {
     return card("apr2014", bi("6 April 2014", "6 квітня 2014"), bi(
-      `You are ${age}. You live with your parents in Kalininskyi. You are still in school. A part-time job is possible. Leaving the city is not your decision alone.\n\nOn 6 April, armed men take the regional administration. On 7 April they take the security service building and announce a "Donetsk People's Republic".`,
-      `Вам ${age}. Ви живете з батьками в Калінінському районі. Ви ще в школі. Підробіток можливий. Виїзд з міста — не лише ваше рішення.\n\n6 квітня озброєні люди захоплюють обласну адміністрацію. 7 квітня захоплюють СБУ й оголошують «Донецьку народну республіку».`,
+      `You are ${age}. You live in Kalininskyi. You are still in school. A part-time job is possible. Leaving the city is not your decision alone.\n\nOn 6 April, armed men take the regional administration. On 7 April they take the security service building and announce a "Donetsk People's Republic".`,
+      `Вам ${age}. Ви живете в Калінінському районі. Ви ще в школі. Підробіток можливий. Виїзд з міста — не лише ваше рішення.\n\n6 квітня озброєні люди захоплюють обласну адміністрацію. 7 квітня захоплюють СБУ й оголошують «Донецьку народну республіку».`,
     ), [
       ch("stay", "Stay in", "Лишитися вдома"),
       ch("look", "Go and look, then come back", "Піти подивитися і повернутися"),
-      ch("ask", "Ask your parents what they will do", "Спитати батьків, що вони робитимуть"),
+      ch("ask", "Ask at home what they will do", "Спитати вдома, що вони робитимуть"),
     ], fact);
   }
   return card("apr2014", bi("6 April 2014", "6 квітня 2014"), bi(

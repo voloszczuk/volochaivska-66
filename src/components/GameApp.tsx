@@ -958,16 +958,17 @@ function Sub({ title, onBack, children }: { title: string; onBack: () => void; c
   );
 }
 function relationLabel(p: Person, L: Lang) {
-  if (!p.alive) return ui(L, "dead");
+  const role = p.relation === "spouse" ? ui(L, "married")
+    : p.relation === "engaged" ? ui(L, "engagedYou")
+    : p.relation === "dating" ? ui(L, "datingYou")
+    : p.relation === "child" ? ui(L, "yourChild")
+    : p.relation === "parent" ? (p.gender === "woman" ? ui(L, "mother") : ui(L, "father"))
+    : p.relation === "sibling" ? (p.gender === "woman" ? ui(L, "sister") : ui(L, "brother"))
+    : p.relation === "ex" ? ui(L, "ex")
+    : ui(L, "friend");
+  if (!p.alive) return `${ui(L, "dead")} · ${role}`;
   if (p.taken) return ui(L, "taken");
-  if (p.relation === "spouse") return ui(L, "married");
-  if (p.relation === "engaged") return ui(L, "engagedYou");
-  if (p.relation === "dating") return ui(L, "datingYou");
-  if (p.relation === "child") return ui(L, "yourChild");
-  if (p.relation === "parent") return p.gender === "woman" ? ui(L, "mother") : ui(L, "father");
-  if (p.relation === "sibling") return p.gender === "woman" ? ui(L, "sister") : ui(L, "brother");
-  if (p.relation === "ex") return ui(L, "ex");
-  return ui(L, "friend");
+  return role;
 }
 function Tab({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return <button type="button" className={`py-3 text-[13px] font-semibold ${on ? "text-[#0057B8]" : "text-black/55"}`} onClick={onClick}>{label}</button>;
