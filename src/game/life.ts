@@ -217,6 +217,7 @@ export interface Life {
   papers?: Papers;
   languages?: Tongue[];
   langProgress?: Partial<Record<Tongue, number>>;
+  langYear?: Partial<Record<Tongue, number>>;
   license?: boolean;
   pace?: Pace;
   ill?: Illness | null;
@@ -1459,7 +1460,8 @@ export function newLife(input: {
     residentMonths: 0,
     residentCountry: "ua",
     languages: ["ru"],
-    langProgress: {},
+    langProgress: { ru: 100 },
+    langYear: {},
     license: false,
     pace: "month",
     ill: null,
@@ -2595,21 +2597,57 @@ export function setPace(life: Life, pace: Pace): Life {
   return say({ ...life, pace }, en, uk);
 }
 
+export function langLevel(pct: number, lang: Lang): string {
+  const steps: [number, string, string][] = [
+    [100, "Fluent", "вільно"],
+    [80, "Advanced", "просунутий"],
+    [60, "Conversational", "розмовний"],
+    [40, "Intermediate", "середній"],
+    [20, "Basic", "базовий"],
+    [1, "A few words", "кілька слів"],
+    [0, "Can't speak", "не говорите"],
+  ];
+  const hit = steps.find(([n]) => pct >= n) ?? steps[steps.length - 1];
+  return lang === "uk" ? hit[2] : hit[1];
+}
+
 export function studyLanguage(life: Life, id: Tongue): Life {
   if (life.dead || life.pending) return life;
   if (life.player.age < 5) return say(life, "You are too young to study a language on purpose.", "Ви замалі, щоб навмисно вчити мову.");
   const known = life.languages ?? ["ru"];
   const name = tongueName(id, "en");
   const nameUk = tongueName(id, "uk");
-  if (known.includes(id)) return say(life, `You already speak ${name}.`, `Ви вже говорите: ${nameUk}.`);
-  const prog = { ...(life.langProgress ?? {}) };
-  const gain = 18 + Math.round(life.player.smarts / 12);
-  const next = Math.min(100, (prog[id] ?? 0) + gain);
-  prog[id] = next;
-  if (next >= 100) {
-    return say({ ...life, languages: [...known, id], langProgress: prog }, `You can hold a conversation in ${name}.`, `Ви можете тримати розмову: ${nameUk}.`);
+  const already = known.includes(id) || (life.langProgress?.[id] ?? 0) >= 100;
+  if (already) return say(life, `You already speak ${name}. Fluent.`, `Ви вже говорите: ${nameUk}. Вільно.`);
+  if ((life.langYear ?? {})[id] === life.year) {
+    return say(life, `You already studied ${name} in ${life.year}. One lesson a year. Next one is ${life.year + 1}.`, `Ви вже вчили ${nameUk} у ${life.year}. Один урок на рік. Наступний — ${life.year + 1}.`);
   }
-  return say({ ...life, langProgress: prog }, `${name}: ${next}%. Not yet a language you can use at a checkpoint.`, `${nameUk}: ${next}%. Це ще не мова, якою можна говорити на блокпості.`);
+  const r = roll(life);
+  const gain = 10 + Math.floor(r.n * 11);
+  const prev = life.langProgress?.[id] ?? 0;
+  const next = Math.min(100, prev + gain);
+  const before = langLevel(prev, "en");
+  const after = langLevel(next, "en");
+  const beforeUk = langLevel(prev, "uk");
+  const afterUk = langLevel(next, "uk");
+  const moved = before !== after;
+  const base: Life = {
+    ...r.life,
+    langProgress: { ...(life.langProgress ?? {}), [id]: next },
+    langYear: { ...(life.langYear ?? {}), [id]: life.year },
+  };
+  if (next >= 100) {
+    return say({ ...base, languages: [...known, id] },
+      `${name}: +${gain}%. ${before} becomes fluent. You can hold a conversation. You cannot study it again. There is nothing left to study.`,
+      `${nameUk}: +${gain}%. ${beforeUk} стає вільним. Ви можете тримати розмову. Вчити далі нічого.`);
+  }
+  return say(base,
+    moved
+      ? `${name}: +${gain}%. ${before} becomes ${after.toLowerCase()}, ${next}%. One lesson a year. Next one is ${life.year + 1}.`
+      : `${name}: +${gain}%. Still ${after.toLowerCase()}, ${next}%. One lesson a year. Next one is ${life.year + 1}.`,
+    moved
+      ? `${nameUk}: +${gain}%. ${beforeUk} стає: ${afterUk}, ${next}%. Один урок на рік. Наступний — ${life.year + 1}.`
+      : `${nameUk}: +${gain}%. Досі ${afterUk}, ${next}%. Один урок на рік. Наступний — ${life.year + 1}.`);
 }
 
 export function setPapers(life: Life, next: Papers): Life {

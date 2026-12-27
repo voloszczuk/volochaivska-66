@@ -12,6 +12,7 @@ import {
   hereName,
   livesIn,
   localTongue,
+  langLevel,
   price,
   PROPERTIES,
   propertyPrice,
@@ -122,6 +123,7 @@ function loadSave(): Life | null {
     life.residentMonths = life.residentMonths ?? 0;
     life.residentCountry = life.residentCountry ?? "ua";
     life.langProgress = life.langProgress ?? {};
+    life.langYear = life.langYear ?? {};
     life.license = !!life.license;
     life.illMonths = life.illMonths ?? 0;
     life.pregnant = life.pregnant ?? null;
@@ -750,22 +752,26 @@ function StudyScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
       <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{ui(L, "tongues")}</h2>
       {(() => {
         const local = localTongue(life.place, life.year);
-        const known = (life.languages ?? ["ru"]).includes(local);
+        const pct = (life.languages ?? ["ru"]).includes(local) ? 100 : (life.langProgress?.[local] ?? 0);
+        const studied = (life.langYear?.[local] ?? 0) === life.year && pct < 100;
         return (
           <button type="button" className="mt-2 w-full rounded-2xl bg-[#0057B8] px-4 py-3 text-left text-white shadow-sm" onClick={() => onLife((s) => studyLanguage(s, local))}>
             <span className="block text-[16px] font-semibold">{L === "uk" ? `Вчити місцеву мову: ${tongueName(local, L)}` : `Learn the local language: ${tongueName(local, L)}`}</span>
-            <span className="block text-sm text-white/80">{known ? (L === "uk" ? "Ви вже нею говорите." : "You already speak it.") : (L === "uk" ? "Мова міста, в якому ви зараз." : "The language of the place you are in now.")}</span>
+            <span className="block text-sm text-white/80">{langLevel(pct, L)} · {pct}%{studied ? (L === "uk" ? ` · вже у ${life.year}` : ` · already in ${life.year}`) : ""}</span>
           </button>
         );
       })()}
       <div className="mt-2 space-y-2">
         {TONGUES.map((t) => {
-          const known = (life.languages ?? ["ru"]).includes(t.id);
+          const known = (life.languages ?? ["ru"]).includes(t.id) || (life.langProgress?.[t.id] ?? 0) >= 100;
           const pct = known ? 100 : (life.langProgress?.[t.id] ?? 0);
+          const studied = (life.langYear?.[t.id] ?? 0) === life.year;
           return (
             <div key={t.id} className="rounded-2xl bg-white px-4 py-3 shadow-sm">
-              <p className="text-[16px]">{tongueName(t.id, L)} · {pct}%</p>
-              {known ? <p className="text-sm text-[#0057B8]">{L === "uk" ? "Вже ваша." : "Yours."}</p> : (
+              <p className="text-[16px]">{tongueName(t.id, L)} · {langLevel(pct, L)} · {pct}%</p>
+              {known ? <p className="text-sm text-[#0057B8]">{L === "uk" ? "Вільно." : "Fluent."}</p> : studied ? (
+                <p className="text-sm text-black/50">{L === "uk" ? `Вже вчили у ${life.year}. Знову у ${life.year + 1}.` : `Studied in ${life.year}. Again in ${life.year + 1}.`}</p>
+              ) : (
                 <button className="mt-1 text-sm font-semibold text-[#0057B8]" onClick={() => onLife((s) => studyLanguage(s, t.id))}>{ui(L, "learn")}</button>
               )}
             </div>
