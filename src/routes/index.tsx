@@ -1,4 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GameApp } from "@/components/GameApp";
+import { GameApp, GameBoundary } from "@/components/GameApp";
 
-export const Route = createFileRoute("/")({ component: GameApp });
+function Page() {
+  return (
+    <GameBoundary>
+      <GameApp />
+    </GameBoundary>
+  );
+}
+
+export const Route = createFileRoute("/")({ component: Page });

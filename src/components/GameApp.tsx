@@ -1,7 +1,8 @@
-import { memo, useEffect, useState, type ReactNode } from "react";
+import { Component, memo, useEffect, useState, type ReactNode } from "react";
 import {
   ACTIVITIES,
   CLUBS,
+  PART_TIME,
   act,
   ageUp,
   applyJob,
@@ -31,11 +32,14 @@ import {
   playAs,
   quitClub,
   quitJob,
+  quitSide,
   randomName,
   rentOf,
   salaryOf,
   setLang,
+  sidePayOf,
   textOf,
+  wageFactor,
   type Build,
   type ClubId,
   type Eyes,
@@ -47,17 +51,26 @@ import {
   type Life,
   type Person,
 } from "@/game/life";
-import { loveWord, hairWord, numbersNote, portraitLine, statWord, ui, type Lang } from "@/game/i18n";
+import { loveWord, hairWord, numbersNote, placeName, portraitLine, statWord, ui, type Lang } from "@/game/i18n";
 import { ChevronLeft, Plus } from "lucide-react";
 
 const SAVE = "volochaivska-life-v3";
 const LANG_KEY = "volochaivska-lang";
 type Screen = "title" | "create" | "play" | "job" | "study" | "place" | "people" | "person" | "settings" | "numbers" | "do" | "dead";
 
-const SKINS = ["#f6d7bd", "#efc39a", "#d29a62", "#8d5a3c", "#5c3a2a"];
+const SKINS = ["#fff1e6", "#f8d7c0", "#f3c6a8", "#f0c8aa", "#f6d0b8"];
 const HAIRS = ["#1a1410", "#4a2c1a", "#8d3d22", "#e0b15c", "#6e5844", "#b9b4ae", "#c0392b"];
 const SHIRTS = ["#1f6b45", "#2a4f86", "#6b4a32", "#8c3b32", "#2c2c2c", "#efeae2"];
 const EYE: Record<Eyes, string> = { brown: "#6a3b1f", green: "#2f6b45", blue: "#2c629c", grey: "#6a727a" };
+
+function shade(hex: string, p: number) {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const f = (c: number) => Math.max(0, Math.min(255, Math.round(c * (1 - p))));
+  const r = f((n >> 16) & 255);
+  const g = f((n >> 8) & 255);
+  const b = f(n & 255);
+  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
 
 const Face = memo(function Face({
   gender, skin, hairStyle, hairColor, eyes, glasses, beard, freckles, shirt, happiness, size = 96,
@@ -65,41 +78,96 @@ const Face = memo(function Face({
   gender: Gender; skin: number; hairStyle: HairStyle; hairColor: number; eyes: Eyes;
   glasses: boolean; beard: boolean; freckles: boolean; shirt: number; happiness: number; size?: number;
 }) {
-  const s = SKINS[skin] ?? SKINS[0];
-  const h = HAIRS[hairColor] ?? HAIRS[0];
-  const mouth = happiness > 62 ? "M30 66 Q40 76 50 66" : happiness < 38 ? "M30 72 Q40 64 50 72" : "M32 68 H48";
+  const s = SKINS[Math.abs(skin) % SKINS.length] ?? SKINS[0];
+  const h = HAIRS[Math.abs(hairColor) % HAIRS.length] ?? HAIRS[0];
+  const ink = shade(h, 0.28);
+  const lip = happiness > 62 ? "M32 63 Q40 68 48 63" : happiness < 38 ? "M32 66 Q40 62 48 66" : "M33 64 H47";
   const eye = EYE[eyes];
-  const top = "M18 44 Q16 18 40 16 Q64 18 62 44 Q50 26 40 26 Q30 26 18 44";
+  const ears = hairStyle === "bald" || hairStyle === "buzz" || hairStyle === "short" || hairStyle === "undercut";
+  const curl = (x: number, y: number, r: number, key: string) => (
+    <g key={key}>
+      <circle cx={x} cy={y} r={r} fill={h} />
+      <path d={`M${x - r * 0.45} ${y + 0.2} Q${x} ${y - r * 0.55} ${x + r * 0.35} ${y + r * 0.15}`} fill="none" stroke={ink} strokeWidth="0.7" />
+    </g>
+  );
   return (
     <svg width={size} height={size} viewBox="0 0 80 96" aria-hidden>
-      <path d="M18 78 Q40 70 62 78 L68 96 H12 Z" fill={SHIRTS[shirt] ?? SHIRTS[0]} />
-      {hairStyle === "afro" ? <circle cx="40" cy="42" r="28" fill={h} /> : null}
-      {hairStyle === "long" || hairStyle === "braid" ? <path d="M16 46 Q12 92 30 92 L28 50 Q20 40 16 46" fill={h} /> : null}
-      {hairStyle === "long" ? <path d="M64 46 Q68 92 50 92 L52 50 Q60 40 64 46" fill={h} /> : null}
-      <circle cx="40" cy="46" r="22" fill={s} />
-      {hairStyle === "bald" ? <path d="M26 38 Q40 32 54 38" fill="none" stroke={h} strokeWidth="1.2" opacity="0.45" /> : null}
-      {hairStyle === "buzz" ? <path d="M20 42 Q40 22 60 42 Q52 30 40 30 Q28 30 20 42" fill={h} /> : null}
-      {hairStyle === "bob" ? <path d="M16 58 Q14 22 40 18 Q66 22 64 58 Q56 50 40 48 Q24 50 16 58" fill={h} /> : null}
-      {hairStyle === "curls" ? <path d="M14 52 Q10 18 40 14 Q70 18 66 52 Q74 32 56 24 Q40 14 24 24 Q6 32 14 52" fill={h} /> : null}
-      {hairStyle === "undercut" ? <path d="M26 40 Q30 16 52 15 Q68 18 64 36 Q52 20 38 28 Q28 32 26 40" fill={h} /> : null}
-      {hairStyle === "bun" ? <><path d="M22 44 Q18 24 40 22 Q62 24 58 44 Q48 32 40 32 Q32 32 22 44" fill={h} /><circle cx="40" cy="14" r="8" fill={h} /></> : null}
-      {hairStyle === "pony" ? <><path d={top} fill={h} /><path d="M34 18 Q18 4 16 22 Q28 16 40 20" fill={h} /></> : null}
-      {hairStyle === "braid" ? <><path d={top} fill={h} /><path d="M56 40 Q66 62 58 88 Q50 70 54 48" fill={h} /></> : null}
-      {hairStyle === "short" || hairStyle === "tied" || hairStyle === "long" ? <path d={top} fill={h} /> : null}
-      {hairStyle === "tied" ? <circle cx="40" cy="14" r="6" fill={h} /> : null}
-      <ellipse cx="33" cy="48" rx="3.2" ry="3.4" fill={eye} />
-      <ellipse cx="47" cy="48" rx="3.2" ry="3.4" fill={eye} />
-      <circle cx="33" cy="48" r="1.3" fill="#1a120c" />
-      <circle cx="47" cy="48" r="1.3" fill="#1a120c" />
-      {freckles ? <g fill="#a56a48">
-        <circle cx="28" cy="54" r="0.7" /><circle cx="31" cy="56" r="0.6" /><circle cx="26" cy="57" r="0.5" />
-        <circle cx="52" cy="54" r="0.7" /><circle cx="49" cy="56" r="0.6" /><circle cx="54" cy="57" r="0.5" />
+      <path d="M16 80 Q40 72 64 80 L70 96 H10 Z" fill={SHIRTS[shirt] ?? SHIRTS[0]} />
+      <path d="M32 66 Q40 74 48 66 L51 82 Q40 86 29 82 Z" fill={s} />
+      {hairStyle === "long" || hairStyle === "braid" ? <path d="M18 48 Q12 70 18 92 L30 90 Q22 68 28 46 Z" fill={h} /> : null}
+      {hairStyle === "long" ? <path d="M62 48 Q68 70 62 92 L50 90 Q58 68 52 46 Z" fill={h} /> : null}
+      {hairStyle === "pony" ? <path d="M46 24 Q62 8 66 28 Q60 46 54 62 Q48 46 50 28 Z" fill={h} /> : null}
+      {hairStyle === "bob" ? <>
+        <path d="M18 58 C14 44 18 30 28 24 L32 36 C24 40 22 50 26 58 Z" fill={h} />
+        <path d="M62 58 C66 44 62 30 52 24 L48 36 C56 40 58 50 54 58 Z" fill={h} />
+      </> : null}
+      {hairStyle === "curls" ? <>
+        {curl(40, 22, 6.2, "c0")}
+        {curl(26, 26, 5.6, "c1")}
+        {curl(54, 26, 5.6, "c2")}
+        {curl(16, 40, 5.2, "c3")}
+        {curl(64, 40, 5.2, "c4")}
+        {curl(16, 54, 4.8, "c5")}
+        {curl(64, 54, 4.8, "c6")}
+        {curl(22, 64, 4.4, "c7")}
+        {curl(58, 64, 4.4, "c8")}
+      </> : null}
+      {hairStyle === "afro" ? <>
+        {[[40, 16, 8], [24, 22, 7], [56, 22, 7], [14, 36, 6.5], [66, 36, 6.5], [12, 50, 6], [68, 50, 6], [18, 62, 5.5], [62, 62, 5.5]].map(([x, y, r], i) => curl(x, y, r, `a${i}`))}
+      </> : null}
+      {ears ? <>
+        <ellipse cx="20" cy="52" rx="3.3" ry="4.8" fill={s} />
+        <ellipse cx="60" cy="52" rx="3.3" ry="4.8" fill={s} />
+      </> : null}
+      <ellipse cx="40" cy="50" rx="18" ry="20" fill={s} />
+      <ellipse cx="40" cy="58" rx="12" ry="8" fill="#c48b6a" opacity="0.12" />
+      {hairStyle === "bald" ? <ellipse cx="40" cy="38" rx="9" ry="5" fill="#fff" opacity="0.22" /> : null}
+      {(hairStyle === "short" || hairStyle === "tied" || hairStyle === "long" || hairStyle === "bob" || hairStyle === "pony" || hairStyle === "braid") ? (
+        <path d="M22 44 Q20 26 40 22 Q60 26 58 44 Q50 34 40 34 Q30 34 22 44" fill={h} />
+      ) : null}
+      {hairStyle === "buzz" ? <path d="M24 44 Q24 30 40 26 Q56 30 56 44 Q48 38 40 38 Q32 38 24 44" fill={h} /> : null}
+      {hairStyle === "undercut" ? <>
+        <path d="M30 42 Q32 24 50 20 Q66 24 60 40 Q50 28 40 32 Q32 36 30 42" fill={h} />
+        <path d="M24 46 Q28 40 32 44" fill="none" stroke={ink} strokeWidth="0.8" opacity="0.45" />
+      </> : null}
+      {hairStyle === "bob" ? <path d="M26 40 Q40 34 54 40 Q47 44 40 42 Q33 44 26 40" fill={h} /> : null}
+      {hairStyle === "bun" || hairStyle === "tied" ? <path d="M24 46 Q22 30 40 26 Q58 30 56 46 Q48 36 40 36 Q32 36 24 46" fill={h} /> : null}
+      {hairStyle === "bun" ? <ellipse cx="40" cy="16" rx="8" ry="7" fill={h} /> : null}
+      {hairStyle === "tied" ? <ellipse cx="40" cy="20" rx="5" ry="4.2" fill={h} /> : null}
+      {hairStyle === "pony" ? <circle cx="48" cy="24" r="2.2" fill={ink} /> : null}
+      {hairStyle === "braid" ? <>
+        <ellipse cx="58" cy="50" rx="3.2" ry="4.2" fill={h} transform="rotate(18 58 50)" />
+        <ellipse cx="60" cy="60" rx="3" ry="4.4" fill={ink} transform="rotate(12 60 60)" />
+        <ellipse cx="58" cy="70" rx="2.8" ry="4.2" fill={h} transform="rotate(8 58 70)" />
+        <ellipse cx="56" cy="80" rx="2.5" ry="4" fill={ink} />
+      </> : null}
+      {hairStyle === "curls" ? <>
+        {curl(33, 32, 3.6, "f1")}
+        {curl(40, 29, 3.8, "f2")}
+        {curl(47, 32, 3.6, "f3")}
+      </> : null}
+      {hairStyle === "short" || hairStyle === "bob" ? <path d="M30 30 Q36 26 40 29" fill="none" stroke={ink} strokeWidth="0.7" opacity="0.8" /> : null}
+      <path d="M27 43 Q33 41 37 43.5" fill="none" stroke={shade(s, 0.45)} strokeWidth="1.15" strokeLinecap="round" />
+      <path d="M43 43.5 Q47 41 53 43" fill="none" stroke={shade(s, 0.45)} strokeWidth="1.15" strokeLinecap="round" />
+      <ellipse cx="33" cy="49" rx="3.3" ry="2.5" fill="#fff" />
+      <ellipse cx="47" cy="49" rx="3.3" ry="2.5" fill="#fff" />
+      <ellipse cx="33" cy="49" rx="1.7" ry="1.8" fill={eye} />
+      <ellipse cx="47" cy="49" rx="1.7" ry="1.8" fill={eye} />
+      <circle cx="33.5" cy="48.4" r="0.55" fill="#fff" />
+      <circle cx="47.5" cy="48.4" r="0.55" fill="#fff" />
+      <path d="M40 50 L39.2 57 Q36.5 59 38.5 60" fill="none" stroke={shade(s, 0.28)} strokeWidth="1.15" strokeLinecap="round" />
+      {freckles ? <g fill="#c4896a" opacity="0.85">
+        <circle cx="28" cy="55" r="0.7" /><circle cx="31" cy="57" r="0.55" /><circle cx="26.5" cy="57.5" r="0.45" />
+        <circle cx="52" cy="55" r="0.7" /><circle cx="49" cy="57" r="0.55" /><circle cx="53.5" cy="57.5" r="0.45" />
       </g> : null}
-      {glasses ? <g fill="none" stroke="#243028" strokeWidth="1.4">
-        <circle cx="33" cy="48" r="6" /><circle cx="47" cy="48" r="6" /><path d="M39 48 H41" />
+      {glasses ? <g fill="none" stroke="#243028" strokeWidth="1.25">
+        <circle cx="33" cy="49" r="5.4" /><circle cx="47" cy="49" r="5.4" /><path d="M38.4 49 H41.6" />
       </g> : null}
-      {beard && gender === "man" ? <path d="M26 60 Q40 78 54 60 Q48 66 40 66 Q32 66 26 60" fill={h} opacity="0.9" /> : null}
-      <path d={mouth} fill="none" stroke="#6b3a3a" strokeWidth="1.8" strokeLinecap="round" />
+      {beard && gender === "man" ? <>
+        <path d="M29 66 Q27 74 40 76 Q53 74 51 66 Q46 70 40 69 Q34 70 29 66" fill={h} opacity="0.88" />
+        <path d="M34 61.5 Q40 63.6 46 61.5" fill="none" stroke={h} strokeWidth="1.5" strokeLinecap="round" />
+      </> : null}
+      <path d={lip} fill="none" stroke="#8a4a4a" strokeWidth="1.35" strokeLinecap="round" />
     </svg>
   );
 });
@@ -112,6 +180,8 @@ function loadSave(): Life | null {
     if (life.version !== 3 || !life.player?.first || !life.month) return null;
     if (life.major === undefined) life.major = null;
     life.used = life.used ?? [];
+    if (!life.sideJob) life.sideJob = "none";
+    life.player.skin = Math.abs(life.player.skin) % 5;
     return life;
   } catch {
     return null;
@@ -311,7 +381,8 @@ export function GameApp() {
   }
 
   const person = life.people.find((p) => p.id === personId) ?? null;
-  const showNav = screen === "play" || screen === "job" || screen === "study" || screen === "place" || screen === "people" || screen === "do";
+  const showPeople = screen === "people" || (screen === "person" && !person);
+  const showNav = screen === "play" || screen === "job" || screen === "study" || screen === "place" || showPeople || screen === "do";
 
   return (
     <Shell>
@@ -319,7 +390,7 @@ export function GameApp() {
       {screen === "job" ? <JobScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "study" ? <StudyScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "place" ? <PlaceScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
-      {screen === "people" ? <PeopleScreen life={life} onBack={() => setScreen("play")} onOpen={(id) => { setPersonId(id); setScreen("person"); }} onLife={update} /> : null}
+      {showPeople ? <PeopleScreen life={life} onBack={() => setScreen("play")} onOpen={(id) => { setPersonId(id); setScreen("person"); }} onLife={update} /> : null}
       {screen === "person" && person ? <PersonScreen life={life} person={person} onBack={() => setScreen("people")} onLife={update} onPlayed={() => setScreen("play")} /> : null}
       {screen === "do" ? <DoScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "numbers" ? <Numbers lang={L} onBack={() => setScreen("play")} /> : null}
@@ -353,6 +424,7 @@ export function GameApp() {
               <>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#8c3b32]">{life.year}</p>
                 <h2 className="mt-1 font-serif text-2xl">{textOf(L, life.pending.title)}</h2>
+                {life.pending.id === "date" ? <DateLook life={life} /> : null}
                 <p className="mt-3 whitespace-pre-wrap text-[16px] leading-relaxed">{textOf(L, life.pending.body)}</p>
                 {life.pending.source ? <p className="mt-3 text-xs leading-relaxed text-black/45">{textOf(L, life.pending.source)}</p> : null}
                 <div className="mt-4 space-y-2">
@@ -383,7 +455,7 @@ function LifeHome({ life, onSettings, onPlace }: { life: Life; onSettings: () =>
             <Face {...life.player} happiness={life.player.happiness} size={78} />
             <div className="min-w-0">
               <h1 className="truncate font-serif text-[22px] leading-tight">{fullName(life.player)}</h1>
-              <button type="button" className="text-left text-sm text-[#0057B8]" onClick={onPlace}>{life.player.age} {ui(L, "yearsOld")} · {life.place}</button>
+              <button type="button" className="text-left text-sm text-[#0057B8]" onClick={onPlace}>{life.player.age} {ui(L, "yearsOld")} · {placeName(life.place, L)}</button>
               <p className="text-sm font-semibold">{monthName(life.month, L)} {life.year}</p>
               <p className="text-sm font-semibold tabular-nums">{moneyText(life, life.player.money)}</p>
             </div>
@@ -397,7 +469,7 @@ function LifeHome({ life, onSettings, onPlace }: { life: Life; onSettings: () =>
           <Stat label={ui(L, "looks")} word={statWord("looks", life.player.looks, L, g)} value={life.player.looks} />
         </div>
         <div className="mt-3 space-y-1 text-[13px] leading-snug text-black/70">
-          <p>{life.job === "student" ? `${ui(L, "studyingNow")}: ${majorName(life.major, L)}` : life.job === "none" ? ui(L, "noJob") : `${jobName(life.job, L, g)} · ${moneyText(life, Math.round((pay ?? 0) / 12))} ${ui(L, "month")}`}</p>
+          <p>{life.job === "student" ? `${ui(L, "studyingNow")}: ${majorName(life.major, L)}${life.sideJob && life.sideJob !== "none" ? ` · ${ui(L, "partTime")}: ${jobName(life.sideJob, L, g)} · ${moneyText(life, Math.round(sidePayOf(life) / 12))} ${ui(L, "month")}` : ""}` : life.job === "none" ? ui(L, "noJob") : `${jobName(life.job, L, g)} · ${moneyText(life, Math.round((pay ?? 0) / 12))} ${ui(L, "month")}`}</p>
           {life.university && life.major ? <p>{ui(L, "finishedDegree")}: {majorName(life.major, L)}</p> : null}
           <p>{life.documents ? ui(L, "passport") : ui(L, "noPapers")} {life.flagged ? ui(L, "flagged") : ""}</p>
           <p>{ui(L, "ageHint")}</p>
@@ -465,24 +537,40 @@ function StudyScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
 
 function JobScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
   const L = life.lang;
+  const open = jobsOpen(life);
+  const student = life.job === "student";
+  const part = open.filter((j) => PART_TIME.includes(j.id));
+  const civil = open.filter((j) => !PART_TIME.includes(j.id) && j.needs !== "ua-force" && j.needs !== "occ-force");
+  const military = open.filter((j) => j.needs === "ua-force" || j.needs === "occ-force");
+  const side = life.sideJob && life.sideJob !== "none" ? life.sideJob : "none";
   return (
     <Sub title={ui(L, "work")} onBack={onBack}>
       <Notice life={life} />
       <p className="text-sm leading-relaxed text-black/65">
-        {life.job === "none" ? ui(L, "noJob") : `${jobName(life.job, L, life.player.gender)} · ${life.jobYears} · ${moneyText(life, salaryOf(life))} ${ui(L, "year")}`}
+        {life.job === "none" ? ui(L, "noJob") : life.job === "student"
+          ? `${ui(L, "studyingNow")}: ${majorName(life.major, L)}. ${side === "none" ? ui(L, "noSide") : `${ui(L, "partTime")}: ${jobName(side, L, life.player.gender)} · ${moneyText(life, Math.round(sidePayOf(life) / 12))} ${ui(L, "month")}`}`
+          : `${jobName(life.job, L, life.player.gender)} · ${life.jobYears} · ${moneyText(life, salaryOf(life))} ${ui(L, "year")}`}
         . {ui(L, "paidIn")} {currency(life)}. {life.place === "Donetsk" && life.year >= 2015 ? ui(L, "rubleNote") : ""}
       </p>
-      {life.job !== "none" ? <button className="mt-3 text-sm text-[#8c3b32]" onClick={() => onLife(quitJob)}>{ui(L, "quit")}</button> : null}
-      <div className="mt-4 space-y-2">
-        {jobsOpen(life).filter((j) => j.needs !== "ua-force" && j.needs !== "occ-force").map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} />)}
-      </div>
-      {jobsOpen(life).some((j) => j.needs === "ua-force" || j.needs === "occ-force") ? (
+      {life.job !== "none" && life.job !== "student" ? <button className="mt-3 text-sm text-[#8c3b32]" onClick={() => onLife(quitJob)}>{ui(L, "quit")}</button> : null}
+      {student && side !== "none" ? <button className="mt-3 block text-sm text-[#8c3b32]" onClick={() => onLife(quitSide)}>{ui(L, "quitSide")}</button> : null}
+      {student ? (
+        <>
+          <h2 className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{ui(L, "partTime")}</h2>
+          <p className="mt-1 text-sm text-black/55">{ui(L, "partTimeNote")}</p>
+          <div className="mt-2 space-y-2">{part.map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} part />)}</div>
+          <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "work")}</h2>
+          <p className="mt-1 text-sm text-black/55">{ui(L, "fullTimeNote")}</p>
+          <div className="mt-2 space-y-2">{civil.map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} />)}</div>
+        </>
+      ) : (
+        <div className="mt-4 space-y-2">{open.filter((j) => j.needs !== "ua-force" && j.needs !== "occ-force").map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} />)}</div>
+      )}
+      {military.length ? (
         <>
           <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{ui(L, "mil")}</h2>
           <p className="mt-1 text-sm text-black/55">{ui(L, "milNote")}</p>
-          <div className="mt-2 space-y-2">
-            {jobsOpen(life).filter((j) => j.needs === "ua-force" || j.needs === "occ-force").map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} />)}
-          </div>
+          <div className="mt-2 space-y-2">{military.map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} />)}</div>
         </>
       ) : null}
     </Sub>
@@ -600,7 +688,7 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
       ) : null}
       <div className="mt-4 space-y-2">
         {actions.filter((a) => a.show).map((a) => (
-          <button key={a.id} className="block w-full rounded-2xl bg-white px-4 py-3 text-left text-[16px] shadow-sm" onClick={() => onLife((s) => interact(s, fresh.id, a.id))}>{a.label}</button>
+          <button key={a.id} className="block w-full rounded-2xl bg-white px-4 py-3 text-left text-[16px] shadow-sm" onClick={() => { onLife((s) => interact(s, fresh.id, a.id)); if (a.id === "split") onBack(); }}>{a.label}</button>
         ))}
       </div>
       {fresh.relation === "child" && fresh.alive && !fresh.taken ? <p className="mt-4 text-sm text-black/50">{ui(L, "childSchool")}</p> : null}
@@ -687,19 +775,48 @@ function Notice({ life }: { life: Life }) {
   if (!line) return null;
   return <p className="mb-3 rounded-xl bg-[#fff6cc] px-3 py-2 text-sm leading-snug">{textOf(life.lang, line)}</p>;
 }
-function JobRow({ life, job, onLife }: { life: Life; job: JobDef; onLife: (fn: (s: Life) => Life) => void }) {
+function DateLook({ life }: { life: Life }) {
+  const pending = life.pending;
+  if (!pending || pending.kind !== "choice" || !pending.who) return null;
+  const p = life.people.find((x) => x.id === pending.who);
+  if (!p) return null;
   const L = life.lang;
-  const factor = life.place === "Poland" && job.id !== "student" ? 1.35 : life.place === "Donetsk" && life.year >= 2015 && job.id !== "student" && job.id !== "admin" && job.id !== "occforce" ? 0.82 : 1;
-  const monthly = Math.round(job.monthly * factor);
+  const look = lookOf(p);
+  return (
+    <div className="mt-3">
+      <div className="flex items-center gap-3">
+        <Face {...look} happiness={p.happiness ?? 50} size={112} />
+        <div className="min-w-0">
+          <p className="font-serif text-xl leading-tight">{p.first} {p.last}</p>
+          <p className="text-sm text-black/55">{p.age} · {personWork(p.job, L, p.gender)}</p>
+          <p className="mt-1 text-sm leading-snug text-black/70">{portraitLine({ ...look, build: p.build ?? "average" }, L)}</p>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Stat label={ui(L, "happiness")} word={statWord("happiness", p.happiness ?? 50, L, p.gender)} value={p.happiness ?? 50} />
+        <Stat label={ui(L, "health")} word={statWord("health", p.health ?? 70, L, p.gender)} value={p.health ?? 70} />
+        <Stat label={ui(L, "smarts")} word={statWord("smarts", p.smarts, L, p.gender)} value={p.smarts} />
+        <Stat label={ui(L, "looks")} word={statWord("looks", p.looks, L, p.gender)} value={p.looks} />
+        <Stat label={ui(L, "feels")} word={loveWord(p.love, L, p.gender)} value={p.love} />
+      </div>
+    </div>
+  );
+}
+
+function JobRow({ life, job, onLife, part = false }: { life: Life; job: JobDef; onLife: (fn: (s: Life) => Life) => void; part?: boolean }) {
+  const L = life.lang;
+  const monthly = Math.round(job.monthly * wageFactor(life.place, life.year, job.id) * (part ? 0.45 : 1));
+  const current = part ? life.sideJob === job.id : life.job === job.id;
   return (
     <button type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm active:scale-[0.99]" onClick={() => onLife((s) => applyJob(s, job.id))}>
       <span className="flex items-baseline justify-between gap-3">
-        <span className="text-[16px]">{L === "uk" ? job.uk : job.en}{life.job === job.id ? ` · ${ui(L, "current")}` : ""}</span>
+        <span className="text-[16px]">{L === "uk" ? job.uk : job.en}{current ? ` · ${ui(L, "current")}` : ""}</span>
         <span className="shrink-0 text-sm font-semibold tabular-nums">{moneyText(life, monthly)}</span>
       </span>
       <span className="mt-1 block text-sm text-black/55">{L === "uk" ? job.buk : job.ben}</span>
       <span className="mt-1 block text-xs text-black/45">
         {moneyText(life, monthly)} {ui(L, "month")}
+        {part ? ` · ${ui(L, "partTime")}` : ""}
         {job.smarts ? ` · ${ui(L, "needsSmarts")} ${job.smarts}` : ""}
         {job.danger ? ` · ${ui(L, "danger")}` : ""}
         {job.needs === "occupation" || job.needs === "occ-force" ? ` · ${ui(L, "occNote")}` : ""}
@@ -736,4 +853,22 @@ function Dot({ color, on, onClick }: { color: string; on: boolean; onClick: () =
 }
 function Big({ children, onClick, tone = "solid" }: { children: ReactNode; onClick: () => void; tone?: "solid" | "ghost" }) {
   return <button type="button" className={`w-full rounded-2xl px-4 py-3.5 text-[17px] font-semibold active:scale-[0.99] ${tone === "solid" ? "bg-[#0057B8] text-white" : "bg-white text-[#0b2d5c]"}`} onClick={onClick}>{children}</button>;
+}
+
+export class GameBoundary extends Component<{ children: ReactNode }, { bad: boolean }> {
+  state = { bad: false };
+  static getDerivedStateFromError() {
+    return { bad: true };
+  }
+  render() {
+    if (this.state.bad) {
+      return (
+        <div className="flex min-h-dvh flex-col items-start justify-center gap-4 bg-[#dbe7f5] px-6 text-[#17241c]">
+          <p className="font-serif text-3xl">The page broke.</p>
+          <button type="button" className="rounded-2xl bg-[#0057B8] px-4 py-3 font-semibold text-white" onClick={() => window.location.reload()}>Reload</button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }

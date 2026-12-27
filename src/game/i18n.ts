@@ -148,6 +148,11 @@ const UI = {
   after: { en: "The counter stops at the end of 2022.", uk: "Лічильник зупиняється на кінці 2022." },
   haveCar: { en: "You have a used car. It helps a little on a road. It is not armour.", uk: "У вас стара машина. На дорозі вона трохи допомагає. Це не броня." },
   noCar: { en: "You have no car.", uk: "Машини немає." },
+  partTime: { en: "Part-time", uk: "Підробіток" },
+  partTimeNote: { en: "One of these, around the lectures. Under half a full wage.", uk: "Одне з цього, між парами. Менше ніж половина повної ставки." },
+  fullTimeNote: { en: "Full-time means leaving the course first, from Study.", uk: "Повна ставка означає спершу залишити навчання, у розділі Навчання." },
+  quitSide: { en: "Leave the part-time job", uk: "Залишити підробіток" },
+  noSide: { en: "No part-time job.", uk: "Підробітку немає." },
   ownFlat: { en: "You own a small flat. No rent.", uk: "Мала квартира ваша. Оренди немає." },
   rentRoom: { en: "You rent a room.", uk: "Ви винаймаєте кімнату." },
   nowhere: { en: "You have nowhere to sleep.", uk: "Спати ніде." },
@@ -160,7 +165,20 @@ export function ui(lang: Lang, key: UiKey) {
   return UI[key][lang];
 }
 
-export type PlaceId = "Donetsk" | "Dnipro" | "Kyiv" | "Kharkiv" | "Lviv" | "Mariupol" | "Russia" | "Poland";
+export type PlaceId = "Donetsk" | "Dnipro" | "Kyiv" | "Kharkiv" | "Lviv" | "Mariupol" | "Russia" | "Poland" | "Germany" | "Czechia";
+
+const PLACE_EN: Record<PlaceId, string> = {
+  Donetsk: "Donetsk", Dnipro: "Dnipro", Kyiv: "Kyiv", Kharkiv: "Kharkiv", Lviv: "Lviv", Mariupol: "Mariupol",
+  Russia: "Russia", Poland: "Poland", Germany: "Germany", Czechia: "Czechia",
+};
+const PLACE_UK: Record<PlaceId, string> = {
+  Donetsk: "Донецьк", Dnipro: "Дніпро", Kyiv: "Київ", Kharkiv: "Харків", Lviv: "Львів", Mariupol: "Маріуполь",
+  Russia: "Росія", Poland: "Польща", Germany: "Німеччина", Czechia: "Чехія",
+};
+
+export function placeName(id: PlaceId, lang: Lang) {
+  return lang === "uk" ? PLACE_UK[id] : PLACE_EN[id];
+}
 
 function agree(word: string, gender: Gender) {
   if (gender !== "woman") return word;
