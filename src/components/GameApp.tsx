@@ -7,6 +7,12 @@ import {
   ageUp,
   applyJob,
   buy,
+  duesOf,
+  hereName,
+  livesIn,
+  price,
+  PROPERTIES,
+  propertyPrice,
   childTotal,
   choose,
   currency,
@@ -107,6 +113,9 @@ function loadSave(): Life | null {
     life.pregnant = life.pregnant ?? null;
     life.lifeId = life.lifeId || `l${life.player.first}-${life.bornMonth}`;
     life.logSeq = life.logSeq ?? life.log.reduce((m, line) => Math.max(m, line.seq ?? 0), 0);
+    life.city = life.city || life.place;
+    life.property = life.property ?? null;
+    life.people = life.people.map((p) => ({ ...p, city: p.city || life.city, place: p.place || life.place }));
     return life;
   } catch {
     return null;
@@ -515,7 +524,7 @@ function LifeHome({ life, onSettings, onPlace, onStory, onWork, onStudy, onPeopl
             <div className="rounded-full bg-white/15 p-0.5"><Face {...life.player} age={life.player.age} happiness={life.player.happiness} size={72} /></div>
             <div className="min-w-0">
               <h1 className="truncate font-serif text-[22px] leading-tight">{fullName(life.player)}</h1>
-              <button type="button" className="text-left text-sm text-[#FFD500]" onClick={onPlace}>{life.player.age} {ui(L, "yearsOld")} · {placeName(life.place, L)}</button>
+              <button type="button" className="text-left text-sm text-[#FFD500]" onClick={onPlace}>{life.player.age} {ui(L, "yearsOld")} · {hereName(life, L)}</button>
               <p className="text-sm font-semibold">{monthName(life.month, L)} {life.year}</p>
               <p className="text-sm font-semibold tabular-nums">{moneyText(life, life.player.money)}</p>
               <p className="truncate text-[12px] text-white/80">{citizen}</p>
@@ -721,11 +730,27 @@ function JobScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; o
 
 function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
   const L = life.lang;
-  const home = life.home === "owned" ? ui(L, "ownFlat") : life.home === "room" ? `${ui(L, "rentRoom")} ${moneyText(life, rentOf(life))} ${ui(L, "perYearTaken")}` : ui(L, "nowhere");
+  const owned = PROPERTIES.find((p) => p.id === life.property);
+  const home = life.home === "owned" && owned
+    ? `${L === "uk" ? owned.uk : owned.en} · ${hereName(life, L)}`
+    : life.home === "room" ? `${ui(L, "rentRoom")} ${moneyText(life, rentOf(life))} ${ui(L, "perYearTaken")}` : ui(L, "nowhere");
+  const sizeWord = (s: string) => L === "uk" ? (s === "small" ? "мале" : s === "large" ? "велике" : "середнє") : s;
+  const eraWord = (s: string) => L === "uk" ? (s === "modern" ? "нове" : "старе") : s;
+  const kindWord = (s: string) => L === "uk" ? (s === "house" ? "будинок" : s === "penthouse" ? "пентхаус" : "квартира") : s;
   return (
     <Sub title={ui(L, "place")} onBack={onBack}>
       <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "home")}</h2>
       <p className="mt-1 text-[16px] leading-relaxed">{home}</p>
+      <p className="text-sm text-black/50">{hereName(life, L)}</p>
+      {life.home === "owned" && owned ? (
+        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+          <HouseArt kind={owned.kind} era={owned.era} />
+          <div>
+            <p className="font-semibold">{L === "uk" ? owned.uk : owned.en}</p>
+            <p className="text-sm text-black/55">{owned.beds} {L === "uk" ? "кімн." : owned.beds === 1 ? "bedroom" : "bedrooms"} · {sizeWord(owned.size)} · {eraWord(owned.era)}</p>
+          </div>
+        </div>
+      ) : null}
       <p className="mt-2 text-[16px]">{life.car ? ui(L, "haveCar") : ui(L, "noCar")}</p>
       <h2 className="mt-4 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "citizen")}</h2>
       <p className="mt-1 text-[15px]">{(life.papers ?? (life.documents ? "ua" : "none")) === "both" ? ui(L, "bothCitizen") : (life.papers === "ru" ? ui(L, "ruCitizen") : life.papers === "none" || !life.documents ? ui(L, "noneCitizen") : ui(L, "passport"))}</p>
@@ -740,9 +765,18 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
       {!life.license ? <div className="mt-2"><Row title={ui(L, "getLicense")} detail={L === "uk" ? "З 18 років. Можна провалити." : "From 18. You can fail."} onClick={() => onLife((s) => sitLicense(s))} /></div> : null}
       <p className="mt-3 text-sm text-black/50">{ui(L, "moneyNote")}</p>
       <div className="mt-3 space-y-2">
-        {life.home === "none" ? <Row title={`${L === "uk" ? "Винайняти кімнату" : "Rent a room"} (${moneyText(life, 4000)})`} detail={L === "uk" ? "Застава, потім оренда щороку." : "A deposit, then rent each year."} onClick={() => onLife((s) => buy(s, "room"))} /> : null}
-        {life.home !== "owned" ? <Row title={`${L === "uk" ? "Купити малу квартиру" : "Buy a small flat"} (${moneyText(life, 190000)})`} detail={L === "uk" ? "Після цього оренди немає." : "No rent after that."} onClick={() => onLife((s) => buy(s, "flat"))} /> : <Row title={L === "uk" ? "Продати квартиру" : "Sell the flat"} detail={life.place === "Donetsk" && life.year >= 2015 ? (L === "uk" ? "В окупованому Донецьку дадуть менше, ніж ви заплатили." : "In occupied Donetsk it will not fetch what you paid.") : (L === "uk" ? "Знову винайматимете кімнату." : "You go back to renting a room.")} onClick={() => onLife((s) => buy(s, "sell-flat"))} />}
-        {!life.car ? <Row title={`${L === "uk" ? "Купити стару машину" : "Buy a used car"} (${moneyText(life, 52000)})`} detail={L === "uk" ? "Трохи допомагає на дорозі. Не рятує." : "Helps a little on the road. It does not save you."} onClick={() => onLife((s) => buy(s, "car"))} /> : <Row title={`${L === "uk" ? "Продати машину" : "Sell the car"} (${moneyText(life, 22000)})`} detail={L === "uk" ? "Далі пішки." : "You will walk."} onClick={() => onLife((s) => buy(s, "sell-car"))} />}
+        {life.home === "none" ? <Row title={`${L === "uk" ? "Винайняти кімнату" : "Rent a room"} (${moneyText(life, price(life, 1.1))})`} detail={L === "uk" ? "Застава, потім оренда щомісяця." : "A deposit, then rent each month."} onClick={() => onLife((s) => buy(s, "room"))} /> : null}
+        {life.home !== "owned" ? PROPERTIES.map((p) => (
+          <button key={p.id} type="button" className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-sm active:scale-[0.99]" onClick={() => onLife((s) => buy(s, `home:${p.id}`))}>
+            <HouseArt kind={p.kind} era={p.era} />
+            <span className="min-w-0">
+              <span className="block truncate text-[15px] font-semibold">{L === "uk" ? p.uk : p.en}</span>
+              <span className="block text-[12px] text-black/50">{p.beds} {L === "uk" ? "кімн." : p.beds === 1 ? "bedroom" : "bedrooms"} · {kindWord(p.kind)} · {sizeWord(p.size)} · {eraWord(p.era)}</span>
+              <span className="block text-[13px] font-semibold text-[#0057B8]">{moneyText(life, propertyPrice(life, p.id))}</span>
+            </span>
+          </button>
+        )) : <Row title={L === "uk" ? "Продати житло" : "Sell it"} detail={life.place === "Donetsk" && life.year >= 2015 ? (L === "uk" ? "В окупації дадуть менше, ніж ви заплатили." : "Under occupation it will not fetch what you paid.") : (L === "uk" ? "Знову винайматимете кімнату." : "You go back to renting a room.")} onClick={() => onLife((s) => buy(s, "sell-flat"))} />}
+        {!life.car ? <Row title={`${L === "uk" ? "Купити стару машину" : "Buy a used car"} (${moneyText(life, price(life, 9))})`} detail={L === "uk" ? "Ціна від місцевої зарплати. Трохи допомагає на дорозі." : "Priced from a local wage. Helps a little on the road."} onClick={() => onLife((s) => buy(s, "car"))} /> : <Row title={`${L === "uk" ? "Продати машину" : "Sell the car"} (${moneyText(life, price(life, 4))})`} detail={L === "uk" ? "Далі пішки." : "You will walk."} onClick={() => onLife((s) => buy(s, "sell-car"))} />}
       </div>
       <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "clubs")}</h2>
       <p className="mt-1 text-sm text-black/50">{ui(L, "twoClubs")}</p>
@@ -753,7 +787,7 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
             <div key={c.id} className="rounded-2xl bg-white px-4 py-3 shadow-sm">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="text-[16px]">{L === "uk" ? c.uk : c.en}</p>
-                <p className="text-sm tabular-nums">{moneyText(life, c.dues)} {ui(L, "dues")}</p>
+                <p className="text-sm tabular-nums">{moneyText(life, duesOf(life, c.dues))} {ui(L, "dues")}</p>
               </div>
               <p className="text-sm text-black/55">{L === "uk" ? c.buk : c.ben}</p>
               {inIt ? <p className="mt-1 text-sm text-[#0057B8]">{ui(L, "member")}</p> : null}
@@ -787,7 +821,7 @@ function PeopleScreen({ life, onBack, onOpen, onLife }: { life: Life; onBack: ()
                 <Face {...lookOf(p)} size={56} />
                 <span>
                   <span className="block text-[16px]">{p.first} {p.last}{p.taken ? ` · ${ui(L, "taken")}` : ""}{!p.alive ? ` · ${ui(L, "dead")}` : ""}</span>
-                  <span className="block text-sm text-black/50">{relationLabel(p, L)} · {nationLabel(nationOf(p, life), L)} · {p.age} · {personWork(p.job, L, p.gender, p.age)}{p.alive && p.relation !== "child" ? ` · ${loveWord(p.love, L, p.gender)}` : ""}</span>
+                  <span className="block text-sm text-black/50">{relationLabel(p, L)} · {nationLabel(nationOf(p, life), L)} · {livesIn(p, L)} · {p.age} · {personWork(p.job, L, p.gender, p.age)}</span>
                 </span>
               </button>
             ))}
@@ -804,13 +838,13 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
   const bothMen = life.player.gender === "man" && fresh.gender === "man";
   const actions: { id: string; label: string; show: boolean }[] = [
     { id: "time", label: ui(L, "spend"), show: fresh.alive && !fresh.taken },
-    { id: "night", label: `${ui(L, "dateNight")} (${moneyText(life, life.place === "Donetsk" && life.year >= 2015 ? 1400 : 800)})`, show: fresh.alive && !fresh.taken && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
+    { id: "night", label: `${ui(L, "dateNight")} (${moneyText(life, price(life, 0.25))})`, show: fresh.alive && !fresh.taken && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
     { id: "close", label: ui(L, "beClose"), show: fresh.alive && !fresh.taken && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
-    { id: "gift", label: `${ui(L, "gift")} (${moneyText(life, 2500)})`, show: fresh.alive && !fresh.taken && fresh.relation !== "child" },
+    { id: "gift", label: `${ui(L, "gift")} (${moneyText(life, price(life, 0.55))})`, show: fresh.alive && !fresh.taken && fresh.relation !== "child" },
     { id: "compliment", label: ui(L, "compliment"), show: fresh.alive && !fresh.taken && fresh.relation !== "child" },
     { id: "ask", label: ui(L, "ask"), show: fresh.alive && (fresh.relation === "friend" || fresh.relation === "ex") && interested(life, fresh.gender) },
     { id: "propose", label: ui(L, "propose"), show: fresh.alive && fresh.relation === "dating" && !spouse(life) && !engagedTo(life) },
-    { id: "marry", label: `${ui(L, "marry")} (${moneyText(life, 8000)})`, show: fresh.alive && fresh.relation === "engaged" },
+    { id: "marry", label: `${ui(L, "marry")} (${moneyText(life, price(life, 2.2))})`, show: fresh.alive && fresh.relation === "engaged" },
     { id: "move", label: ui(L, "moveIn"), show: fresh.alive && (fresh.relation === "dating" || fresh.relation === "engaged") && !fresh.together },
     { id: "baby", label: bothMen ? ui(L, "adopt") : ui(L, "baby"), show: fresh.alive && life.player.age >= 16 && fresh.age >= 16 && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
     { id: "teach", label: ui(L, "teachChild"), show: fresh.alive && !fresh.taken && fresh.relation === "child" && fresh.age >= 4 },
@@ -835,8 +869,9 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
         <Face {...lookOf(fresh)} size={96} />
         <div>
           <p className="font-serif text-2xl leading-tight">{fresh.first} {fresh.last}</p>
-          <p className="text-sm text-black/55">{relationLabel(fresh, L)} · {fresh.age}</p>
+          <p className="text-sm text-black/55">{relationLabel(fresh, L)} · {fresh.age} · {personWork(fresh.job, L, fresh.gender, fresh.age)}</p>
           <p className="text-sm font-semibold text-[#0057B8]">{ui(L, "nationality")}: {nationLabel(nationOf(fresh, life), L)}</p>
+          <p className="text-sm text-black/70">{L === "uk" ? "Живе" : "Lives in"}: {livesIn(fresh, L)}{(fresh.city || fresh.place || life.city) !== (life.city || life.place) ? (L === "uk" ? " · не з вами" : " · not with you") : ""}</p>
           <p className="text-sm text-black/55">{ui(L, "met")} {fresh.met} · {personWork(fresh.job, L, fresh.gender, fresh.age)}</p>
         </div>
       </div>
@@ -1044,6 +1079,34 @@ function lookOf(p: Person) {
     happiness: p.happiness ?? p.love,
   };
 }
+function HouseArt({ kind, era }: { kind: "flat" | "penthouse" | "house"; era: "old" | "modern" }) {
+  const wall = era === "modern" ? "#f7f4ee" : "#c9b59a";
+  const roof = era === "modern" ? "#31404e" : "#8c3b32";
+  const win = era === "modern" ? "#9ec9e8" : "#e7efcf";
+  const ink = "#1c2430";
+  if (kind === "house") {
+    return (
+      <svg width="84" height="62" viewBox="0 0 84 62" className="shrink-0 rounded-lg bg-[#d5e6f6]" aria-hidden>
+        <path d="M6 28 L42 8 L78 28" fill={roof} stroke={ink} strokeWidth="1.2" />
+        <rect x="12" y="27" width="60" height="28" fill={wall} stroke={ink} strokeWidth="1.2" />
+        <rect x="36" y="39" width="12" height="16" fill="#6d4c32" />
+        <rect x="18" y="34" width="12" height="9" fill={win} stroke={ink} />
+        <rect x="54" y="34" width="12" height="9" fill={win} stroke={ink} />
+      </svg>
+    );
+  }
+  const top = kind === "penthouse" ? 4 : 12;
+  return (
+    <svg width="84" height="62" viewBox="0 0 84 62" className="shrink-0 rounded-lg bg-[#d5e6f6]" aria-hidden>
+      <rect x="18" y={top} width="48" height={56 - top} fill={wall} stroke={ink} strokeWidth="1.2" />
+      {kind === "penthouse" ? <rect x="18" y="4" width="48" height="12" fill="#c5e2f2" stroke={ink} /> : null}
+      {[0, 1, 2].map((row) => [0, 1].map((col) => (
+        <rect key={`${row}-${col}`} x={26 + col * 18} y={top + 16 + row * 12} width="10" height="8" fill={win} stroke={ink} strokeWidth="0.7" />
+      )))}
+    </svg>
+  );
+}
+
 function Row({ title, detail, onClick }: { title: string; detail: string; onClick: () => void }) {
   return <button className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={onClick}><span className="block text-[16px]">{title}</span><span className="block text-sm text-black/50">{detail}</span></button>;
 }

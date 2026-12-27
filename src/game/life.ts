@@ -118,6 +118,8 @@ export interface Person {
   lips?: number;
   together?: boolean;
   nation?: Nation;
+  city?: string;
+  place?: Place;
 }
 
 export interface LogLine { seq?: number; year: number; month: number; en: string; uk: string; silent?: boolean }
@@ -182,7 +184,9 @@ export interface Life {
   jobYears: number;
   jobMonths: number;
   place: Place;
+  city?: string;
   home: Home;
+  property?: string | null;
   car: boolean;
   clubs: ClubId[];
   actionsLeft: number;
@@ -375,9 +379,6 @@ export const PART_TIME: JobId[] = ["cleaner", "cook", "shop", "market", "waiter"
 
 export function wageFactor(place: Place, year: number, jobId: string) {
   if (jobId === "student") return 1;
-  if (place === "Germany") return 1.7;
-  if (place === "Poland") return 1.35;
-  if (place === "Czechia") return 1.22;
   if (place === "Donetsk" && year >= 2015 && jobId !== "admin" && jobId !== "occforce") return 0.82;
   return 1;
 }
@@ -398,11 +399,80 @@ function localAverage(place: Place, year: number) {
   return ua[i];
 }
 
+export function price(life: Life, share: number) {
+  return Math.max(1, Math.round(localAverage(life.place, life.year) * share));
+}
+
+export const CITIES: { id: string; place: Place; en: string; uk: string; cost: number }[] = [
+  { id: "Donetsk", place: "Donetsk", en: "Donetsk", uk: "Донецьк", cost: 1 },
+  { id: "Dnipro", place: "Dnipro", en: "Dnipro", uk: "Дніпро", cost: 1.15 },
+  { id: "Kyiv", place: "Kyiv", en: "Kyiv", uk: "Київ", cost: 2.15 },
+  { id: "Kharkiv", place: "Kharkiv", en: "Kharkiv", uk: "Харків", cost: 1.2 },
+  { id: "Lviv", place: "Lviv", en: "Lviv", uk: "Львів", cost: 1.65 },
+  { id: "Mariupol", place: "Mariupol", en: "Mariupol", uk: "Маріуполь", cost: 0.9 },
+  { id: "rostov", place: "Russia", en: "Rostov-on-Don", uk: "Ростов-на-Дону", cost: 0.82 },
+  { id: "taganrog", place: "Russia", en: "Taganrog", uk: "Таганрог", cost: 0.68 },
+  { id: "belgorod", place: "Russia", en: "Belgorod", uk: "Бєлгород", cost: 0.7 },
+  { id: "moscow", place: "Russia", en: "Moscow", uk: "Москва", cost: 2.7 },
+  { id: "rzeszow", place: "Poland", en: "Rzeszow", uk: "Ряшів", cost: 0.82 },
+  { id: "krakow", place: "Poland", en: "Krakow", uk: "Краків", cost: 1.2 },
+  { id: "warsaw", place: "Poland", en: "Warsaw", uk: "Варшава", cost: 1.5 },
+  { id: "wroclaw", place: "Poland", en: "Wroclaw", uk: "Вроцлав", cost: 1.15 },
+  { id: "berlin", place: "Germany", en: "Berlin", uk: "Берлін", cost: 1.2 },
+  { id: "hamburg", place: "Germany", en: "Hamburg", uk: "Гамбург", cost: 1.25 },
+  { id: "munich", place: "Germany", en: "Munich", uk: "Мюнхен", cost: 1.7 },
+  { id: "prague", place: "Czechia", en: "Prague", uk: "Прага", cost: 1.5 },
+  { id: "brno", place: "Czechia", en: "Brno", uk: "Брно", cost: 1.05 },
+];
+
+export function cityLabel(id: string | undefined, lang: Lang) {
+  const c = CITIES.find((x) => x.id === id);
+  if (!c) return id || "";
+  return lang === "uk" ? c.uk : c.en;
+}
+
+export function hereName(life: { city?: string; place: Place }, lang: Lang) {
+  return cityLabel(life.city || life.place, lang);
+}
+
+export function livesIn(p: { city?: string; place?: Place }, lang: Lang) {
+  return cityLabel(p.city || p.place || "Donetsk", lang);
+}
+
+export function cityFactor(life: Life) {
+  const c = CITIES.find((x) => x.id === (life.city || life.place));
+  let f = c?.cost ?? 1;
+  if (life.place === "Donetsk" && life.year >= 2015) f *= 0.68;
+  return f;
+}
+
+export const PROPERTIES: { id: string; beds: number; kind: "flat" | "penthouse" | "house"; era: "old" | "modern"; size: "small" | "medium" | "large"; months: number; en: string; uk: string }[] = [
+  { id: "khrush1", beds: 1, kind: "flat", era: "old", size: "small", months: 70, en: "One-room flat", uk: "Однокімнатна" },
+  { id: "panel2", beds: 2, kind: "flat", era: "old", size: "medium", months: 96, en: "Two-room panel flat", uk: "Двокімнатна панелька" },
+  { id: "panel3", beds: 3, kind: "flat", era: "old", size: "large", months: 125, en: "Three-room flat", uk: "Трикімнатна" },
+  { id: "new2", beds: 2, kind: "flat", era: "modern", size: "medium", months: 150, en: "New two-room flat", uk: "Нова двокімнатна" },
+  { id: "new3", beds: 3, kind: "flat", era: "modern", size: "large", months: 190, en: "New three-room flat", uk: "Нова трикімнатна" },
+  { id: "pent", beds: 3, kind: "penthouse", era: "modern", size: "large", months: 340, en: "Penthouse", uk: "Пентхаус" },
+  { id: "cottage", beds: 3, kind: "house", era: "old", size: "small", months: 155, en: "Small house", uk: "Малий будинок" },
+  { id: "house", beds: 4, kind: "house", era: "old", size: "medium", months: 220, en: "Family house", uk: "Сімейний будинок" },
+  { id: "villa", beds: 5, kind: "house", era: "modern", size: "large", months: 360, en: "Large house", uk: "Великий будинок" },
+];
+
+export function propertyPrice(life: Life, id: string) {
+  const p = PROPERTIES.find((x) => x.id === id);
+  if (!p) return 0;
+  return Math.round(localAverage(life.place, life.year) * p.months * cityFactor(life));
+}
+
+export function duesOf(life: Life, dues: number) {
+  return price(life, dues / 3500);
+}
+
 export function monthlyPay(life: Life, jobId: string, part = 1) {
   if (!jobId || jobId === "none" || jobId === "school" || jobId === "child") return 0;
   const job = JOBS.find((j) => j.id === jobId);
   if (!job) return 0;
-  const avg = localAverage(life.place, life.year);
+  const avg = localAverage(life.place, life.year) * wageFactor(life.place, life.year, jobId);
   if (jobId === "uaf" && life.year >= 2022 && life.place !== "Donetsk" && life.place !== "Russia") {
     return Math.round((life.year >= 2023 ? 70000 : 50000) * part);
   }
@@ -595,6 +665,8 @@ function makePerson(life: Life, relation: Relation, age: number, gender?: Gender
     health: age < 16 ? 78 + Math.floor(r.n * 15) : 48 + Math.floor(r.n * 40),
     nose, jaw, brows, lips,
     nation: personNation(s, relation, age),
+    city: s.city || s.place,
+    place: s.place,
   };
   return { life: s, person };
 }
@@ -958,8 +1030,8 @@ function lifeEvent(life: Life): Card | null {
   }
   if (engaged && engaged.love >= 48) {
     options.push(card(`wed-you-${life.year}`, bi(engaged.first, engaged.first), bi(
-      `${engaged.first} wants to set the wedding. It costs ${moneyText(life, 8000, "en")}. Until you pay it, you are still only engaged.`,
-      `${engaged.first} хоче призначити весілля. Це коштує ${moneyText(life, 8000, "uk")}. Поки не заплатите, ви лише заручені.`,
+      `${engaged.first} wants to set the wedding. It costs ${moneyText(life, price(life, 2.2), "en")}. Until you pay it, you are still only engaged.`,
+      `${engaged.first} хоче призначити весілля. Це коштує ${moneyText(life, price(life, 2.2), "uk")}. Поки не заплатите, ви лише заручені.`,
     ), [
       ch("marry", "Marry now", "Одружитися зараз"),
       ch("wait", "Not yet", "Ще ні"),
@@ -1058,9 +1130,10 @@ function trouble(life: Life, quiet: boolean): { life: Life; card: Card | null } 
 }
 
 function clubDue(life: Life, dues: number) {
+  const scaled = duesOf(life, dues);
   if (life.player.age < 18 && life.people.some((p) => p.alive && p.relation === "parent")) return 0;
-  if (life.player.age < 18) return Math.round(dues * 0.4);
-  return dues;
+  if (life.player.age < 18) return Math.round(scaled * 0.4);
+  return scaled;
 }
 
 function clubYear(life: Life): Life {
@@ -1198,7 +1271,7 @@ export function newLife(input: {
     },
     people: [],
     job: age < 6 ? "child" : young ? "school" : "none",
-    sideJob: "none", jobYears: 0, jobMonths: 0, place: "Donetsk", home: "room", car: false, clubs: [],
+    sideJob: "none", jobYears: 0, jobMonths: 0, place: "Donetsk", city: "Donetsk", home: "room", property: null, car: false, clubs: [],
     actionsLeft: 99, used: [], log: [], pending: null, queue: [], dead: false, deathReason: null, seen: [],
     ribbon: [bi("April 2014. Kalininskyi, Donetsk.", "Квітень 2014. Калінінський район, Донецьк.")],
     university: false, major: null, documents: true, flagged: false, garnish: 0, collaborator: false,
@@ -1458,15 +1531,24 @@ function failLeave(life: Life): Life {
   return say(s, "You are turned around. The money for the attempt is gone. You sleep in the same room.", "Вас розвертають. Гроші за спробу зникли. Ви спите в тій самій кімнаті.");
 }
 
-function arrive(life: Life, place: Place, en: string, uk: string): Life {
+function arrive(life: Life, place: Place, en: string, uk: string, city?: string): Life {
   const from = life.place;
-  let s: Life = { ...life, place };
-  if (from === "Donetsk" && place !== "Donetsk") s = ribbon(s, `Left Donetsk for ${place} in ${s.year}.`, `Виїхали з Донецька до ${tx("uk", "", place)} у ${s.year}.`.replace(place, placeNameUk(place)));
+  const cityId = city || (CITIES.some((c) => c.id === place) ? place : "rostov");
+  const owned = life.home === "owned";
+  const ownedName = PROPERTIES.find((p) => p.id === life.property);
+  let s: Life = { ...life, place, city: cityId, home: owned ? "room" : life.home, property: null };
+  if (from === "Donetsk" && place !== "Donetsk") s = ribbon(s, `Left Donetsk for ${cityLabel(cityId, "en")} in ${s.year}.`, `Виїхали з Донецька до міста ${cityLabel(cityId, "uk")} у ${s.year}.`);
   s = say(s, en, uk);
-  const withYou = s.people.filter((p) => p.alive && !p.taken && (p.relation === "spouse" || p.relation === "engaged"));
-  if (withYou.length) s = say(s, `${withYou.map((p) => p.first).join(", ")} comes with you.`, `${withYou.map((p) => p.first).join(", ")} їде з вами.`);
-  const kids = livingChildren(s);
-  if (kids.length) s = say(s, kids.map((k) => k.first).join(", ") + (kids.length === 1 ? " comes with you." : " come with you."), kids.map((k) => k.first).join(", ") + " їде з вами.");
+  if (owned) s = say(s, `You leave the ${ownedName ? ownedName.en.toLowerCase() : "flat"} behind. In ${cityLabel(cityId, "en")} you rent a room.`, `Ви лишаєте ${ownedName ? ownedName.uk.toLowerCase() : "квартиру"}. У місті ${cityLabel(cityId, "uk")} винаймаєте кімнату.`);
+  s = {
+    ...s,
+    people: s.people.map((p) => {
+      const comes = p.alive && !p.taken && (p.together || p.relation === "spouse" || p.relation === "engaged" || (p.relation === "child" && p.age < 18));
+      return comes ? { ...p, city: cityId, place } : p;
+    }),
+  };
+  const withYou = s.people.filter((p) => p.alive && !p.taken && p.city === cityId && (p.relation === "spouse" || p.relation === "engaged" || p.relation === "child"));
+  if (withYou.length) s = say(s, `${withYou.map((p) => p.first).join(", ")} comes with you to ${cityLabel(cityId, "en")}.`, `${withYou.map((p) => p.first).join(", ")} їде з вами до міста ${cityLabel(cityId, "uk")}.`);
   return s;
 }
 function placeNameUk(p: Place) {
@@ -1497,14 +1579,14 @@ function movePlan(life: Life, dest: "lviv" | "poland" | "germany" | "czechia") {
   };
 }
 
-function tryMove(life: Life, place: Place, cost: number, base: number, okEn: string, okUk: string): Life {
+function tryMove(life: Life, place: Place, cost: number, base: number, okEn: string, okUk: string, city?: string): Life {
   if (life.player.money < cost) {
     return say(life, `You need ${moneyText(life, cost, "en")} for that. You have ${moneyText(life, life.player.money, "en")}.`, `Для цього треба ${moneyText(life, cost, "uk")}. У вас ${moneyText(life, life.player.money, "uk")}.`);
   }
   let s = stats(life, { money: -cost });
   const r = roll(s);
   s = r.life;
-  if (r.n < chanceOf(s, base, place)) return arrive(s, place, okEn, okUk);
+  if (r.n < chanceOf(s, base, place)) return arrive(s, place, okEn, okUk, city);
   return failLeave(s);
 }
 
@@ -1592,7 +1674,63 @@ function startBaby(life: Life, otherId: string, how: "born" | "adopted", lead?: 
   return { ...s, pending: prompt };
 }
 
+function scenarioCard(life: Life): Card | null {
+  if ((life.year + life.month) % 3 === 0) {
+    const rel = lifeEvent(life);
+    if (rel && !life.seen.includes(rel.id)) return rel;
+  }
+  const id = `sc-${life.year}-${life.month}`;
+  if (life.seen.includes(id)) return null;
+  const n = (life.year * 12 + life.month) % 8;
+  const city = hereName(life, "en");
+  const cityUk = hereName(life, "uk");
+  if (n === 0) return card(id, bi("A bag", "Сумка"), bi(`A neighbour in ${city} asks you to keep a bag overnight. He will not say what is in it.`, `Сусід у місті ${cityUk} просить перетримати сумку до ранку. Що в ній, не каже.`), [ch("keep", "Keep it", "Перетримати"), ch("refuse", "Refuse", "Відмовити")]);
+  if (n === 1) return card(id, bi("On the stair", "На сходах"), bi("You find a fold of cash on the stair. Nobody is looking up.", "На сходах лежить пачка грошей. Ніхто не дивиться вгору."), [ch("pocket", "Take it", "Взяти"), ch("handin", "Leave it where it is", "Лишити, де лежить")]);
+  if (n === 2) return card(id, bi("A loan", "Позика"), bi(`Someone you know in ${city} asks to borrow a month of wages. They say it is for medicine.`, `Знайомий у місті ${cityUk} просить позичити місячну зарплату. Каже, що на ліки.`), [ch("lend", "Lend it", "Позичити"), ch("nolend", "Say you don't have it", "Сказати, що немає")]);
+  if (n === 3) return card(id, bi("Extra shift", "Додаткова зміна"), bi("A man offers cash for a night shift. Less than the work is worth. He does not want your name on a paper.", "Чоловік пропонує готівку за нічну зміну. Менше, ніж робота варта. Прізвища на папері він не хоче."), [ch("shift", "Take the shift", "Взяти зміну"), ch("noshift", "Turn it down", "Відмовитися")]);
+  if (n === 4) return card(id, bi("The phone", "Телефон"), bi(`At a stop in ${city} a stranger asks to use your phone. He is in a hurry.`, `На зупинці в місті ${cityUk} незнайомець просить ваш телефон. Він поспішає.`), [ch("givephone", "Hand it over", "Дати"), ch("nophone", "Say it is dead", "Сказати, що розряджений")]);
+  if (n === 5) {
+    const parent = life.people.find((p) => p.alive && p.relation === "parent");
+    if (parent) return card(id, bi(parent.first, parent.first), bi(`${parent.first} calls from ${livesIn(parent, "en")}. The line is bad.`, `${parent.first} телефонує з міста ${livesIn(parent, "uk")}. Зв'язок поганий.`), [ch("talktalk", "Stay on the line", "Лишитися на лінії"), ch("later", "Say you will call back", "Сказати, що передзвоните")], undefined, parent.id);
+  }
+  if (n === 6 && life.home === "room") return card(id, bi("The rent", "Оренда"), bi(`The landlord in ${city} wants more next month. He does not write it down.`, `Господар у місті ${cityUk} хоче більше з наступного місяця. На папері цього немає.`), [ch("paymore", "Agree", "Погодитися"), ch("argue", "Argue", "Сперечатися")]);
+  return card(id, bi("The queue", "Черга"), bi(`A clinic queue in ${city}. Someone offers to sell you their place.`, `Черга в поліклініці, ${cityUk}. Хтось пропонує продати своє місце.`), [ch("buyplace", "Pay for the place", "Заплатити за місце"), ch("waitq", "Wait", "Чекати")]);
+}
+
+function resolveScenario(life: Life, choice: string): Life {
+  const bit = price(life, 0.35);
+  if (choice === "keep") {
+    const r = roll(life);
+    if (r.n < 0.22) return say(stats({ ...r.life, flagged: true }, { happiness: -6 }), "In the morning two men come for the bag. They also write your name.", "Вранці по сумку приходять двоє. Прізвище теж записують.");
+    return say(stats(r.life, { money: bit, happiness: -2 }), "He collects the bag and leaves some cash. You still do not know what was in it.", "Він забирає сумку і лишає трохи грошей. Ви так і не знаєте, що там було.");
+  }
+  if (choice === "refuse") return say(stats(life, { happiness: 1 }), "You refuse. He does not knock again.", "Ви відмовляєте. Більше він не стукає.");
+  if (choice === "pocket") return say(stats(life, { money: price(life, 0.4), happiness: -1 }), "You take the cash. You do not tell anyone.", "Ви берете гроші. Нікому не кажете.");
+  if (choice === "handin") return say(stats(life, { happiness: 2 }), "You leave it. By evening it is gone anyway.", "Ви лишаєте. До вечора грошей усе одно немає.");
+  if (choice === "lend") {
+    if (life.player.money < price(life, 1)) return say(life, "You do not have a month of wages to lend.", "Місячної зарплати, щоб позичити, у вас немає.");
+    const r = roll(stats(life, { money: -price(life, 1) }));
+    if (r.n < 0.45) return say(r.life, "The money does not come back.", "Гроші не повертаються.");
+    return say(stats(r.life, { money: price(life, 1), happiness: 2 }), "They pay you back the next month.", "Наступного місяця вам повертають.");
+  }
+  if (choice === "nolend") return say(life, "You say no. The friendship is thinner after that.", "Ви кажете ні. Після цього дружба тонша.");
+  if (choice === "shift") return say(stats(life, { money: price(life, 0.25), health: -2, happiness: -1 }), "You work the night. The cash is real. Your name is not on anything.", "Ви працюєте ніч. Готівка справжня. Прізвища ніде немає.");
+  if (choice === "noshift") return say(life, "You turn it down.", "Ви відмовляєтесь.");
+  if (choice === "givephone") return say(stats(life, { happiness: -1 }), "He talks for a minute and gives it back. You do not know who he called.", "Він говорить хвилину і повертає. Ви не знаєте, кому він дзвонив.");
+  if (choice === "nophone") return say(life, "You say the battery is dead. He walks on.", "Ви кажете, що батарея сіла. Він іде далі.");
+  if (choice === "talktalk") return say(stats(life, { happiness: 2 }), "You stay on the line until it drops.", "Ви лишаєтесь на лінії, поки вона не обривається.");
+  if (choice === "later") return say(stats(life, { happiness: -1 }), "You say you will call back. The evening goes and you do not.", "Ви кажете, що передзвоните. Вечір минає, і ви не дзвоните.");
+  if (choice === "paymore") return say(stats(life, { money: -price(life, 0.15), happiness: -2 }), "You agree. Next month the room costs more.", "Ви погоджуєтесь. Наступного місяця кімната дорожча.");
+  if (choice === "argue") return say(stats(life, { happiness: -2 }), "You argue. He says the next person will pay it. He does not put you out tonight.", "Ви сперечаєтесь. Він каже, що наступний заплатить. Сьогодні вас не виганяє.");
+  if (choice === "buyplace") {
+    if (life.player.money < bit) return say(life, "You cannot pay for the place in the queue.", "За місце в черзі заплатити не можете.");
+    return say(stats(life, { money: -bit, health: 2 }), "You pay. You are seen before noon.", "Ви платите. Вас приймають до полудня.");
+  }
+  return say(stats(life, { health: -1 }), "You wait. The doctor leaves before you reach the door.", "Ви чекаєте. Лікар іде, перш ніж ви доходите до дверей.");
+}
+
 function resolve(life: Life, id: string, choice: string, who?: string): Life {
+  if (id.startsWith("sc-")) return resolveScenario(life, choice);
   if (id.startsWith("wm-")) return resolveWar(life, id.split("-")[3] || "shell", choice);
   if (id === "apr2014") {
     if (choice === "stay") return say(stats(life, { happiness: -5 }), "You stay in the room. You hear trucks, then shouting a long way off. Nobody knocks.", "Ви лишаєтесь у кімнаті. Чути вантажівки, потім далекі крики. У двері ніхто не стукає.");
@@ -1837,27 +1975,40 @@ function resolve(life: Life, id: string, choice: string, who?: string): Life {
 
 function resolveLeave(life: Life, choice: string): Life {
   if (choice === "back" || choice === "stay") return say(life, "You stay.", "Ви лишаєтесь.");
-  if (choice === "dnipro") return tryMove(life, "Dnipro", life.year === 2014 ? 2500 : 8000, life.year === 2014 ? 0.4 : 0.22, "You reach Dnipro. It takes longer than the timetable said, and you are searched twice.", "Ви доїжджаєте до Дніпра. Це довше, ніж у розкладі, і вас обшукують двічі.");
-  if (choice === "kyiv") return tryMove(life, "Kyiv", 4500, 0.3, "You reach Kyiv.", "Ви доїжджаєте до Києва.");
-  if (choice === "russia") return tryMove(life, "Russia", 3500, 0.48, "You cross into Russia. The queue is long. The questions are short.", "Ви перетинаєте кордон із Росією. Черга довга. Питання короткі.");
+  const cityMove: Record<string, { place: Place; city: string; share: number; base: number; en: string; uk: string }> = {
+    rostov: { place: "Russia", city: "rostov", share: 0.9, base: 0.48, en: "The bus reaches Rostov-on-Don. The queue was long. The questions were short.", uk: "Автобус доїжджає до Ростова-на-Дону. Черга була довга. Питання короткі." },
+    belgorod: { place: "Russia", city: "belgorod", share: 0.85, base: 0.46, en: "You reach Belgorod.", uk: "Ви доїжджаєте до Бєлгорода." },
+    taganrog: { place: "Russia", city: "taganrog", share: 0.7, base: 0.5, en: "You reach Taganrog, on the sea, still in Russia.", uk: "Ви доїжджаєте до Таганрога, до моря, і це все ще Росія." },
+    moscow: { place: "Russia", city: "moscow", share: 2.4, base: 0.34, en: "You reach Moscow. It is a bigger city and the same state.", uk: "Ви доїжджаєте до Москви. Місто більше. Держава та сама." },
+    rzeszow: { place: "Poland", city: "rzeszow", share: 3.2, base: 0.22, en: "You cross into Poland and stop in Rzeszow.", uk: "Ви перетинаєте кордон із Польщею і зупиняєтесь у Ряшеві." },
+    warsaw: { place: "Poland", city: "warsaw", share: 3.6, base: 0.2, en: "You reach Warsaw.", uk: "Ви доїжджаєте до Варшави." },
+    krakow: { place: "Poland", city: "krakow", share: 3.4, base: 0.2, en: "You reach Krakow.", uk: "Ви доїжджаєте до Кракова." },
+    wroclaw: { place: "Poland", city: "wroclaw", share: 3.5, base: 0.18, en: "You reach Wroclaw.", uk: "Ви доїжджаєте до Вроцлава." },
+    berlin: { place: "Germany", city: "berlin", share: 4.2, base: 0.16, en: "You reach Berlin. A hall, a form, a language you do not have yet.", uk: "Ви доїжджаєте до Берліна. Зал, бланк, мова, якої у вас ще немає." },
+    hamburg: { place: "Germany", city: "hamburg", share: 4.4, base: 0.14, en: "You reach Hamburg.", uk: "Ви доїжджаєте до Гамбурга." },
+    munich: { place: "Germany", city: "munich", share: 4.8, base: 0.12, en: "You reach Munich. The rent will hurt before the work does.", uk: "Ви доїжджаєте до Мюнхена. Оренда вдарить раніше за роботу." },
+    prague: { place: "Czechia", city: "prague", share: 3.8, base: 0.16, en: "You reach Prague.", uk: "Ви доїжджаєте до Праги." },
+    brno: { place: "Czechia", city: "brno", share: 3.4, base: 0.18, en: "You reach Brno.", uk: "Ви доїжджаєте до Брно." },
+  };
+  const hop = cityMove[choice];
+  if (hop) {
+    const near = life.place === "Poland" || life.place === "Germany" || life.place === "Czechia";
+    const base = life.place === "Russia" && hop.place !== "Russia" ? Math.min(hop.base, 0.1) : near && hop.place !== "Russia" ? Math.max(hop.base, 0.45) : hop.base;
+    const share = life.place === hop.place ? hop.share * 0.35 : life.place === "Russia" && hop.place !== "Russia" ? hop.share * 1.4 : hop.share;
+    return tryMove(life, hop.place, price(life, share), base, hop.en, hop.uk, hop.city);
+  }
+  if (choice === "dnipro") return tryMove(life, "Dnipro", price(life, life.year === 2014 ? 0.7 : 1.6), life.year === 2014 ? 0.4 : 0.22, "You reach Dnipro. It takes longer than the timetable said, and you are searched twice.", "Ви доїжджаєте до Дніпра. Це довше, ніж у розкладі, і вас обшукують двічі.", "Dnipro");
+  if (choice === "kyiv") return tryMove(life, "Kyiv", price(life, 1.3), 0.3, "You reach Kyiv.", "Ви доїжджаєте до Києва.", "Kyiv");
+  if (choice === "russia") return resolveLeave(life, "rostov");
   if (choice === "lviv") {
     const plan = movePlan(life, "lviv");
-    return tryMove(life, "Lviv", plan.cost, plan.base, "You reach Lviv.", "Ви доїжджаєте до Львова.");
+    return tryMove(life, "Lviv", plan.cost, plan.base, "You reach Lviv.", "Ви доїжджаєте до Львова.", "Lviv");
   }
-  if (choice === "poland") {
-    const plan = movePlan(life, "poland");
-    return tryMove(life, "Poland", plan.cost, plan.base, "You cross into Poland.", "Ви перетинаєте кордон із Польщею.");
-  }
-  if (choice === "germany") {
-    const plan = movePlan(life, "germany");
-    return tryMove(life, "Germany", plan.cost, plan.base, "You reach Germany. A hall, a form, a language you do not have yet.", "Ви доїжджаєте до Німеччини. Зал, бланк, мова, якої у вас ще немає.");
-  }
-  if (choice === "czechia") {
-    const plan = movePlan(life, "czechia");
-    return tryMove(life, "Czechia", plan.cost, plan.base, "You reach Czechia. The work, if you find it, will not be the work you trained for.", "Ви доїжджаєте до Чехії. Робота, якщо знайдеться, не та, до якої ви готувались.");
-  }
-  if (choice === "west") return tryMove(life, "Dnipro", life.documents ? 7000 : 14000, life.documents ? 0.24 : 0.1, "The checkpoint lets you through. Dnipro.", "Блокпост пропускає. Дніпро.");
-  if (choice === "return") return arrive(life, "Donetsk", "You go back to Donetsk. The room is not your old room. The same people hold the buildings.", "Ви повертаєтесь у Донецьк. Кімната не стара. Будівлі тримають ті самі люди.");
+  if (choice === "poland") return resolveLeave(life, life.place === "Germany" || life.place === "Czechia" ? "warsaw" : "rzeszow");
+  if (choice === "germany") return resolveLeave(life, "berlin");
+  if (choice === "czechia") return resolveLeave(life, "prague");
+  if (choice === "west") return tryMove(life, "Dnipro", price(life, life.documents ? 1.8 : 3.2), life.documents ? 0.24 : 0.1, "The checkpoint lets you through. Dnipro.", "Блокпост пропускає. Дніпро.", "Dnipro");
+  if (choice === "return") return arrive(life, "Donetsk", "You go back to Donetsk. The room is not your old room. The same people hold the buildings.", "Ви повертаєтесь у Донецьк. Кімната не стара. Будівлі тримають ті самі люди.", "Donetsk");
   return life;
 }
 
@@ -1871,52 +2022,64 @@ export function leaveCard(life: Life): Card {
   );
   if (life.place === "Donetsk" && life.year <= 2014) {
     return card("leave", bi("Leave", "Виїзд"), bi(`It is still 2014. Some trains west are running. They are cancelled without notice. ${warn.en}${fam.en}`, `Ще 2014-й. Деякі поїзди на захід іще ходять. Їх скасовують без оголошення. ${warn.uk}${fam.uk}`), [
-      ch("dnipro", `Train to Dnipro (${moneyText(life, 2500)})`, `Поїзд до Дніпра (${moneyText(life, 2500, "uk")})`),
-      ch("kyiv", `Train toward Kyiv (${moneyText(life, 4500)})`, `Поїзд у бік Києва (${moneyText(life, 4500, "uk")})`),
-      ch("russia", `Bus toward Russia (${moneyText(life, 3500)})`, `Автобус у бік Росії (${moneyText(life, 3500, "uk")})`),
+      ch("dnipro", `Train to Dnipro (${moneyText(life, price(life, 0.7))})`, `Поїзд до Дніпра (${moneyText(life, price(life, 0.7), "uk")})`),
+      ch("kyiv", `Train to Kyiv (${moneyText(life, price(life, 1.3))})`, `Поїзд до Києва (${moneyText(life, price(life, 1.3), "uk")})`),
+      ch("rostov", `Bus to Rostov-on-Don (${moneyText(life, price(life, 0.9))})`, `Автобус до Ростова-на-Дону (${moneyText(life, price(life, 0.9), "uk")})`),
+      ch("belgorod", `Bus to Belgorod (${moneyText(life, price(life, 0.85))})`, `Автобус до Бєлгорода (${moneyText(life, price(life, 0.85), "uk")})`),
       ch("back", "Not now", "Не зараз"),
     ]);
   }
   if (life.place === "Donetsk") {
     return card("leave", bi("Leave", "Виїзд"), bi(`Getting out means a checkpoint. Papers help. A bribe can become a beating. East is easier than west, and it is not an escape into safety. ${warn.en}${fam.en}`, `Виїзд — це блокпост. Документи допомагають. Хабар може стати побоями. На схід легше, ніж на захід, і це не вихід у безпеку. ${warn.uk}${fam.uk}`), [
-      ch("west", life.documents ? "Checkpoint west, with your passport" : "Checkpoint west, without papers", life.documents ? "Блокпост на захід, з паспортом" : "Блокпост на захід, без документів"),
-      ch("russia", `Toward Russia (${moneyText(life, 3500)})`, `У бік Росії (${moneyText(life, 3500, "uk")})`),
+      ch("west", life.documents ? "Checkpoint west, to Dnipro, with your passport" : "Checkpoint west, to Dnipro, without papers", life.documents ? "Блокпост на захід, до Дніпра, з паспортом" : "Блокпост на захід, до Дніпра, без документів"),
+      ch("rostov", `Bus to Rostov-on-Don (${moneyText(life, price(life, 0.9))})`, `Автобус до Ростова-на-Дону (${moneyText(life, price(life, 0.9), "uk")})`),
+      ch("taganrog", `Bus to Taganrog (${moneyText(life, price(life, 0.7))})`, `Автобус до Таганрога (${moneyText(life, price(life, 0.7), "uk")})`),
+      ch("moscow", `Train toward Moscow (${moneyText(life, price(life, 2.4))})`, `Поїзд у бік Москви (${moneyText(life, price(life, 2.4), "uk")})`),
       ch("back", "Stay", "Лишитися"),
     ]);
   }
   if (life.place === "Russia") {
-    return card("leave", bi("Leave Russia", "Виїхати з Росії"), bi(`A route out costs more than a year of wages, and it often fails.${fam.en}`, `Дорога коштує більше за річну зарплату і часто зривається.${fam.uk}`), [
-      ch("poland", `Try for Poland (${moneyText(life, movePlan(life, "poland").cost)})`, `Спробувати Польщу (${moneyText(life, movePlan(life, "poland").cost, "uk")})`),
-      ch("germany", `Try for Germany (${moneyText(life, movePlan(life, "germany").cost)})`, `Спробувати Німеччину (${moneyText(life, movePlan(life, "germany").cost, "uk")})`),
+    const where = hereName(life, "en");
+    const whereUk = hereName(life, "uk");
+    return card("leave", bi(`Leave ${where}`, `Виїхати: ${whereUk}`), bi(`You are in ${where}. A route out of Russia costs more than a year of wages, and it often fails.${fam.en}`, `Ви в місті ${whereUk}. Дорога з Росії коштує більше за річну зарплату і часто зривається.${fam.uk}`), [
+      ch("rzeszow", `Try Rzeszow, Poland (${moneyText(life, price(life, 4.5))})`, `Спробувати Ряшів, Польща (${moneyText(life, price(life, 4.5), "uk")})`),
+      ch("warsaw", `Try Warsaw (${moneyText(life, price(life, 5))})`, `Спробувати Варшаву (${moneyText(life, price(life, 5), "uk")})`),
+      ch("berlin", `Try Berlin (${moneyText(life, price(life, 6))})`, `Спробувати Берлін (${moneyText(life, price(life, 6), "uk")})`),
       ch("back", "Stay", "Лишитися"),
     ]);
   }
   if (life.place === "Poland" || life.place === "Germany" || life.place === "Czechia") {
+    const where = hereName(life, "en");
+    const whereUk = hereName(life, "uk");
     const choices: Choice[] = [];
-    const go = (id: "germany" | "czechia" | "poland" | "lviv", en: string, uk: string) => {
-      const cost = movePlan(life, id).cost;
-      choices.push(ch(id, `${en} (${moneyText(life, cost)})`, `${uk} (${moneyText(life, cost, "uk")})`));
+    const go = (id: string, en: string, uk: string, share: number) => {
+      choices.push(ch(id, `${en} (${moneyText(life, price(life, share))})`, `${uk} (${moneyText(life, price(life, share), "uk")})`));
     };
-    if (life.place !== "Germany") go("germany", "Go to Germany", "Їхати до Німеччини");
-    if (life.place !== "Czechia") go("czechia", "Go to Czechia", "Їхати до Чехії");
-    if (life.place !== "Poland") go("poland", "Go to Poland", "Їхати до Польщі");
-    go("lviv", "Back as far as Lviv", "Назад, але до Львова");
+    if (life.city !== "berlin") go("berlin", "Go to Berlin", "Їхати до Берліна", 0.45);
+    if (life.city !== "munich") go("munich", "Go to Munich", "Їхати до Мюнхена", 0.55);
+    if (life.city !== "prague") go("prague", "Go to Prague", "Їхати до Праги", 0.4);
+    if (life.city !== "warsaw") go("warsaw", "Go to Warsaw", "Їхати до Варшави", 0.35);
+    if (life.city !== "krakow") go("krakow", "Go to Krakow", "Їхати до Кракова", 0.32);
+    go("lviv", "Back as far as Lviv", "Назад, але до Львова", 0.5);
     choices.push(ch("back", "Stay", "Лишитися"));
-    return card("leave", bi("Another country", "Інша країна"), bi(
-      `You are out of Donetsk. You are in ${placeName(life.place, "en")}. The border you already crossed is not the last one. Papers still matter.${fam.en}`,
-      `Ви вже не в Донецьку. Ви в країні: ${placeName(life.place, "uk")}. Кордон, який ви перетнули, не останній. Документи досі мають значення.${fam.uk}`,
+    return card("leave", bi(`Leave ${where}`, `Виїзд: ${whereUk}`), bi(
+      `You are in ${where}. The border you already crossed is not the last one. Papers still matter.${fam.en}`,
+      `Ви в місті ${whereUk}. Кордон, який ви перетнули, не останній. Документи досі мають значення.${fam.uk}`,
     ), choices);
   }
+  const where = hereName(life, "en");
+  const whereUk = hereName(life, "uk");
   const choices: Choice[] = [];
-  if (life.place !== "Lviv") choices.push(ch("lviv", `Go to Lviv (${moneyText(life, 4000)})`, `Їхати до Львова (${moneyText(life, 4000, "uk")})`));
-  if (life.place !== "Kyiv") choices.push(ch("kyiv", `Go to Kyiv (${moneyText(life, 3500)})`, `Їхати до Києва (${moneyText(life, 3500, "uk")})`));
-  if (life.place !== "Dnipro") choices.push(ch("dnipro", `Go to Dnipro (${moneyText(life, 3000)})`, `Їхати до Дніпра (${moneyText(life, 3000, "uk")})`));
-  choices.push(ch("poland", `Try Poland (${moneyText(life, movePlan(life, "poland").cost)})`, `Спробувати Польщу (${moneyText(life, movePlan(life, "poland").cost, "uk")})`));
-  choices.push(ch("germany", `Try Germany (${moneyText(life, movePlan(life, "germany").cost)})`, `Спробувати Німеччину (${moneyText(life, movePlan(life, "germany").cost, "uk")})`));
-  choices.push(ch("czechia", `Try Czechia (${moneyText(life, movePlan(life, "czechia").cost)})`, `Спробувати Чехію (${moneyText(life, movePlan(life, "czechia").cost, "uk")})`));
+  if (life.place !== "Lviv") choices.push(ch("lviv", `Go to Lviv (${moneyText(life, price(life, 0.8))})`, `Їхати до Львова (${moneyText(life, price(life, 0.8), "uk")})`));
+  if (life.place !== "Kyiv") choices.push(ch("kyiv", `Go to Kyiv (${moneyText(life, price(life, 0.7))})`, `Їхати до Києва (${moneyText(life, price(life, 0.7), "uk")})`));
+  if (life.place !== "Dnipro") choices.push(ch("dnipro", `Go to Dnipro (${moneyText(life, price(life, 0.6))})`, `Їхати до Дніпра (${moneyText(life, price(life, 0.6), "uk")})`));
+  choices.push(ch("rzeszow", `Try Rzeszow (${moneyText(life, price(life, 3.2))})`, `Спробувати Ряшів (${moneyText(life, price(life, 3.2), "uk")})`));
+  choices.push(ch("warsaw", `Try Warsaw (${moneyText(life, price(life, 3.6))})`, `Спробувати Варшаву (${moneyText(life, price(life, 3.6), "uk")})`));
+  choices.push(ch("berlin", `Try Berlin (${moneyText(life, price(life, 4.2))})`, `Спробувати Берлін (${moneyText(life, price(life, 4.2), "uk")})`));
+  choices.push(ch("prague", `Try Prague (${moneyText(life, price(life, 3.8))})`, `Спробувати Прагу (${moneyText(life, price(life, 3.8), "uk")})`));
   choices.push(ch("return", "Go back to Donetsk", "Повернутися в Донецьк"));
   choices.push(ch("back", "Stay here", "Лишитися тут"));
-  return card("leave", bi(`Leave ${placeName(life.place, "en")}`, "Переїзд"), bi(`You got out of Donetsk. You are in ${placeName(life.place, "en")}. From here you can go further.${fam.en}`, `Ви виїхали з Донецька. Ви в місті ${placeName(life.place, "uk")}. Звідси можна їхати далі.${fam.uk}`), choices);
+  return card("leave", bi(`Leave ${where}`, "Переїзд"), bi(`You got out of Donetsk. You are in ${where}. From here you can go further.${fam.en}`, `Ви виїхали з Донецька. Ви в місті ${whereUk}. Звідси можна їхати далі.${fam.uk}`), choices);
 }
 
 function tryChild(life: Life, otherId: string): Life {
@@ -2063,6 +2226,9 @@ export function nameChild(life: Life, raw: string): Life {
     brows: prompt.brows ?? life.player.brows,
     lips: prompt.lips ?? life.player.lips,
     nation: childNation(life, other),
+    city: life.city || life.place,
+    place: life.place,
+    together: true,
   };
   let s: Life = { ...life, pending: null, people: [...life.people, child] };
   s = stats(s, { happiness: 12, health: prompt.how === "born" && life.player.gender === "woman" ? -6 : 0 });
@@ -2238,8 +2404,8 @@ export function sitLicense(life: Life): Life {
   if (life.dead || life.pending) return life;
   if (life.license) return say(life, "You already have a driving licence.", "Посвідчення водія вже є.");
   if (life.player.age < 18) return say(life, "A driving licence is from 18.", "Посвідчення водія — з 18.");
-  if (life.player.money < 6000) return say(life, "The test and the paper cost 6,000. You don't have it.", "Іспит і папірець коштують 6 000. У вас їх немає.");
-  const r = roll(stats(life, { money: -6000 }));
+  if (life.player.money < price(life, 1.5)) return say(life, `The test and the paper cost ${moneyText(life, price(life, 1.5))}. You don't have it.`, `Іспит і папірець коштують ${moneyText(life, price(life, 1.5))}. У вас їх немає.`);
+  const r = roll(stats(life, { money: -price(life, 1.5) }));
   if (r.n < 0.22 + life.player.smarts / 220) return say({ ...r.life, license: true }, "You pass. You have a driving licence. It is not a pass through a checkpoint.", "Ви складаєте. У вас є посвідчення водія. Це не перепустка через блокпост.");
   return say(r.life, "You fail the test. The money is gone. You can try again.", "Ви не складаєте. Гроші зникли. Можна спробувати ще.");
 }
@@ -2799,6 +2965,12 @@ export function ageUp(life: Life): Life {
   const seq = (s.logSeq ?? 0) + 1;
   s = { ...s, logSeq: seq, log: [{ seq, year: s.year, month: s.month || 1, en, uk, silent: true }, ...s.log].slice(0, 40) };
   if (held) return { ...s, pending: held };
+  if (!s.pending && !s.dead) {
+    const war = warZone(s) ? warMonthCard(s) : { life: s, card: null as Card | null };
+    s = war.life;
+    const card = war.card ?? scenarioCard(s);
+    if (card && !s.seen.includes(card.id)) return showNext({ ...s, seen: [...s.seen, card.id], queue: [...s.queue, card] });
+  }
   return s;
 }
 
@@ -3030,7 +3202,7 @@ export function nextMonth(life: Life): Life {
     if (quiet) return { ...s, mute: true };
     return s;
   }
-  const extra = !quiet && s.month % 4 === 0 ? lifeEvent(s) : null;
+  const extra = !quiet ? scenarioCard(s) : null;
   const sick = !quiet ? sickCard(s) : null;
   const picked = [sick, school, hist, zoneCard.card, extra].find((c) => c && !s.seen.includes(c.id)) ?? null;
   if (picked) s = { ...s, queue: [...s.queue, picked], seen: [...s.seen, picked.id] };
@@ -3117,16 +3289,18 @@ export function act(life: Life, id: string): Life {
     return say(s, "You walk the block and come back.", "Ви обходите квартал і повертаєтесь.");
   }
   if (id === "haircut") {
-    if (spend.player.money < 300) return say(spend, "A haircut is 300. You don't have it.", "Стрижка коштує 300. У вас їх немає.");
-    return say(stats(spend, { looks: bit(2), happiness: 1, money: -300 }), "You get a haircut. The mirror is kinder for a day.", "Ви стрижетеся. Дзеркало на день добріше.");
+    const cutCost = price(spend, 0.08);
+    if (spend.player.money < cutCost) return say(spend, `A haircut is ${moneyText(spend, cutCost)}. You don't have it.`, `Стрижка коштує ${moneyText(spend, cutCost)}. У вас їх немає.`);
+    return say(stats(spend, { looks: bit(2), happiness: 1, money: -cutCost }), "You get a haircut. The mirror is kinder for a day.", "Ви стрижетеся. Дзеркало на день добріше.");
   }
   if (id === "wash") return say(stats(spend, { looks: bit(1), happiness: 2, health: 1 }), "You wash. The water is lukewarm. You feel more like a person.", "Ви миєтесь. Вода ледь тепла. Ви трохи більше людина.");
   if (id === "sew") return say(stats(spend, { looks: bit(2), happiness: 1 }), "You mend a seam. The same shirt will do another month.", "Ви зашиваєте шов. Та сама сорочка витримає ще місяць.");
   if (id === "medicine") {
-    if (spend.player.money < 800) return say(spend, "The medicine is 800. You don't have it.", "Ліки коштують 800. У вас їх немає.");
+    const med = price(spend, 0.18);
+    if (spend.player.money < med) return say(spend, `The medicine is ${moneyText(spend, med)}. You don't have it.`, `Ліки коштують ${moneyText(spend, med)}. У вас їх немає.`);
     const r = roll(spend);
-    if (r.n < 0.28) return say(stats(r.life, { money: -800, happiness: -2 }), "You pay. The shelf you needed is empty.", "Ви платите. Полиця, яка була потрібна, порожня.");
-    return say(stats(r.life, { health: 8, money: -800 }), "The pharmacy has what you came for. You take it home.", "В аптеці є те, за чим ви прийшли. Ви несете це додому.");
+    if (r.n < 0.28) return say(stats(r.life, { money: -med, happiness: -2 }), "You pay. The shelf you needed is empty.", "Ви платите. Полиця, яка була потрібна, порожня.");
+    return say(stats(r.life, { health: 8, money: -med }), "The pharmacy has what you came for. You take it home.", "В аптеці є те, за чим ви прийшли. Ви несете це додому.");
   }
   if (id === "fix") return say(stats(spend, { happiness: bit(2) }), "You tape a window, or the tap, or a chair. The room holds.", "Ви заклеюєте вікно, кран або стілець. Кімната тримається.");
   if (id === "prepare") {
@@ -3175,13 +3349,15 @@ export function act(life: Life, id: string): Life {
     return say(s, sport ? "You train with the club. You sleep harder that night." : "You exercise on the floor of the room. It is something.", sport ? "Ви тренуєтесь із секцією. Тієї ночі спите міцніше." : "Ви робите вправи на підлозі кімнати. Це хоч щось.");
   }
   if (id === "clinic") {
-    if (spend.player.money < 2000) return say(spend, "The clinic wants 2,000. You don't have it.", "Поліклініка хоче 2 000. У вас їх немає.");
-    return say(stats(spend, { health: 14, money: -2000 }), "The clinic sees you. You leave less ill than you arrived.", "У поліклініці вас приймають. Ви виходите менш хворі, ніж зайшли.");
+    const clinic = price(spend, 0.45);
+    if (spend.player.money < clinic) return say(spend, `The clinic wants ${moneyText(spend, clinic)}. You don't have it.`, `Поліклініка хоче ${moneyText(spend, clinic)}. У вас їх немає.`);
+    return say(stats(spend, { health: 14, money: -clinic }), "The clinic sees you. You leave less ill than you arrived.", "У поліклініці вас приймають. Ви виходите менш хворі, ніж зайшли.");
   }
   if (id === "rest") return say(stats(spend, { happiness: 5, health: 2 }), "You stay in. You eat. You sleep.", "Ви сидите вдома. Їсте. Спите.");
   if (id === "cook") {
-    if (spend.player.money < 400) return say(spend, "A proper meal needs 400. You have bread, if that.", "Нормальна їжа коштує 400. Є хліб, якщо є.");
-    return say(stats(spend, { happiness: 4, health: 3, money: -400 }), "You cook. The room smells like food instead of damp.", "Ви варите. У кімнаті пахне їжею, а не вогкістю.");
+    const meal = price(spend, 0.12);
+    if (spend.player.money < meal) return say(spend, `A proper meal needs ${moneyText(spend, meal)}. You have bread, if that.`, `Нормальна їжа коштує ${moneyText(spend, meal)}. Є хліб, якщо є.`);
+    return say(stats(spend, { happiness: 4, health: 3, money: -meal }), "You cook. The room smells like food instead of damp.", "Ви варите. У кімнаті пахне їжею, а не вогкістю.");
   }
   if (id === "go-out") {
     let s = stats(spend, { happiness: 4, money: -500 });
@@ -3457,8 +3633,9 @@ function wed(life: Life, id: string): Life {
   if (p.love < 36) {
     return say(patchPerson(life, id, (q) => ({ ...q, relation: "dating", love: clamp(q.love - 8) })), `${p.first} calls it off at the door. You are not engaged anymore.`, `${p.first} скасовує це біля дверей. Ви більше не заручені.`);
   }
-  if (life.player.money < 8000) return say(life, `The wedding needs ${moneyText(life, 8000, "en")}. You don't have it. You stay engaged.`, `На весілля треба ${moneyText(life, 8000, "uk")}. У вас цього немає. Ви лишаєтесь зарученими.`);
-  let s = patchPerson(stats(life, { money: -8000, happiness: 12 }), id, (q) => ({ ...q, relation: "spouse", love: clamp(q.love + 10), together: true }));
+  const wed = price(life, 2.2);
+  if (life.player.money < wed) return say(life, `The wedding needs ${moneyText(life, wed, "en")}. You don't have it. You stay engaged.`, `На весілля треба ${moneyText(life, wed, "uk")}. У вас цього немає. Ви лишаєтесь зарученими.`);
+  let s = patchPerson(stats(life, { money: -wed, happiness: 12 }), id, (q) => ({ ...q, relation: "spouse", love: clamp(q.love + 10), together: true }));
   if (s.player.gender === "woman" && p.gender === "man") {
     s = { ...s, player: { ...s.player, last: lastNameFor("woman", p.last) } };
   } else if (s.player.gender === "man" && p.gender === "woman") {
@@ -3473,14 +3650,23 @@ export function interact(life: Life, id: string, action: string): Life {
   const p = life.people.find((x) => x.id === id);
   if (!p || !p.alive) return life;
   if (p.taken && action !== "search") return say(life, `${p.first} is not here.`, `${p.first} тут немає.`);
+  const here = life.city || life.place;
+  const there = p.city || p.place || here;
+  const far = new Set(["time", "night", "close", "gift", "walk", "playkid", "studywith", "flirt", "comfort", "insult", "move", "teach"]);
+  if (far.has(action) && there !== here) {
+    return say(life,
+      `${p.first} is still in ${cityLabel(there, "en")}. You are in ${cityLabel(here, "en")}. You cannot spend time together from here. You can call.`,
+      `${p.first} досі в місті ${cityLabel(there, "uk")}. Ви в місті ${cityLabel(here, "uk")}. Провести час разом звідси не вийде. Можна зателефонувати.`);
+  }
   if (action === "time") {
     let s = patchPerson(life, id, (q) => ({ ...q, love: clamp(q.love + (q.relation === "child" ? 4 : 6)), closeness: clamp(q.closeness + 6) }));
     s = stats(s, { happiness: 3 });
     return say(s, `You spend time with ${p.first}.`, `Ви проводите час із ${p.first}.`);
   }
   if (action === "gift") {
-    if (life.player.money < 2500) return say(life, "A gift worth giving is about 2,500. You don't have it.", "Подарунок, який варто давати, коштує близько 2 500. У вас їх немає.");
-    return say(stats(patchPerson(stats(life, { money: -2500 }), id, (q) => ({ ...q, love: clamp(q.love + 12) })), {}), `You give ${p.first} a gift. It lands.`, `Ви даєте ${p.first} подарунок. Він доходить.`);
+    const cost = price(life, 0.55);
+    if (life.player.money < cost) return say(life, `A gift worth giving is about ${moneyText(life, cost)}. You don't have it.`, `Подарунок, який варто давати, коштує близько ${moneyText(life, cost)}. У вас їх немає.`);
+    return say(stats(patchPerson(stats(life, { money: -cost }), id, (q) => ({ ...q, love: clamp(q.love + 12) })), {}), `You give ${p.first} a gift. It lands.`, `Ви даєте ${p.first} подарунок. Він доходить.`);
   }
   if (action === "ask") {
     if (life.player.age < 16) return say(life, "You are too young to ask that.", "Ви замолоді, щоб це просити.");
@@ -3508,7 +3694,7 @@ export function interact(life: Life, id: string, action: string): Life {
       let s = patchPerson(r.life, id, (q) => ({ ...q, relation: "engaged", love: clamp(q.love + 10), together: q.together }));
       s = stats(s, { happiness: 8 });
       s = ribbon(s, `Engaged to ${p.first} in ${s.year}.`, `Заручини з ${p.first} у ${s.year}.`);
-      return say(s, `${p.first} says yes. You are engaged. You are not married yet. A wedding is another choice, and it costs ${moneyText(s, 8000, "en")}.`, `${p.first} каже так. Ви заручені. Ви ще не в шлюбі. Весілля — це інший вибір, і воно коштує ${moneyText(s, 8000, "uk")}.`);
+      return say(s, `${p.first} says yes. You are engaged. You are not married yet. A wedding is another choice, and it costs ${moneyText(s, price(s, 2.2), "en")}.`, `${p.first} каже так. Ви заручені. Ви ще не в шлюбі. Весілля — це інший вибір, і воно коштує ${moneyText(s, price(s, 2.2), "uk")}.`);
     }
     return say(patchPerson(r.life, id, (q) => ({ ...q, love: clamp(q.love - 10) })), `${p.first} says not yet.`, `${p.first} каже: ще ні.`);
   }
@@ -3640,31 +3826,41 @@ export function interact(life: Life, id: string, action: string): Life {
   return life;
 }
 
-export function buy(life: Life, what: "car" | "flat" | "room" | "sell-car" | "sell-flat"): Life {
+export function buy(life: Life, what: string): Life {
   if (life.dead || life.pending) return life;
   if (what === "car") {
+    const cost = price(life, 9);
     if (life.car) return say(life, "You already have a car.", "Машина вже є.");
-    if (life.player.money < 52000) return say(life, `A used car is ${moneyText(life, 52000)}. You don't have it.`, `Стара машина коштує ${moneyText(life, 52000)}. У вас цього немає.`);
-    return say(stats({ ...life, car: true }, { money: -52000, happiness: 3 }), "You buy a used car. It starts on the second try. It is not armour.", "Ви купуєте стару машину. Заводиться з другої спроби. Це не броня.");
+    if (life.player.money < cost) return say(life, `A used car is ${moneyText(life, cost)}. You don't have it.`, `Стара машина коштує ${moneyText(life, cost)}. У вас цього немає.`);
+    return say(stats({ ...life, car: true }, { money: -cost, happiness: 3 }), "You buy a used car. It starts on the second try. It is not armour.", "Ви купуєте стару машину. Заводиться з другої спроби. Це не броня.");
   }
-  if (what === "flat") {
-    if (life.home === "owned") return say(life, "You already own a flat.", "Квартира вже ваша.");
-    if (life.player.money < 190000) return say(life, `A small flat is ${moneyText(life, 190000)}. You don't have it.`, `Мала квартира коштує ${moneyText(life, 190000)}. У вас цього немає.`);
-    return say(stats({ ...life, home: "owned" }, { money: -190000, happiness: 8 }), "You buy a small flat. The key is ordinary. You hold it too long.", "Ви купуєте малу квартиру. Ключ звичайний. Ви тримаєте його задовго.");
+  if (what.startsWith("home:")) {
+    const id = what.slice(5);
+    const home = PROPERTIES.find((p) => p.id === id);
+    if (!home) return life;
+    if (life.home === "owned") return say(life, "You already own a place. Sell it first.", "Житло вже ваше. Спершу продайте.");
+    const cost = propertyPrice(life, id);
+    if (life.player.money < cost) return say(life, `${home.en} is ${moneyText(life, cost)}. You don't have it.`, `${home.uk} коштує ${moneyText(life, cost)}. У вас цього немає.`);
+    return say(stats({ ...life, home: "owned", property: id }, { money: -cost, happiness: 8 }), `You buy the ${home.en.toLowerCase()} in ${hereName(life, "en")}. ${home.beds} ${home.beds === 1 ? "bedroom" : "bedrooms"}. The key is ordinary. You hold it too long.`, `Ви купуєте: ${home.uk}, ${hereName(life, "uk")}. Кімнат: ${home.beds}. Ключ звичайний. Ви тримаєте його задовго.`);
   }
+  if (what === "flat") return buy(life, "home:khrush1");
   if (what === "room") {
+    const cost = price(life, 1.1);
     if (life.home !== "none") return say(life, "You already have a place.", "Житло вже є.");
-    if (life.player.money < 4000) return say(life, "A room wants 4,000 before you get the key.", "Кімната хоче 4 000, перш ніж дадуть ключ.");
-    return say(stats({ ...life, home: "room" }, { money: -4000, happiness: 6 }), "You rent a room. A bed, a window, a lock.", "Ви винаймаєте кімнату. Ліжко, вікно, замок.");
+    if (life.player.money < cost) return say(life, `A room wants ${moneyText(life, cost)} before you get the key.`, `Кімната хоче ${moneyText(life, cost)}, перш ніж дадуть ключ.`);
+    return say(stats({ ...life, home: "room", property: null }, { money: -cost, happiness: 6 }), "You rent a room. A bed, a window, a lock.", "Ви винаймаєте кімнату. Ліжко, вікно, замок.");
   }
   if (what === "sell-car") {
     if (!life.car) return life;
-    return say(stats({ ...life, car: false }, { money: 22000 }), `You sell the car for ${moneyText(life, 22000)}.`, `Ви продаєте машину за ${moneyText(life, 22000)}.`);
+    const cost = price(life, 4);
+    return say(stats({ ...life, car: false }, { money: cost }), `You sell the car for ${moneyText(life, cost)}.`, `Ви продаєте машину за ${moneyText(life, cost)}.`);
   }
   if (what === "sell-flat") {
     if (life.home !== "owned") return life;
-    const price = life.place === "Donetsk" && life.year >= 2015 ? 55000 : 140000;
-    return say(stats({ ...life, home: "room" }, { money: price, happiness: -5 }), `You sell the flat for ${moneyText(life, price)} and go back to renting a room.`, `Ви продаєте квартиру за ${moneyText(life, price)} і знову винаймаєте кімнату.`);
+    const base = life.property ? propertyPrice(life, life.property) : price(life, 70);
+    const cost = Math.round(base * (life.place === "Donetsk" && life.year >= 2015 ? 0.52 : 0.78));
+    const name = PROPERTIES.find((p) => p.id === life.property);
+    return say(stats({ ...life, home: "room", property: null }, { money: cost, happiness: -5 }), `You sell the ${name ? name.en.toLowerCase() : "flat"} for ${moneyText(life, cost)} and go back to renting a room.`, `Ви продаєте ${name ? name.uk.toLowerCase() : "квартиру"} за ${moneyText(life, cost)} і знову винаймаєте кімнату.`);
   }
   return life;
 }
