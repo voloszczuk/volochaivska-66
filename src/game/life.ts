@@ -547,7 +547,7 @@ function makePerson(life: Life, relation: Relation, age: number, gender?: Gender
     eyes: eyesPick,
     build,
     glasses: age >= 8 && r.n < 0.18,
-    beard: g === "man" && age >= 18 && r.n > 0.55,
+    beard: g === "man" && age >= 18 && stableMod(`p${s.seed.toString(16)}beard`, 10) < 3,
     freckles: r.n > 0.72,
     shirt: Math.floor(r.n * 19) % 6,
     happiness: 35 + Math.floor(r.n * 45),
@@ -1137,7 +1137,7 @@ export function newLife(input: {
     player: {
       first: input.first.trim(), last: input.last.trim(), gender: input.gender, interest: input.interest,
       skin: input.skin, hairStyle: coerceHair(input.gender, input.hairStyle, age), hairColor: input.hairColor, eyes: input.eyes, build: input.build,
-      glasses: input.glasses, beard: input.gender === "man" && age >= 16 ? input.beard : false, freckles: input.freckles, shirt: input.shirt,
+      glasses: input.glasses, beard: input.gender === "man" && age >= 18 ? input.beard : false, freckles: input.freckles, shirt: input.shirt,
       nose: input.nose ?? 2, jaw: input.jaw ?? (input.gender === "man" ? 3 : 1), brows: input.brows ?? (input.gender === "man" ? 3 : 1), lips: input.lips ?? (input.gender === "woman" ? 3 : 1),
       age,
       happiness: age < 6 ? 70 : 58,
@@ -2087,7 +2087,6 @@ function stableMod(id: string, mod: number) {
 
 function agePeople(life: Life, month: number): Person[] {
   const parentGlasses = life.player.glasses || life.people.some((p) => (p.relation === "spouse" || p.relation === "parent") && p.glasses);
-  const parentBeard = (life.player.gender === "man" && life.player.beard) || life.people.some((p) => p.gender === "man" && (p.relation === "spouse" || p.relation === "parent") && p.beard);
   return life.people.map((p) => {
     if (!p.alive) return p;
     const age = month === (p.birthMonth ?? 1) ? p.age + 1 : p.age;
@@ -2097,8 +2096,8 @@ function agePeople(life: Life, month: number): Person[] {
     }
     let glasses = !!p.glasses;
     if (!glasses && age >= 8 && (p.relation === "child" || p.relation === "sibling") && parentGlasses && stableMod(p.id, 4) === 0) glasses = true;
-    let beard = !!p.beard;
-    if (!beard && p.gender === "man" && age >= 17 && (p.relation === "child" || p.relation === "sibling") && parentBeard && stableMod(`${p.id}b`, 2) === 0) beard = true;
+    let beard = p.gender === "man" && age >= 18 && !!p.beard;
+    if (!beard && p.gender === "man" && age >= 18 && p.age < 18 && (p.relation === "child" || p.relation === "sibling") && stableMod(`${p.id}b`, 10) < 3) beard = true;
     let hairStyle = p.hairStyle;
     if ((p.relation === "child" || p.relation === "sibling") && p.gender === "man" && age >= 13) hairStyle = coerceHair("man", hairStyle, age);
     if ((p.relation === "child" || p.relation === "sibling") && p.gender === "woman" && age >= 13 && age < 18 && (!hairStyle || hairStyle === "crop" || hairStyle === "buzz")) {
@@ -3326,7 +3325,7 @@ export function playAs(life: Life, id: string): Life {
     hairColor: child.hairColor ?? old.hairColor,
     eyes: child.eyes ?? old.eyes,
     build: child.build ?? (young ? "slight" : "average"),
-    glasses: !!child.glasses, beard: !!child.beard && child.age >= 16, freckles: !!child.freckles,
+    glasses: !!child.glasses, beard: child.gender === "man" && child.age >= 18 && !!child.beard, freckles: !!child.freckles,
     shirt: child.shirt ?? 1, age: child.age,
     nose: child.nose ?? old.nose, jaw: child.jaw ?? old.jaw, brows: child.brows ?? old.brows, lips: child.lips ?? old.lips,
     happiness: 52, health: young ? 86 : 74, smarts: child.smarts || 42, looks: child.looks || 50,

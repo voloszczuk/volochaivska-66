@@ -117,7 +117,7 @@ export const Face = memo(function Face(props: FaceProps) {
   const light = shade(hair, 0.32);
   const gid = useId().replace(/:/g, "");
   const shirt = SHIRTS[Math.abs(props.shirt ?? 0) % SHIRTS.length] ?? SHIRTS[0];
-  const showBeard = !!props.beard && props.gender === "man" && age >= 16;
+  const showBeard = !!props.beard && props.gender === "man" && age >= 18;
   const showGlasses = !!props.glasses && age >= 6;
   const happy = props.happiness ?? 72;
   const lip = h.woman ? "#c47c72" : "#b08478";
@@ -164,7 +164,7 @@ export const Face = memo(function Face(props: FaceProps) {
       <Eyes h={h} iris={`url(#${gid}i)`} skin={skin} happy={happy} woman={h.woman} />
       <Nose h={h} skin={skin} />
       <Mouth h={h} happy={happy} lip={lip} />
-      {showBeard ? <Beard h={h} hair={hair} /> : null}
+      {showBeard ? <Beard h={h} hair={hair} kind={(Math.abs(props.jaw ?? 1) + Math.abs(props.hairColor)) % 3} /> : null}
       {showGlasses ? <Glasses h={h} /> : null}
       <HairFront h={h} style={style} fill={`url(#${gid}h)`} hair={hair} dark={dark} light={light} />
       {earsOut(style) && h.stage !== "baby" ? <Ears h={h} skin={skin} /> : null}
@@ -244,9 +244,9 @@ function HairFront({ h, style, fill, hair, dark, light }: { h: Head; style: Hair
   if (style === "recede") {
     return (
       <g fill={fill}>
-        <path d="M42 112C38 80 54 62 72 68C64 92 60 108 66 120C54 118 46 116 42 112Z" />
-        <path d="M158 112C162 80 146 62 128 68C136 92 140 108 134 120C146 116 154 118 158 112Z" />
-        <path d="M72 52C84 40 94 46 100 52C106 46 116 40 128 52C118 60 108 62 100 60C92 62 82 60 72 52Z" />
+        <path d="M44 118C40 86 56 68 74 72C66 96 62 112 68 124C56 122 48 120 44 118Z" />
+        <path d="M156 118C160 86 144 68 126 72C134 96 138 112 132 124C144 122 152 120 156 118Z" />
+        <path d="M72 72C84 58 94 64 100 60C106 64 116 58 128 72C118 80 108 82 100 80C92 82 82 80 72 72Z" />
       </g>
     );
   }
@@ -389,8 +389,39 @@ function Glasses({ h }: { h: Head }) {
   );
 }
 
-function Beard({ h, hair }: { h: Head; hair: string }) {
+function Beard({ h, hair, kind }: { h: Head; hair: string; kind: number }) {
+  const y = h.mouthY;
+  const edge = shade(hair, -0.2);
+  const jaw = `M${h.L + 16} ${y - 6}
+    C${h.L + 8} ${y + 10} ${h.L + 18} ${h.chin - 14} 84 ${h.chin - 8}
+    Q100 ${h.chin + 1} 116 ${h.chin - 8}
+    C${h.R - 18} ${h.chin - 14} ${h.R - 8} ${y + 10} ${h.R - 16} ${y - 6}
+    C${h.R - 24} ${y + 2} 114 ${y + 8} 108 ${y + 11}
+    Q100 ${y + 15} 92 ${y + 11}
+    C86 ${y + 8} ${h.L + 24} ${y + 2} ${h.L + 16} ${y - 6}Z`;
+  const stash = `M88 ${y - 8}Q95 ${y - 3.2} 100 ${y - 6.6}Q105 ${y - 3.2} 112 ${y - 8}Q100 ${y - 1.6} 88 ${y - 8}Z`;
+  if (kind === 0) {
+    return (
+      <g>
+        <path d={jaw} fill={hair} opacity="0.38" />
+        <path d={stash} fill={hair} opacity="0.45" />
+      </g>
+    );
+  }
+  if (kind === 2) {
+    return (
+      <g fill={hair}>
+        <path d={stash} />
+        <path d={`M93 ${y + 11}Q100 ${h.chin - 8} 107 ${y + 11}Q100 ${y + 16} 93 ${y + 11}Z`} />
+        <path d={`M95 ${y + 13}Q100 ${h.chin - 12} 105 ${y + 13}`} fill="none" stroke={edge} strokeWidth="0.7" opacity="0.45" />
+      </g>
+    );
+  }
   return (
-    <path fill={hair} opacity="0.9" d={`M${h.L + 12} ${h.eyeY + 16}C${h.L + 8} ${h.mouthY + 4} ${h.L + 18} ${h.chin - 8} 78 ${h.chin - 10}Q100 ${h.chin + 6} 122 ${h.chin - 10}C${h.R - 18} ${h.chin - 8} ${h.R - 8} ${h.mouthY + 4} ${h.R - 12} ${h.eyeY + 16}C${h.R - 22} ${h.mouthY} 100 ${h.mouthY + 8} ${h.L + 12} ${h.eyeY + 16}Z`} />
+    <g fill={hair}>
+      <path d={jaw} />
+      <path d={stash} />
+      <path d={`M86 ${y + 12}Q100 ${h.chin - 8} 114 ${y + 12}`} fill="none" stroke={edge} strokeWidth="0.8" opacity="0.3" />
+    </g>
   );
 }

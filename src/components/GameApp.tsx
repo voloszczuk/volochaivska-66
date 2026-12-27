@@ -273,7 +273,7 @@ export function GameApp() {
           <Label>{ui(L, "startAge")}</Label>
           <div className="grid grid-cols-4 gap-2">
             {[0, 5, 8, 13, 16, 18, 25, 30, 40, 50, 65, 75].map((age) => (
-              <Pick key={age} on={draft.age === age} onClick={() => setDraft({ ...draft, age, hairStyle: hairList(draft.gender).includes(draft.hairStyle) ? draft.hairStyle : hairList(draft.gender)[0] })}>{age}</Pick>
+              <Pick key={age} on={draft.age === age} onClick={() => setDraft({ ...draft, age, beard: age >= 18 ? draft.beard : false, hairStyle: hairList(draft.gender).includes(draft.hairStyle) ? draft.hairStyle : hairList(draft.gender)[0] })}>{age}</Pick>
             ))}
           </div>
           <Label>{ui(L, "gender")}</Label>
@@ -331,7 +331,7 @@ export function GameApp() {
           <div className="mt-4 grid grid-cols-3 gap-2">
             <Pick on={draft.glasses} onClick={() => setDraft({ ...draft, glasses: !draft.glasses })}>{ui(L, "glasses")}</Pick>
             <Pick on={draft.freckles} onClick={() => setDraft({ ...draft, freckles: !draft.freckles })}>{ui(L, "freckles")}</Pick>
-            {draft.gender === "man" ? <Pick on={draft.beard} onClick={() => setDraft({ ...draft, beard: !draft.beard })}>{ui(L, "beard")}</Pick> : <span />}
+            {draft.gender === "man" && draft.age >= 18 ? <Pick on={draft.beard} onClick={() => setDraft({ ...draft, beard: !draft.beard })}>{ui(L, "beard")}</Pick> : <span />}
           </div>
           <Label>{ui(L, "name")}</Label>
           <div className="grid grid-cols-2 gap-2">
@@ -927,7 +927,7 @@ function lookOf(p: Person) {
     hairColor: p.hairColor ?? 1,
     eyes: p.eyes ?? "brown" as Eyes,
     glasses: !!p.glasses,
-    beard: !!p.beard && p.gender === "man" && p.age >= 16,
+    beard: !!p.beard && p.gender === "man" && p.age >= 18,
     freckles: !!p.freckles,
     shirt: p.shirt ?? 2,
     nose: p.nose,
