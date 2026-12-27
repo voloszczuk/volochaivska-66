@@ -156,6 +156,8 @@ export interface NamePrompt {
   lips?: number;
   looks?: number;
   smarts?: number;
+  motherLast?: string;
+  fatherLast?: string;
 }
 
 export type Pending = Card | NamePrompt;
@@ -214,6 +216,7 @@ export interface Life {
   ill?: Illness | null;
   illMonths?: number;
   mute?: boolean;
+  notes?: { en: string; uk: string }[];
   pregnant?: Pregnancy | null;
 }
 
@@ -644,9 +647,22 @@ function surnameStem(raw: string) {
 }
 function lastNameFor(gender: Gender, raw: string) {
   const stem = surnameStem(raw);
+  if (gender === "woman" && /ski$/i.test(stem)) return `${stem.slice(0, -1)}a`;
+  if (gender === "woman" && /cki$/i.test(stem)) return `${stem.slice(0, -1)}a`;
+  if (gender === "man" && /ska$/i.test(stem)) return `${stem.slice(0, -1)}i`;
+  if (gender === "man" && /cka$/i.test(stem)) return `${stem.slice(0, -1)}i`;
   if (gender === "man") return stem;
   if (/(ov|ev|in|yn|ов|ев|ін|ин)$/i.test(stem)) return stem + (/[а-яіїєґ]/i.test(stem) ? "а" : "a");
   return stem;
+}
+function parentSurnames(life: Life, other: Person | undefined, childGender: Gender) {
+  const you = life.player;
+  const mum = you.gender === "woman" ? you : other?.gender === "woman" ? other : undefined;
+  const dad = you.gender === "man" ? you : other?.gender === "man" ? other : undefined;
+  return {
+    mother: lastNameFor(childGender, mum?.last || you.last),
+    father: lastNameFor(childGender, dad?.last || other?.last || you.last),
+  };
 }
 function fatherSurname(life: Life, other: Person | undefined, childGender: Gender) {
   const man = life.player.gender === "man"
@@ -1712,13 +1728,16 @@ function startBaby(life: Life, otherId: string, how: "born" | "adopted", lead?: 
   const seen = other
     ? bi(` You can see yourself and ${other.first} in the face.`, ` В обличчі видно вас і ${other.first}.`)
     : bi(" You can see your own face.", " В обличчі видно вас.");
+  const surnames = parentSurnames(s, other, gender);
   const prompt: NamePrompt = {
     kind: "name", id: "name-child", gender, otherId, how,
     ...look,
+    motherLast: surnames.mother,
+    fatherLast: surnames.father,
     title: how === "adopted" ? bi("The adoption", "Усиновлення") : bi(girl ? "A girl" : "A boy", girl ? "Дівчинка" : "Хлопчик"),
     body: how === "adopted"
-      ? bi(`${lead?.en ?? "The adoption is approved."} It's a ${girl ? "girl" : "boy"}.${seen.en} The name is yours to give.`, `${lead?.uk ?? "Усиновлення погоджено."} Це ${girl ? "дівчинка" : "хлопчик"}.${seen.uk} Ім'я даєте ви.`)
-      : bi(`${lead ? `${lead.en} ` : ""}It's a ${girl ? "girl" : "boy"}.${seen.en} The name is yours to give.`, `${lead ? `${lead.uk} ` : ""}Це ${girl ? "дівчинка" : "хлопчик"}.${seen.uk} Ім'я даєте ви.`),
+      ? bi(`${lead?.en ?? "The adoption is approved."} It's a ${girl ? "girl" : "boy"}.${seen.en} Give the first name, then choose the mother's surname or the father's.`, `${lead?.uk ?? "Усиновлення погоджено."} Це ${girl ? "дівчинка" : "хлопчик"}.${seen.uk} Дайте ім'я, потім оберіть прізвище матері або батька.`)
+      : bi(`${lead ? `${lead.en} ` : ""}It's a ${girl ? "girl" : "boy"}.${seen.en} Give the first name, then choose the mother's surname or the father's.`, `${lead ? `${lead.uk} ` : ""}Це ${girl ? "дівчинка" : "хлопчик"}.${seen.uk} Дайте ім'я, потім оберіть прізвище матері або батька.`),
   };
   return { ...s, pending: prompt };
 }
@@ -2230,7 +2249,7 @@ export function choose(life: Life, choiceId: string): Life {
   return showNext(s);
 }
 
-export function nameChild(life: Life, raw: string): Life {
+export function nameChild(life: Life, raw: string, side: "mother" | "father" = "father"): Life {
   if (!life.pending || life.pending.kind !== "name") return life;
   const name = raw.trim().replace(/\s+/g, " ");
   if (name.length < 1 || name.length > 24) return life;
@@ -2243,10 +2262,11 @@ export function nameChild(life: Life, raw: string): Life {
   const hairEn = hairYours ? "your hair" : `${other?.first ?? "the other parent's"} hair`;
   const eyeUk = eyeYours ? "ваші очі" : `очі ${other?.first ?? "другого з батьків"}`;
   const hairUk = hairYours ? "ваше волосся" : `волосся ${other?.first ?? "другого з батьків"}`;
+  const last = (side === "mother" ? prompt.motherLast : prompt.fatherLast) || fatherSurname(life, other, prompt.gender);
   const child: Person = {
     id: `c${life.seed.toString(16)}`,
     first: name,
-    last: fatherSurname(life, other, prompt.gender),
+    last,
     gender: prompt.gender,
     age: 0,
     looks: prompt.looks ?? clamp(Math.round((life.player.looks + (other?.looks ?? 50)) / 2)),
@@ -2285,8 +2305,8 @@ export function nameChild(life: Life, raw: string): Life {
   const who = girl ? "a girl" : "a boy";
   const whoUk = girl ? "дівчинка" : "хлопчик";
   return showNext(say(s,
-    `${name} is ${who}. ${cap(eyeEn)} and ${hairEn}.`,
-    `${name} — ${whoUk}. ${cap(eyeUk)} і ${hairUk}.`,
+    `${name} ${last} is ${who}. ${cap(eyeEn)} and ${hairEn}.`,
+    `${name} ${last} — ${whoUk}. ${cap(eyeUk)} і ${hairUk}.`,
   ));
 }
 
@@ -2999,28 +3019,49 @@ export function ageUp(life: Life): Life {
   const died = s.dead;
   s = { ...s, mute: false };
   if (died) return s;
+  const notes = [...(s.notes ?? [])];
+  if (s.player.health <= life.player.health - 10 && !notes.some((n) => n.en.startsWith("Your health"))) {
+    notes.push({ en: `Your health falls to ${s.player.health}%.`, uk: `Здоров'я падає до ${s.player.health}%.` });
+  }
+  if (s.ill && !notes.some((n) => n.en.startsWith("You are ill"))) {
+    notes.push({ en: `You are ill. It is ${illName(s.ill, "en")}.`, uk: `Ви хворієте. Це ${illName(s.ill, "uk")}.` });
+  }
   const full = moved >= steps;
   const label = full && steps >= 12 ? "A year passes" : full && steps === 6 ? "Half a year passes" : `${moved} ${moved === 1 ? "month passes" : "months pass"}`;
   const labelUk = full && steps >= 12 ? "Минає рік" : full && steps === 6 ? "Минає пів року" : `Минає місяців: ${moved}`;
   const zone = warZone(s);
   const warEn = zone ? " Shelling and curfew run through these months." : "";
   const warUk = zone ? " Ці місяці — обстріли і комендантська година." : "";
-  const illBit = s.ill ? ` You are ill: ${illName(s.ill, "en")}.` : "";
-  const illBitUk = s.ill ? ` Ви хворієте: ${illName(s.ill, "uk")}.` : "";
+  const changeEn = notes.length ? ` ${notes.map((n) => n.en).join(" ")}` : "";
+  const changeUk = notes.length ? ` ${notes.map((n) => n.uk).join(" ")}` : "";
   const dueBit = s.pregnant ? ` A child is due ${monthName(s.pregnant.dueMonth, "en")} ${s.pregnant.dueYear}.` : held?.kind === "name" ? " A child is here." : "";
   const dueBitUk = s.pregnant ? ` Дитина має народитися: ${monthName(s.pregnant.dueMonth, "uk")} ${s.pregnant.dueYear}.` : held?.kind === "name" ? " Дитина вже тут." : "";
-  const en = `${label}, ${fromEn} to ${monthName(s.month, "en")} ${s.year}. You are ${s.player.age}. ${moneyText(s, s.player.money, "en")} in hand.${warEn}${illBit}${dueBit}`;
-  const uk = `${labelUk}, з ${fromUk} до ${monthName(s.month, "uk")} ${s.year}. Вам ${s.player.age}. На руках ${moneyText(s, s.player.money, "uk")}.${warUk}${illBitUk}${dueBitUk}`;
+  const en = `${label}, ${fromEn} to ${monthName(s.month, "en")} ${s.year}. You are ${s.player.age}. ${moneyText(s, s.player.money, "en")} in hand.${warEn}${changeEn}${dueBit}`;
+  const uk = `${labelUk}, з ${fromUk} до ${monthName(s.month, "uk")} ${s.year}. Вам ${s.player.age}. На руках ${moneyText(s, s.player.money, "uk")}.${warUk}${changeUk}${dueBitUk}`;
   const seq = (s.logSeq ?? 0) + 1;
-  s = { ...s, logSeq: seq, log: [{ seq, year: s.year, month: s.month || 1, en, uk, silent: true }, ...s.log].slice(0, 40) };
-  if (held) return { ...s, pending: held };
-  if (!s.pending && !s.dead) {
+  s = { ...s, notes: [], logSeq: seq, log: [{ seq, year: s.year, month: s.month || 1, en, uk }, ...s.log].slice(0, 40) };
+  const cards: Card[] = [];
+  if (s.ill) {
+    const sick = sickCard(s);
+    if (sick) cards.push(sick);
+  }
+  if (held && held.kind === "choice") cards.push(held);
+  if (held && held.kind === "name") {
+    const seenIds = [...s.seen];
+    for (const c of cards) if (!seenIds.includes(c.id)) seenIds.push(c.id);
+    return { ...s, seen: seenIds, pending: held, queue: [...cards, ...s.queue] };
+  }
+  if (!cards.length) {
     const war = warZone(s) ? warMonthCard(s) : { life: s, card: null as Card | null };
     s = war.life;
     const card = war.card ?? scenarioCard(s);
-    if (card && !s.seen.includes(card.id)) return showNext({ ...s, seen: [...s.seen, card.id], queue: [...s.queue, card] });
+    if (card && !s.seen.includes(card.id)) cards.push(card);
   }
-  return s;
+  if (!cards.length) return s;
+  const seenIds = [...s.seen];
+  for (const c of cards) if (!seenIds.includes(c.id)) seenIds.push(c.id);
+  const [first, ...rest] = cards;
+  return { ...s, seen: seenIds, pending: first, queue: [...rest, ...s.queue] };
 }
 
 export function illName(id: Illness, lang: "en" | "uk") {
@@ -3048,7 +3089,7 @@ function touchIllness(life: Life): Life {
   return { ...life, ill, illMonths: (life.ill ? (life.illMonths ?? 0) + 1 : 1) };
 }
 function sickCard(life: Life): Card | null {
-  if (!life.ill || life.player.health >= 34 || life.dead) return null;
+  if (!life.ill || life.dead) return null;
   const id = `sick-${life.year}-${life.month}`;
   if (life.seen.includes(id)) return null;
   const name = illName(life.ill, "en");
@@ -3097,6 +3138,34 @@ function resolveSick(life: Life, choice: string): Life {
     return die(s, `You ignored ${name} until it killed you.`, `Ви не зважали, поки це не вбило вас: ${nameUk}.`);
   }
   return say({ ...s, illMonths: months + 1 }, `You ignore ${name}. It gets worse. Keep this up and this is what kills you.`, `Ви не зважаєте: ${nameUk}. Стає гірше. Якщо так і далі — саме це вас уб'є.`);
+}
+
+function track(before: Life, after: Life): Life {
+  if (!before.mute || after.dead) return after;
+  const notes = [...(after.notes ?? [])];
+  const add = (en: string, uk: string) => {
+    if (!notes.some((n) => n.en === en)) notes.push({ en, uk });
+  };
+  if (after.player.age !== before.player.age) add(`You turn ${after.player.age}.`, `Вам виповнюється ${after.player.age}.`);
+  if (after.job !== before.job) {
+    if (after.job === "school") add("You start school.", "Ви йдете до школи.");
+    else if (before.job === "school") add("School is over.", "Школа закінчилась.");
+    else if (after.university && !before.university) add("You finish the degree.", "Ви закінчуєте навчання.");
+    else if (after.job === "none") add("You have no work.", "Роботи немає.");
+    else add(`You work as a ${jobName(after.job, "en", after.player.gender).toLowerCase()} now.`, `Тепер ви працюєте: ${jobName(after.job, "uk", after.player.gender)}.`);
+  } else if (after.university && !before.university) add("You finish the degree.", "Ви закінчуєте навчання.");
+  if (after.home !== before.home && after.home === "none") add("You lose the room. You cannot cover the rent.", "Кімнату забирають. Оренди не покрити.");
+  if ((before.ill ?? null) !== (after.ill ?? null)) {
+    if (after.ill) add(`You are ill. It is ${illName(after.ill, "en")}.`, `Ви захворіли. Це ${illName(after.ill, "uk")}.`);
+    else add("The illness passes.", "Хвороба минає.");
+  }
+  if (after.player.health <= before.player.health - 8) add(`Your health falls to ${after.player.health}%.`, `Здоров'я падає до ${after.player.health}%.`);
+  if (before.player.money >= 0 && after.player.money < 0 && after.player.age >= 16) add("You are in debt.", "Ви в боргу.");
+  const hadSpouse = before.people.some((p) => p.alive && p.relation === "spouse");
+  const hasSpouse = after.people.some((p) => p.alive && p.relation === "spouse");
+  if (hadSpouse && !hasSpouse) add("The marriage is over.", "Шлюб закінчено.");
+  if (after.pregnant && !before.pregnant) add(`A child is due ${monthName(after.pregnant.dueMonth, "en")} ${after.pregnant.dueYear}.`, `Дитина має народитися: ${monthName(after.pregnant.dueMonth, "uk")} ${after.pregnant.dueYear}.`);
+  return notes.length === (after.notes ?? []).length ? after : { ...after, notes };
 }
 
 export function nextMonth(life: Life): Life {
@@ -3201,7 +3270,7 @@ export function nextMonth(life: Life): Life {
     bitsUk.push("Сирени. Ви спите гірше.");
   }
   s = touchIllness(s);
-  if (s.ill && s.player.health < 34) {
+  if (s.ill) {
     bitsEn.push(`You are ill: ${illName(s.ill, "en")}.`);
     bitsUk.push(`Ви хворієте: ${illName(s.ill, "uk")}.`);
   }
@@ -3251,6 +3320,7 @@ export function nextMonth(life: Life): Life {
   s = advancePregnancy(s);
   if (s.dead) return s;
   if (s.pending) {
+    s = track(life, s);
     if (quiet) return { ...s, mute: true };
     return s;
   }
@@ -3259,7 +3329,7 @@ export function nextMonth(life: Life): Life {
   const picked = [sick, school, hist, zoneCard.card, extra].find((c) => c && !s.seen.includes(c.id)) ?? null;
   if (picked) s = { ...s, queue: [...s.queue, picked], seen: [...s.seen, picked.id] };
   if (s.player.age > 95 && birthday) return die(s, `You die at ${s.player.age}, of old age.`, `Ви помираєте у ${s.player.age}, від старості.`);
-  if (quiet) return { ...s, mute: true };
+  if (quiet) return track(life, { ...s, mute: true });
   return showNext(s);
 }
 

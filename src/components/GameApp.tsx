@@ -134,6 +134,7 @@ export function GameApp() {
   const [lang, setLangState] = useState<Lang>("en");
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [childName, setChildName] = useState("");
+  const [childSide, setChildSide] = useState<"mother" | "father">("father");
   const [resultQ, setResultQ] = useState<LogLine[]>([]);
   const [logSync, setLogSync] = useState(0);
   const [story, setStory] = useState(false);
@@ -456,7 +457,19 @@ export function GameApp() {
                 <p className="mt-2 whitespace-pre-wrap text-[16px] leading-relaxed">{textOf(L, life.pending.body)}</p>
                 <input className={`${field} mt-4`} placeholder={ui(L, "first")} value={childName} onChange={(e) => setChildName(e.target.value)} />
                 <button className="mt-2 text-sm text-[#0057B8]" onClick={() => setChildName(randomName(life.pending && life.pending.kind === "name" ? life.pending.gender : "woman", L).first)}>{ui(L, "suggest")}</button>
-                <div className="mt-4"><Big onClick={() => { const name = childName; update((s) => nameChild(s, name)); setChildName(""); }}>{ui(L, "thisName")}</Big></div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  {(["mother", "father"] as const).map((side) => {
+                    const last = side === "mother" ? (life.pending && life.pending.kind === "name" ? life.pending.motherLast : "") : (life.pending && life.pending.kind === "name" ? life.pending.fatherLast : "");
+                    const on = childSide === side;
+                    return (
+                      <button key={side} type="button" className={`rounded-2xl px-3 py-3 text-left ${on ? "bg-[#0057B8] text-white" : "bg-[#eef3fa]"}`} onClick={() => setChildSide(side)}>
+                        <span className={`block text-[11px] font-semibold uppercase tracking-wider ${on ? "text-white/70" : "text-black/45"}`}>{side === "mother" ? (L === "uk" ? "Прізвище матері" : "Mother's surname") : (L === "uk" ? "Прізвище батька" : "Father's surname")}</span>
+                        <span className="block text-[16px] font-semibold">{last}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-4"><Big onClick={() => { const name = childName; const side = childSide; update((s) => nameChild(s, name, side)); setChildName(""); setChildSide("father"); }}>{ui(L, "thisName")}</Big></div>
               </>
             ) : (
               <>
