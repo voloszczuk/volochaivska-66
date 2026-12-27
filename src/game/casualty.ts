@@ -161,6 +161,80 @@ export function childrenDelta(date: string): number {
   return (childrenTaken(date) ?? 0) - prev;
 }
 
+/**
+ * People living in Russian-occupied territory, including Crimea.
+ * A rough public estimate, not a census: Crimea from March 2014,
+ * then the non-government areas of Donetsk and Luhansk, then the
+ * 2022 expansion and the autumn withdrawals. Many people fled, so
+ * this is not the pre-war population of the land.
+ */
+const OCC_PEOPLE: [string, number][] = [
+  ["2014-03-18", 2400000],
+  ["2014-09-05", 5200000],
+  ["2015-02-15", 6000000],
+  ["2022-02-23", 6000000],
+  ["2022-03-25", 8200000],
+  ["2022-09-01", 7600000],
+  ["2022-11-11", 6500000],
+  ["2022-12-31", 6400000],
+];
+
+/** Approximate share of Ukraine's territory under Russian occupation, including Crimea. */
+const OCC_PCT: [string, number][] = [
+  ["2014-03-18", 4.5],
+  ["2015-02-15", 7],
+  ["2022-02-23", 7],
+  ["2022-03-25", 27],
+  ["2022-09-06", 22],
+  ["2022-11-11", 18],
+  ["2022-12-31", 18],
+];
+
+/**
+ * OHCHR, to 31 January 2022: about 4,400 Ukrainian service personnel
+ * and about 6,500 members of armed groups. Not civilians.
+ * From 24 February 2022 there is no equivalent verified public total.
+ */
+const COMBAT: [string, number][] = [
+  ["2014-04-14", 0],
+  ["2014-12-31", 4500],
+  ["2015-12-31", 9000],
+  ["2021-12-31", 10700],
+  ["2022-01-31", 10900],
+];
+
+function interpFloat(points: [string, number][], date: string): number {
+  if (date <= points[0][0]) return points[0][1];
+  const last = points[points.length - 1];
+  if (date >= last[0]) return last[1];
+  for (let i = 1; i < points.length; i++) {
+    if (date <= points[i][0]) {
+      const a = points[i - 1];
+      const b = points[i];
+      const span = daysBetween(a[0], b[0]) || 1;
+      const t = daysBetween(a[0], date) / span;
+      return a[1] + (b[1] - a[1]) * t;
+    }
+  }
+  return last[1];
+}
+
+export function occupiedPeople(date: string): number {
+  if (date < "2014-03-18") return 0;
+  return interp(OCC_PEOPLE, date);
+}
+
+export function occupiedPercent(date: string): number {
+  if (date < "2014-03-18") return 0;
+  return Math.round(interpFloat(OCC_PCT, date) * 10) / 10;
+}
+
+export function combatantDeaths(date: string): number | null {
+  if (date < "2014-04-14") return 0;
+  if (date >= "2022-02-24") return null;
+  return interp(COMBAT, date);
+}
+
 export function deathCaption(date: string): string {
   return date < "2022-02-24" ? "Donbas · UN record" : "Ukraine · UN record";
 }

@@ -216,6 +216,24 @@ function HairBack({ style, fill, hair, dark }: { style: HairStyle; fill: string;
     });
     return <g>{bumps}<ellipse cx="164" cy="196" rx="8" ry="10" fill={hair} /></g>;
   }
+  if (style === "layers") {
+    return (
+      <g>
+        <path fill={fill} d="M26 100C12 52 34 6 100 8C166 6 188 52 174 100C190 150 164 214 124 216L76 216C36 214 10 150 26 100Z" />
+        <path fill={hair} d="M48 150C40 176 62 206 86 198C70 186 62 168 48 150Z" />
+        <path fill={hair} d="M152 150C160 176 138 206 114 198C130 186 138 168 152 150Z" />
+      </g>
+    );
+  }
+  if (style === "curtain" || style === "halfup") {
+    return <path fill={fill} d="M24 100C8 50 30 4 100 6C170 4 192 50 176 100C196 156 166 222 126 222L74 222C34 222 4 156 24 100Z" />;
+  }
+  if (style === "lob") {
+    return <path fill={fill} d="M32 98C18 56 38 12 100 14C162 12 182 56 168 98C180 138 158 178 134 180L66 180C42 178 20 138 32 98Z" />;
+  }
+  if (style === "crown") {
+    return <path fill={fill} d="M36 96C22 58 42 18 100 18C158 18 178 58 164 96C174 130 158 164 136 166L64 166C42 164 26 130 36 96Z" />;
+  }
   return null;
 }
 
@@ -261,6 +279,11 @@ function HairFront({ h, style, fill, hair, dark, light }: { h: Head; style: Hair
     pony: [68, 110, 6, 44],
     pixie: [80, 100, 0, 46],
     updo: [72, 112, 2, 42],
+    layers: [78, 118, 0, 34],
+    curtain: [82, 120, 0, 36],
+    halfup: [74, 116, 4, 40],
+    lob: [74, 110, 2, 40],
+    crown: [78, 108, 2, 44],
     crop: [76, 104, 6, 46],
     short: [74, 102, 8, 46],
     buzz: [80, 96, 14, 50],
@@ -269,6 +292,11 @@ function HairFront({ h, style, fill, hair, dark, light }: { h: Head; style: Hair
     crew: [76, 94, 10, 48],
     curls: [78, 108, 0, 42],
     undercut: [68, 86, 0, 50],
+    quiff: [70, 100, 0, 46],
+    slick: [78, 92, 8, 48],
+    textured: [74, 102, 2, 44],
+    caesar: [86, 98, 6, 48],
+    part: [74, 106, 2, 42],
   };
   const [line, side, vol, spread] = spec[style] ?? [76, 104, 4, 46];
   return (
@@ -304,6 +332,42 @@ function HairFront({ h, style, fill, hair, dark, light }: { h: Head; style: Hair
       ) : null}
       {style === "side" || style === "undercut" ? <path d="M64 46Q100 32 142 50" fill="none" stroke={light} strokeWidth="2.2" opacity="0.6" strokeLinecap="round" /> : null}
       {style === "fade" ? <path d="M52 78C70 60 130 60 148 78" fill="none" stroke={dark} strokeWidth="1.2" opacity="0.35" /> : null}
+      {style === "layers" ? (
+        <g fill="none" stroke={dark} strokeWidth="1.4" opacity="0.35" strokeLinecap="round">
+          <path d="M58 90C70 108 86 112 100 108" />
+          <path d="M142 90C130 108 114 112 100 108" />
+        </g>
+      ) : null}
+      {style === "curtain" ? (
+        <g fill={fill}>
+          <path d="M58 52C70 78 88 88 98 92L100 70C86 58 72 48 58 52Z" />
+          <path d="M142 52C130 78 112 88 102 92L100 70C114 58 128 48 142 52Z" />
+        </g>
+      ) : null}
+      {style === "halfup" ? (
+        <g>
+          <ellipse cx="100" cy="28" rx="16" ry="10" fill={fill} />
+          <path d="M92 30h16" stroke={dark} strokeWidth="2" strokeLinecap="round" />
+        </g>
+      ) : null}
+      {style === "lob" ? <path d="M48 108Q70 124 100 118Q130 124 152 108" fill="none" stroke={light} strokeWidth="2" opacity="0.45" /> : null}
+      {style === "crown" ? <path d="M62 48C78 34 122 34 138 48C122 42 78 42 62 48Z" fill={hair} /> : null}
+      {style === "quiff" ? <path fill={fill} d="M70 58C78 28 124 24 138 56C120 40 90 36 70 58Z" /> : null}
+      {style === "slick" ? <path d="M64 62C88 42 130 40 150 58" fill="none" stroke={light} strokeWidth="3" strokeLinecap="round" opacity="0.7" /> : null}
+      {style === "textured" ? (
+        <g fill={hair}>
+          <path d="M72 58l8 -16 6 14z" />
+          <path d="M96 50l6 -18 8 16z" />
+          <path d="M120 54l10 -14 4 16z" />
+        </g>
+      ) : null}
+      {style === "caesar" ? <path fill={fill} d="M62 70C74 58 126 58 140 72C124 66 78 66 62 70Z" /> : null}
+      {style === "part" ? (
+        <g>
+          <path d="M78 36C96 24 118 30 132 48" fill="none" stroke={light} strokeWidth="2.4" strokeLinecap="round" />
+          <path fill={fill} d="M70 64C86 40 130 38 146 66C128 52 90 50 70 64Z" />
+        </g>
+      ) : null}
     </g>
   );
 }

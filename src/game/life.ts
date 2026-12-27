@@ -1,4 +1,4 @@
-import { childrenTaken, civilianDeaths } from "./casualty";
+import { childrenTaken, civilianDeaths, combatantDeaths, occupiedPeople, occupiedPercent } from "./casualty";
 import { loveWord, placeName, portraitLine, statWord, tx, type Gender, type Lang, type PlaceId } from "./i18n";
 
 export type { Gender, Lang };
@@ -15,7 +15,9 @@ export type Relation = "friend" | "dating" | "engaged" | "spouse" | "ex" | "chil
 export type ClubId = "football" | "boxing" | "running" | "gym" | "volleyball" | "basketball" | "swimming" | "chess" | "library" | "choir";
 export type HairStyle =
   | "long" | "waves" | "bob" | "bangs" | "braid" | "bun" | "pony" | "shoulder" | "pixie" | "updo"
+  | "layers" | "curtain" | "halfup" | "lob" | "crown"
   | "crop" | "short" | "buzz" | "fade" | "side" | "crew" | "curls" | "recede" | "bald" | "undercut"
+  | "quiff" | "slick" | "textured" | "caesar" | "part"
   | "tied" | "afro";
 export type Eyes = "brown" | "green" | "blue" | "grey";
 export type Build = "slight" | "average" | "solid";
@@ -23,10 +25,10 @@ export type Papers = "ua" | "ru" | "both" | "none";
 export type Nation = "ua" | "ru" | "pl" | "de" | "cz";
 export type Pace = "month" | "half" | "year";
 export type Illness = "flu" | "pneumonia" | "hunger" | "wound" | "anemia";
-export type Tongue = "ru" | "ukr" | "en" | "es" | "pt";
+export type Tongue = "ru" | "ukr" | "en" | "es" | "pt" | "pl" | "de" | "cs";
 export type Major = "medicine" | "engineering" | "teaching" | "law" | "economics" | "computer" | "history" | "languages";
-export const HAIR_WOMEN: HairStyle[] = ["long", "waves", "bob", "bangs", "braid", "bun", "pony", "shoulder", "pixie", "updo"];
-export const HAIR_MEN: HairStyle[] = ["crop", "short", "buzz", "fade", "side", "crew", "curls", "recede", "bald", "undercut"];
+export const HAIR_WOMEN: HairStyle[] = ["long", "waves", "bob", "bangs", "braid", "bun", "pony", "shoulder", "pixie", "updo", "layers", "curtain", "halfup", "lob", "crown"];
+export const HAIR_MEN: HairStyle[] = ["crop", "short", "buzz", "fade", "side", "crew", "curls", "recede", "bald", "undercut", "quiff", "slick", "textured", "caesar", "part"];
 export const HAIR_STYLES: HairStyle[] = [...HAIR_WOMEN, ...HAIR_MEN];
 
 const LEGACY_W: Record<string, HairStyle> = {
@@ -223,6 +225,9 @@ export interface Life {
   pregnant?: Pregnancy | null;
   pill?: boolean;
   partnerPill?: string | null;
+  citizenship?: Nation[];
+  residentMonths?: number;
+  residentCountry?: Nation;
 }
 
 export interface JobDef {
@@ -646,6 +651,14 @@ export function deathMonthDelta(year: number, month: number) {
 export function childTotal(year: number, month = 12) {
   if (year < 2022 || (year === 2022 && month < 2)) return null;
   return childrenTaken(recordDate(year, month));
+}
+export function occupationNow(year: number, month = 12) {
+  const date = recordDate(year, month);
+  return {
+    people: occupiedPeople(date),
+    percent: occupiedPercent(date),
+    forces: combatantDeaths(date),
+  };
 }
 
 function clamp(n: number) {
@@ -1397,6 +1410,9 @@ export function newLife(input: {
     ribbon: [bi("April 2014. Kalininskyi, Donetsk.", "Квітень 2014. Калінінський район, Донецьк.")],
     university: false, major: null, documents: true, flagged: false, garnish: 0, collaborator: false,
     papers: "ua",
+    citizenship: ["ua"],
+    residentMonths: 0,
+    residentCountry: "ua",
     languages: ["ru"],
     langProgress: {},
     license: false,
@@ -2468,6 +2484,9 @@ export const TONGUES: { id: Tongue; en: string; uk: string }[] = [
   { id: "ru", en: "Russian", uk: "Російська" },
   { id: "ukr", en: "Ukrainian", uk: "Українська" },
   { id: "en", en: "English", uk: "Англійська" },
+  { id: "pl", en: "Polish", uk: "Польська" },
+  { id: "de", en: "German", uk: "Німецька" },
+  { id: "cs", en: "Czech", uk: "Чеська" },
   { id: "es", en: "Spanish", uk: "Іспанська" },
   { id: "pt", en: "Portuguese", uk: "Португальська" },
 ];
@@ -2509,15 +2528,74 @@ export function setPapers(life: Life, next: Papers): Life {
     return say(life, "Nobody here is issuing a Russian passport.", "Тут російський паспорт не видають.");
   }
   if (next === "ru") {
-    return say({ ...life, papers: "ru", documents: false }, "You take Russian citizenship. The Ukrainian one is no longer yours to show. East gets easier. West gets harder.", "Ви берете російське громадянство. Українське вже не покажете. На схід легше. На захід важче.");
+    const citizenship = Array.from(new Set([...(life.citizenship ?? ["ua"]).filter((c) => c !== "ua"), "ru"])) as Nation[];
+    return say({ ...life, papers: "ru", documents: false, citizenship }, "You take Russian citizenship. The Ukrainian one is no longer yours to show. East gets easier. West gets harder.", "Ви берете російське громадянство. Українське вже не покажете. На схід легше. На захід важче.");
   }
   if (next === "both") {
-    return say({ ...life, papers: "both", documents: true, flagged: true }, "You take the Russian passport and keep the Ukrainian one hidden. If the wrong search finds both, your name is written down.", "Ви берете російський паспорт і ховаєте український. Якщо не той обшук знайде обидва, прізвище запишуть.");
+    const citizenship = Array.from(new Set([...(life.citizenship ?? []), "ua", "ru"])) as Nation[];
+    return say({ ...life, papers: "both", documents: true, flagged: true, citizenship }, "You take the Russian passport and keep the Ukrainian one hidden. If the wrong search finds both, your name is written down.", "Ви берете російський паспорт і ховаєте український. Якщо не той обшук знайде обидва, прізвище запишуть.");
   }
   if (next === "none") {
-    return say({ ...life, papers: "none", documents: false }, "You hold no papers anyone at a checkpoint wants.", "У вас немає документів, які хоче блокпост.");
+    return say({ ...life, papers: "none", documents: false, citizenship: (life.citizenship ?? ["ua"]).filter((c) => c !== "ua" && c !== "ru") }, "You hold no papers anyone at a checkpoint wants.", "У вас немає документів, які хоче блокпост.");
   }
-  return say({ ...life, papers: "ua", documents: true }, "You keep Ukrainian citizenship only.", "Ви лишаєте лише українське громадянство.");
+  const citizenship = Array.from(new Set([...(life.citizenship ?? []).filter((c) => c !== "ru"), "ua"])) as Nation[];
+  return say({ ...life, papers: "ua", documents: true, citizenship }, "You keep Ukrainian citizenship only.", "Ви лишаєте лише українське громадянство.");
+}
+
+export function localTongue(place: Place, year = 2014): Tongue {
+  if (place === "Poland") return "pl";
+  if (place === "Germany") return "de";
+  if (place === "Czechia") return "cs";
+  if (place === "Russia") return "ru";
+  if (place === "Donetsk" && year >= 2015) return "ru";
+  return "ukr";
+}
+
+const CITIZEN_MONTHS: Record<Nation, number> = { ua: 12, ru: 18, pl: 24, de: 36, cz: 30 };
+
+export function citizenList(life: Life): Nation[] {
+  const fromPapers: Nation[] = life.papers === "ru" ? ["ru"] : life.papers === "both" ? ["ua", "ru"] : life.papers === "none" ? [] : ["ua"];
+  return Array.from(new Set([...(life.citizenship ?? fromPapers)]));
+}
+
+export function applyCitizenship(life: Life): Life {
+  if (life.dead || life.pending) return life;
+  const country = nationHere(life.place);
+  if (country === "ua" && life.place !== "Donetsk") {
+    return say(life, "You are still in Ukraine. This office is for the country you moved to.", "Ви ще в Україні. Цей офіс — для країни, до якої ви переїхали.");
+  }
+  if (life.place === "Donetsk") return say(life, "There is no immigration office on this street. You already live here.", "На цій вулиці немає імміграційного офісу. Ви й так тут живете.");
+  if (life.player.age < 18) return say(life, "They will not take a citizenship file from a child.", "Справу на громадянство від дитини не візьмуть.");
+  const held = citizenList(life);
+  const name = nationLabel(country, "en");
+  const nameUk = nationLabel(country, "uk");
+  if (held.includes(country)) return say(life, `You are already a citizen of ${name}.`, `Ви вже громадянин: ${nameUk}.`);
+  const months = life.residentCountry === country ? (life.residentMonths ?? 0) : 0;
+  const need = CITIZEN_MONTHS[country];
+  if (months < need) {
+    return say(life, `You have lived here ${months} month${months === 1 ? "" : "s"}. They want ${need} before they will even open a file.`, `Ви живете тут ${months} міс. Їм треба ${need}, перш ніж відкриють справу.`);
+  }
+  const tongue = localTongue(life.place, life.year);
+  const speaks = (life.languages ?? ["ru"]).includes(tongue);
+  const cost = price(life, 1.4);
+  if (life.player.money < cost) return say(life, `The fee is ${moneyText(life, cost)}. You don't have it.`, `Збір ${moneyText(life, cost)}. У вас цього немає.`);
+  let s = stats(life, { money: -cost });
+  const r = roll(s);
+  s = r.life;
+  const chance = (speaks ? 0.72 : 0.18) + Math.min(0.12, (months - need) / 200);
+  if (r.n > chance) {
+    return say(s, speaks
+      ? `The file comes back refused. The fee does not. You can apply again.`
+      : `They refuse you. You do not speak ${tongueName(tongue, "en")} well enough for this office. Learn it, then try again.`,
+    speaks
+      ? `Справу повертають з відмовою. Збір не повертають. Можна подати ще раз.`
+      : `Відмовляють. Ви недостатньо говорите: ${tongueName(tongue, "uk")}. Вивчіть, потім спробуйте ще.`);
+  }
+  const citizenship = Array.from(new Set([...held, country]));
+  const papers: Papers = country === "ru" ? (held.includes("ua") ? "both" : "ru") : (s.papers ?? "ua");
+  return say({ ...s, citizenship, papers, documents: papers !== "ru" && papers !== "none" },
+    `You are a citizen of ${name}. ${held.includes("ua") ? "The Ukrainian passport is still yours." : "This is the passport you can show now."} It does not undo the years it took.`,
+    `Ви громадянин: ${nameUk}. ${held.includes("ua") ? "Український паспорт іще ваш." : "Це паспорт, який тепер можна показати."} Років, які на це пішли, це не скасовує.`);
 }
 
 export function nationHere(place: Place): Nation {
@@ -3338,6 +3416,12 @@ export function nextMonth(life: Life): Life {
   if (birthday && s.player.age >= 18 && s.job === "school") {
     const kept = s.sideJob && s.sideJob !== "none" ? s.sideJob : "none";
     s = { ...s, job: kept, sideJob: "none", jobMonths: 0, jobYears: 0 };
+  }
+  {
+    const country = nationHere(s.place);
+    s = s.residentCountry === country
+      ? { ...s, residentMonths: (s.residentMonths ?? 0) + 1 }
+      : { ...s, residentCountry: country, residentMonths: 1 };
   }
   const fullPay = monthlyPay(s, s.job);
   let pay = fullPay;
