@@ -120,7 +120,7 @@ export interface Person {
   nation?: Nation;
 }
 
-export interface LogLine { year: number; month: number; en: string; uk: string; silent?: boolean }
+export interface LogLine { seq?: number; year: number; month: number; en: string; uk: string; silent?: boolean }
 
 export interface Choice { id: string; en: string; uk: string }
 
@@ -168,6 +168,8 @@ export interface Pregnancy {
 
 export interface Life {
   version: 3;
+  lifeId?: string;
+  logSeq?: number;
   lang: Lang;
   seed: number;
   year: number;
@@ -473,7 +475,8 @@ function roll(life: Life) {
 function say(life: Life, en: string, uk: string): Life {
   if (!en) return life;
   if (life.mute) return life;
-  return { ...life, log: [{ year: life.year, month: life.month || 1, en, uk }, ...life.log].slice(0, 40) };
+  const seq = (life.logSeq ?? 0) + 1;
+  return { ...life, logSeq: seq, log: [{ seq, year: life.year, month: life.month || 1, en, uk }, ...life.log].slice(0, 40) };
 }
 function ribbon(life: Life, en: string, uk: string): Life {
   if (life.ribbon.some((r) => r.en === en)) return life;
@@ -1175,6 +1178,7 @@ export function newLife(input: {
   const elder = age >= 55;
   let life: Life = {
     version: 3,
+    lifeId: `l${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`,
     lang: input.lang,
     seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0,
     year: 2014,
@@ -2683,7 +2687,8 @@ export function ageUp(life: Life): Life {
   const dueBitUk = s.pregnant ? ` Дитина має народитися: ${monthName(s.pregnant.dueMonth, "uk")} ${s.pregnant.dueYear}.` : held?.kind === "name" ? " Дитина вже тут." : "";
   const en = `${label}, ${fromEn} to ${monthName(s.month, "en")} ${s.year}. You are ${s.player.age}. ${moneyText(s, s.player.money, "en")} in hand.${warEn}${illBit}${dueBit}`;
   const uk = `${labelUk}, з ${fromUk} до ${monthName(s.month, "uk")} ${s.year}. Вам ${s.player.age}. На руках ${moneyText(s, s.player.money, "uk")}.${warUk}${illBitUk}${dueBitUk}`;
-  s = { ...s, log: [{ year: s.year, month: s.month || 1, en, uk, silent: true }, ...s.log].slice(0, 40) };
+  const seq = (s.logSeq ?? 0) + 1;
+  s = { ...s, logSeq: seq, log: [{ seq, year: s.year, month: s.month || 1, en, uk, silent: true }, ...s.log].slice(0, 40) };
   if (held) return { ...s, pending: held };
   return s;
 }

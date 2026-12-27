@@ -105,6 +105,8 @@ function loadSave(): Life | null {
     life.license = !!life.license;
     life.illMonths = life.illMonths ?? 0;
     life.pregnant = life.pregnant ?? null;
+    life.lifeId = life.lifeId || `l${life.player.first}-${life.bornMonth}`;
+    life.logSeq = life.logSeq ?? life.log.reduce((m, line) => Math.max(m, line.seq ?? 0), 0);
     return life;
   } catch {
     return null;
@@ -121,8 +123,6 @@ export function GameApp() {
   const [childName, setChildName] = useState("");
   const [resultQ, setResultQ] = useState<LogLine[]>([]);
   const [logSync, setLogSync] = useState(0);
-  const logReady = useRef(false);
-  const logSeed = useRef<number | null>(null);
   const [story, setStory] = useState(false);
   const [draft, setDraft] = useState({
     first: "", last: "", gender: "woman" as Gender, interest: "men" as Interest,
@@ -149,35 +149,30 @@ export function GameApp() {
   }, [life]);
 
   const logCount = useRef(0);
+  const seenLife = useRef<string | null>(null);
   useEffect(() => {
     if (!life) {
-      logReady.current = false;
-      logSeed.current = null;
+      seenLife.current = null;
       logCount.current = 0;
       setLogSync(0);
       setResultQ([]);
       return;
     }
-    if (logSeed.current !== life.seed) {
-      logSeed.current = life.seed;
-      logReady.current = true;
-      logCount.current = life.log.length;
-      setLogSync(life.log.length);
+    const id = life.lifeId || life.player.first;
+    const top = life.log.reduce((m, line) => Math.max(m, line.seq ?? 0), 0);
+    if (seenLife.current !== id) {
+      seenLife.current = id;
+      logCount.current = top;
+      setLogSync(top);
       setResultQ([]);
       return;
     }
-    if (!logReady.current) {
-      logReady.current = true;
-      logCount.current = life.log.length;
-      setLogSync(life.log.length);
-      return;
-    }
-    if (life.log.length > logCount.current && !life.dead) {
-      const added = life.log.slice(0, life.log.length - logCount.current).reverse().filter((line) => !line.silent);
+    if (top > logCount.current && !life.dead) {
+      const added = life.log.filter((line) => (line.seq ?? 0) > logCount.current && !line.silent).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
       if (added.length) setResultQ((q) => [...q, ...added]);
     }
-    logCount.current = life.log.length;
-    setLogSync(life.log.length);
+    logCount.current = top;
+    setLogSync(top);
   }, [life]);
 
   const L = life?.lang ?? lang;
@@ -379,7 +374,7 @@ export function GameApp() {
   const showPeople = screen === "people" || (screen === "person" && !person);
   const showNav = screen === "play" || screen === "job" || screen === "study" || screen === "place" || showPeople || screen === "do" || screen === "occupy";
   const result = resultQ[0] ?? null;
-  const waitingOnLog = logSync !== life.log.length;
+  const waitingOnLog = logSync !== (life.log.reduce((m, line) => Math.max(m, line.seq ?? 0), 0));
   const popup = !!result || waitingOnLog;
 
   return (
@@ -477,10 +472,10 @@ export function GameApp() {
         </div>
       ) : null}
       {result ? (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/55 px-5">
-          <div className="max-h-[80%] w-full overflow-y-auto rounded-3xl bg-white p-5 shadow-xl">
+        <div className="absolute inset-0 z-40 flex items-end justify-center bg-black/55 px-0 pb-0">
+          <div className="max-h-[88%] w-full overflow-y-auto rounded-t-3xl bg-white px-5 pt-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{monthName(result.month || life.month, L)} {result.year}</p>
-            <p className="mt-3 whitespace-pre-wrap text-[17px] leading-relaxed">{textOf(L, result)}</p>
+            <p className="mt-3 whitespace-pre-wrap text-[18px] leading-relaxed">{textOf(L, result)}</p>
             <button type="button" className="mt-5 w-full rounded-2xl bg-[#0057B8] px-4 py-3.5 text-[17px] font-semibold text-white" onClick={() => setResultQ((q) => q.slice(1))}>{ui(L, "ok")}</button>
           </div>
         </div>
@@ -635,7 +630,6 @@ function StudyScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
   const studyActs = ACTIVITIES.filter((a) => a.group === "study" && fitsAge(a.id, life.player.age));
   return (
     <Sub title={ui(L, "studyTab")} onBack={onBack}>
-      <Notice life={life} />
       <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{ui(L, "course")}</h2>
       {life.university && life.major ? <p className="mt-1 text-[16px]">{ui(L, "finishedDegree")}: {majorName(life.major, L)}</p> : null}
       {life.job === "student" ? (
@@ -691,7 +685,6 @@ function JobScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; o
   const side = life.sideJob && life.sideJob !== "none" ? life.sideJob : "none";
   return (
     <Sub title={ui(L, "work")} onBack={onBack}>
-      <Notice life={life} />
       <p className="text-sm leading-relaxed text-black/65">
         {life.player.age < 6 ? ui(L, "childJob") : life.player.age < 13 ? ui(L, "schoolJob") : life.player.age < 18 ? ui(L, "partTimeTeen") : null}
         {life.player.age >= 13 ? (life.job === "none" ? ui(L, "noJob") : life.job === "student"
@@ -783,7 +776,6 @@ function PeopleScreen({ life, onBack, onOpen, onLife }: { life: Life; onBack: ()
   ];
   return (
     <Sub title={ui(L, "people")} onBack={onBack}>
-      <Notice life={life} />
       <button type="button" className="mb-3 w-full rounded-2xl bg-[#0057B8] px-4 py-3 text-left text-[16px] font-semibold text-white" onClick={() => onLife((s) => act(s, "befriend"))}>{L === "uk" ? "Шукати друга" : "Look for a friend"}</button>
       {life.people.length === 0 ? <p className="text-[16px] leading-relaxed">{ui(L, "nobody")}</p> : null}
       {groups.map((g) => g.people.length ? (
@@ -893,7 +885,6 @@ function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; on
   return (
     <Sub title={ui(L, "do")} onBack={onBack}>
       <p className="text-sm text-black/55">{ui(L, "ageHint")}</p>
-      <Notice life={life} />
       {life.player.age >= 6 ? (
         <div className="mt-4">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "sports")}</h2>
@@ -980,11 +971,6 @@ function relationLabel(p: Person, L: Lang) {
 }
 function Tab({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return <button type="button" className={`py-3 text-[13px] font-semibold ${on ? "text-[#0057B8]" : "text-black/55"}`} onClick={onClick}>{label}</button>;
-}
-function Notice({ life }: { life: Life }) {
-  const line = life.log[0];
-  if (!line) return null;
-  return <p className="mb-3 rounded-xl bg-[#fff6cc] px-3 py-2 text-sm leading-snug">{textOf(life.lang, line)}</p>;
 }
 function DateLook({ life }: { life: Life }) {
   const pending = life.pending;
