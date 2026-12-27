@@ -53,6 +53,10 @@ import {
   tongueName,
   TONGUES,
   warDetail,
+  nationLabel,
+  nationOf,
+  occupy,
+  occupied,
   type Build,
   type ClubId,
   type Eyes,
@@ -74,7 +78,7 @@ import { ChevronLeft, Plus } from "lucide-react";
 
 const SAVE = "volochaivska-life-v3";
 const LANG_KEY = "volochaivska-lang";
-type Screen = "title" | "create" | "play" | "job" | "study" | "place" | "people" | "person" | "settings" | "numbers" | "do" | "dead";
+type Screen = "title" | "create" | "play" | "job" | "study" | "place" | "people" | "person" | "settings" | "numbers" | "do" | "dead" | "occupy";
 
 const FACES: { nose: number; jaw: number; brows: number; lips: number }[] = [
   { nose: 1, jaw: 1, brows: 1, lips: 3 },
@@ -373,20 +377,33 @@ export function GameApp() {
 
   const person = life.people.find((p) => p.id === personId) ?? null;
   const showPeople = screen === "people" || (screen === "person" && !person);
-  const showNav = screen === "play" || screen === "job" || screen === "study" || screen === "place" || showPeople || screen === "do";
+  const showNav = screen === "play" || screen === "job" || screen === "study" || screen === "place" || showPeople || screen === "do" || screen === "occupy";
   const result = resultQ[0] ?? null;
   const waitingOnLog = logSync !== life.log.length;
   const popup = !!result || waitingOnLog;
 
   return (
     <Shell>
-      {screen === "play" ? <LifeHome life={life} onSettings={() => setScreen("settings")} onPlace={() => setScreen("place")} onStory={() => setStory(true)} /> : null}
+      {screen === "play" ? (
+        <LifeHome
+          life={life}
+          onSettings={() => setScreen("settings")}
+          onPlace={() => setScreen("place")}
+          onStory={() => setStory(true)}
+          onWork={() => setScreen("job")}
+          onStudy={() => setScreen("study")}
+          onPeople={() => setScreen("people")}
+          onDo={() => setScreen("do")}
+          onOccupy={() => setScreen("occupy")}
+        />
+      ) : null}
       {screen === "job" ? <JobScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "study" ? <StudyScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "place" ? <PlaceScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {showPeople ? <PeopleScreen life={life} onBack={() => setScreen("play")} onOpen={(id) => { setPersonId(id); setScreen("person"); }} onLife={update} /> : null}
       {screen === "person" && person ? <PersonScreen life={life} person={person} onBack={() => setScreen("people")} onLife={update} onPlayed={() => setScreen("play")} /> : null}
       {screen === "do" ? <DoScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
+      {screen === "occupy" ? <OccScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "numbers" ? <Numbers lang={L} onBack={() => setScreen("play")} /> : null}
 
       {showNav ? (
@@ -472,7 +489,10 @@ export function GameApp() {
   );
 }
 
-function LifeHome({ life, onSettings, onPlace, onStory }: { life: Life; onSettings: () => void; onPlace: () => void; onStory: () => void }) {
+function LifeHome({ life, onSettings, onPlace, onStory, onWork, onStudy, onPeople, onDo, onOccupy }: {
+  life: Life; onSettings: () => void; onPlace: () => void; onStory: () => void;
+  onWork: () => void; onStudy: () => void; onPeople: () => void; onDo: () => void; onOccupy: () => void;
+}) {
   const L = life.lang;
   const deaths = deathTotal(life.year, life.month);
   const delta = deathMonthDelta(life.year, life.month);
@@ -503,40 +523,53 @@ function LifeHome({ life, onSettings, onPlace, onStory }: { life: Life; onSettin
               <button type="button" className="text-left text-sm text-[#FFD500]" onClick={onPlace}>{life.player.age} {ui(L, "yearsOld")} · {placeName(life.place, L)}</button>
               <p className="text-sm font-semibold">{monthName(life.month, L)} {life.year}</p>
               <p className="text-sm font-semibold tabular-nums">{moneyText(life, life.player.money)}</p>
+              <p className="truncate text-[12px] text-white/80">{citizen}</p>
             </div>
           </div>
           <button className="shrink-0 text-sm font-semibold text-[#FFD500]" onClick={onSettings}>{ui(L, "settings")}</button>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Stat label={ui(L, "happiness")} word={statWord("happiness", life.player.happiness, L, g)} value={life.player.happiness} light />
-          <Stat label={ui(L, "health")} word={statWord("health", life.player.health, L, g)} value={life.player.health} light />
-          <Stat label={ui(L, "smarts")} word={statWord("smarts", life.player.smarts, L, g)} value={life.player.smarts} light />
-          <Stat label={ui(L, "looks")} word={statWord("looks", life.player.looks, L, g)} value={life.player.looks} light />
+        <div className="mt-2 grid grid-cols-4 gap-1.5">
+          <Stat label={ui(L, "happiness")} word={statWord("happiness", life.player.happiness, L, g)} value={life.player.happiness} light compact />
+          <Stat label={ui(L, "health")} word={statWord("health", life.player.health, L, g)} value={life.player.health} light compact />
+          <Stat label={ui(L, "smarts")} word={statWord("smarts", life.player.smarts, L, g)} value={life.player.smarts} light compact />
+          <Stat label={ui(L, "looks")} word={statWord("looks", life.player.looks, L, g)} value={life.player.looks} light compact />
         </div>
-        <p className="mt-2 text-[13px] leading-snug text-white/90">{jobLine}</p>
-        <p className="text-[12px] leading-snug text-white/75">{citizen} {life.license ? ui(L, "hasLicense") : ""} {tongues}</p>
-        {life.ill ? <p className="mt-1 text-[13px] font-semibold text-[#FFD500]">{L === "uk" ? "Хвороба" : "Ill"}: {illName(life.ill, L)}</p> : null}
+        <p className="mt-2 truncate text-[13px] leading-snug text-white/90">{jobLine}</p>
+        {life.ill ? <p className="text-[13px] font-semibold text-[#FFD500]">{L === "uk" ? "Хвороба" : "Ill"}: {illName(life.ill, L)}</p> : null}
         {life.pregnant ? (
-          <p className="mt-1 text-[13px] font-semibold text-[#FFD500]">
+          <p className="text-[13px] font-semibold text-[#FFD500]">
             {life.pregnant.how === "adopted"
-              ? `${L === "uk" ? "Усиновлення" : "Adoption"} · ${ui(L, "due")} ${monthName(life.pregnant.dueMonth, L)} ${life.pregnant.dueYear}`
-              : `${ui(L, "pregnantYou")} · ${ui(L, "due")} ${monthName(life.pregnant.dueMonth, L)} ${life.pregnant.dueYear}`}
+              ? `${L === "uk" ? "Усиновлення" : "Adoption"} · ${monthName(life.pregnant.dueMonth, L)} ${life.pregnant.dueYear}`
+              : `${ui(L, "pregnantYou")} · ${monthName(life.pregnant.dueMonth, L)} ${life.pregnant.dueYear}`}
           </p>
         ) : null}
         {life.briefing ? (
-          <button type="button" className="mt-2 w-full rounded-xl bg-white/10 px-3 py-2 text-left" onClick={onStory}>
+          <button type="button" className="mt-2 w-full rounded-xl bg-white/10 px-3 py-2 text-left active:bg-white/20" onClick={onStory}>
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFD500]">{ui(L, "war")} · {ui(L, "warMore")}</p>
-            <p className="text-[12px] leading-snug">{textOf(L, life.briefing)}</p>
+            <p className="line-clamp-2 text-[12px] leading-snug">{textOf(L, life.briefing)}</p>
           </button>
         ) : null}
-        <div className="mt-2 rounded-xl bg-[#0b2d5c] px-3 py-2 text-[12px] leading-snug">
-          <p>{deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} — {ui(L, "deaths")} {monthName(life.month, L)} {Math.min(life.year, 2022)}. {delta > 0 ? `+${delta.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} ${ui(L, "thisMonthDeaths")}. ` : ""}{life.year < 2022 ? ui(L, "donbas") : ui(L, "ukraineWide")}.{life.year > 2022 ? " " + ui(L, "after") : ""}</p>
-          <p className="mt-1">{kids === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${kids.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}.`}</p>
-        </div>
+        <p className="mt-2 text-[11px] leading-snug text-white/80">
+          {deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {ui(L, "deaths")} {monthName(life.month, L)} {Math.min(life.year, 2022)}
+          {delta > 0 ? ` · +${delta.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}` : ""}
+          {" · "}
+          {kids === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${kids.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}`}
+        </p>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        <ul className="space-y-2">
-          {life.log.map((line, i) => (
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        <div className="space-y-2">
+          <MenuRow title={ui(L, "work")} detail={jobLine} onClick={onWork} />
+          <MenuRow title={ui(L, "studyTab")} detail={life.job === "student" ? majorName(life.major, L) : tongues} onClick={onStudy} />
+          <MenuRow title={ui(L, "people")} detail={L === "uk" ? `${life.people.filter((p) => p.alive).length} поруч` : `${life.people.filter((p) => p.alive).length} with you`} onClick={onPeople} />
+          <MenuRow title={ui(L, "do")} detail={L === "uk" ? "Спорт, вулиця, гроші" : "Sports, the street, money"} onClick={onDo} />
+          <MenuRow title={ui(L, "assets")} detail={`${moneyText(life, life.player.money)} · ${placeName(life.place, L)}`} onClick={onPlace} />
+          {occupied(life) || life.place === "Russia" ? (
+            <MenuRow title={ui(L, "occupation")} detail={ui(L, "occHome")} onClick={onOccupy} hot />
+          ) : null}
+        </div>
+        <h2 className="mt-4 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "recent")}</h2>
+        <ul className="mt-2 space-y-2">
+          {life.log.slice(0, 6).map((line, i) => (
             <li key={`${line.year}-${line.month}-${i}`} className="rounded-2xl bg-white px-4 py-3 text-[15px] leading-relaxed shadow-sm">
               <span className="mr-2 text-xs font-semibold text-[#0057B8]">{monthName(line.month || 1, L)} {line.year}</span>
               {textOf(L, line)}
@@ -548,6 +581,58 @@ function LifeHome({ life, onSettings, onPlace, onStory }: { life: Life; onSettin
   );
 }
 
+function MenuRow({ title, detail, onClick, hot = false }: { title: string; detail: string; onClick: () => void; hot?: boolean }) {
+  return (
+    <button type="button" className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left shadow-sm active:scale-[0.99] ${hot ? "bg-[#FFD500] text-[#0b2d5c]" : "bg-white"}`} onClick={onClick}>
+      <span className="min-w-0">
+        <span className="block text-[17px] font-semibold leading-tight">{title}</span>
+        <span className={`block truncate text-sm ${hot ? "text-[#0b2d5c]/70" : "text-black/50"}`}>{detail}</span>
+      </span>
+      <ChevronLeft className={`shrink-0 rotate-180 ${hot ? "text-[#0b2d5c]/50" : "text-black/30"}`} size={18} />
+    </button>
+  );
+}
+
+function OccScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
+  const L = life.lang;
+  const age = life.player.age;
+  const pass = (life.place === "Donetsk" && life.year >= 2015) || life.place === "Russia";
+  const occ = occupied(life);
+  const rows: { id: string; title: string; detail: string; show: boolean }[] = [
+    { id: "passport", show: pass, title: L === "uk" ? "Взяти російський паспорт" : "Take a Russian passport", detail: L === "uk" ? "Українське ви більше не показуєте. На схід легше. На захід важче." : "You stop showing the Ukrainian one. East gets easier. West gets harder." },
+    { id: "both", show: pass, title: L === "uk" ? "Взяти російський і сховати український" : "Take the Russian one and hide the Ukrainian", detail: L === "uk" ? "Якщо знайдуть обидва, прізвище запишуть." : "If both are found, your name is written down." },
+    { id: "keepua", show: true, title: L === "uk" ? "Лишити лише українське" : "Keep only the Ukrainian passport", detail: L === "uk" ? "На захід це те, що в них питають." : "Going west, this is what they ask for." },
+    { id: "protest", show: occ && age >= 14, title: L === "uk" ? "Вийти на протест" : "Go to a protest", detail: L === "uk" ? "Площа. Камери. Можуть вдарити." : "The square. Cameras. They can hit you." },
+    { id: "refusevote", show: occ && age >= 18, title: L === "uk" ? "Не йти на голосування" : "Stay away from the poll", detail: L === "uk" ? "Папір уже позначений до вас. Не приходити — теж відповідь." : "The paper is marked before you arrive. Not going is also an answer." },
+    { id: "vote", show: occ && age >= 18, title: L === "uk" ? "Проголосувати, як кажуть" : "Vote the way they tell you", detail: L === "uk" ? "Дають трохи грошей. Знайомі бачать чергу." : "They pay a little. People you know see the queue." },
+    { id: "summons", show: occ && life.player.gender === "man" && age >= 18 && age <= 60, title: L === "uk" ? "Порвати повістку" : "Tear up the summons", detail: L === "uk" ? "Вони можуть надрукувати ще одну." : "They can print another one." },
+    { id: "hide", show: occ && age >= 16, title: L === "uk" ? "Сховати сусіда на ніч" : "Hide a neighbour for the night", detail: L === "uk" ? "Кімната, з якої не видно вулиці." : "The room that does not face the street." },
+    { id: "curfew", show: occ, title: L === "uk" ? "Сидіти вдома після години" : "Keep the curfew", detail: L === "uk" ? "Вулиця після години не ваша." : "After the hour the street is not yours." },
+    { id: "aid", show: occ, title: L === "uk" ? "Стати в чергу за допомогою" : "Queue for aid", detail: L === "uk" ? "Їжа, якщо вона ще є." : "Food, if any is left." },
+    { id: "bribe", show: pass, title: L === "uk" ? "Дати на блокпосту" : "Pay the checkpoint", detail: L === "uk" ? "Сумку пропускають. Це не послуга." : "The bag goes through. It is not a favour." },
+    { id: "quiet", show: occ && age >= 10, title: L === "uk" ? "Говорити так, як блокпост" : "Speak the way the checkpoint does", detail: L === "uk" ? "Розмова лишається короткою." : "The conversation stays short." },
+    { id: "ukrainian", show: occ && age >= 10, title: L === "uk" ? "Говорити українською на людях" : "Speak Ukrainian in public", detail: L === "uk" ? "Хтось відповість. Хтось запише." : "Someone answers. Someone writes it down." },
+  ];
+  return (
+    <Sub title={ui(L, "occupation")} onBack={onBack}>
+      <p className="text-sm leading-relaxed text-black/60">
+        {occ
+          ? (L === "uk" ? "Донецьк під окупацією. Ці вибори мають ціну." : "Donetsk is under occupation. These choices have a price.")
+          : life.place === "Russia"
+            ? (L === "uk" ? "Ви в Росії. Паспорт тут видають. Протесту на донецькій площі звідси немає." : "You are in Russia. They will issue the passport. There is no Donetsk square from here.")
+            : (L === "uk" ? "Тут цього офісу немає." : "That office is not on this street.")}
+      </p>
+      <div className="mt-3 space-y-2">
+        {rows.filter((r) => r.show).map((r) => (
+          <button key={r.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm active:scale-[0.99]" onClick={() => onLife((s) => occupy(s, r.id))}>
+            <span className="block text-[16px] font-semibold">{r.title}</span>
+            <span className="block text-sm text-black/50">{r.detail}</span>
+          </button>
+        ))}
+      </div>
+    </Sub>
+  );
+}
 function StudyScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
   const L = life.lang;
   const studyActs = ACTIVITIES.filter((a) => a.group === "study" && fitsAge(a.id, life.player.age));
@@ -713,7 +798,7 @@ function PeopleScreen({ life, onBack, onOpen, onLife }: { life: Life; onBack: ()
                 <Face {...lookOf(p)} size={56} />
                 <span>
                   <span className="block text-[16px]">{p.first} {p.last}{p.taken ? ` · ${ui(L, "taken")}` : ""}{!p.alive ? ` · ${ui(L, "dead")}` : ""}</span>
-                  <span className="block text-sm text-black/50">{relationLabel(p, L)} · {p.age} · {personWork(p.job, L, p.gender, p.age)}{p.alive && p.relation !== "child" ? ` · ${loveWord(p.love, L, p.gender)}` : ""}</span>
+                  <span className="block text-sm text-black/50">{relationLabel(p, L)} · {nationLabel(nationOf(p, life), L)} · {p.age} · {personWork(p.job, L, p.gender, p.age)}{p.alive && p.relation !== "child" ? ` · ${loveWord(p.love, L, p.gender)}` : ""}</span>
                 </span>
               </button>
             ))}
@@ -762,6 +847,7 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
         <div>
           <p className="font-serif text-2xl leading-tight">{fresh.first} {fresh.last}</p>
           <p className="text-sm text-black/55">{relationLabel(fresh, L)} · {fresh.age}</p>
+          <p className="text-sm font-semibold text-[#0057B8]">{ui(L, "nationality")}: {nationLabel(nationOf(fresh, life), L)}</p>
           <p className="text-sm text-black/55">{ui(L, "met")} {fresh.met} · {personWork(fresh.job, L, fresh.gender, fresh.age)}</p>
         </div>
       </div>
@@ -860,11 +946,11 @@ function Numbers({ lang, onBack }: { lang: Lang; onBack: () => void }) {
   );
 }
 
-function Stat({ label, word, value, light = false }: { label: string; word: string; value: number; light?: boolean }) {
+function Stat({ label, word, value, light = false, compact = false }: { label: string; word: string; value: number; light?: boolean; compact?: boolean }) {
   return (
-    <div className={`rounded-xl px-3 py-2 ${light ? "bg-white/12" : "bg-[#eef3fa]"}`}>
-      <p className={`text-[10px] font-semibold uppercase tracking-wider ${light ? "text-white/60" : "text-black/40"}`}>{label}</p>
-      <p className={`text-[15px] font-semibold leading-tight ${light ? "text-white" : ""}`}>{word} <span className={`font-normal tabular-nums ${light ? "text-white/60" : "text-black/45"}`}>{Math.round(value)}%</span></p>
+    <div className={`rounded-xl px-2 py-1.5 ${light ? "bg-white/12" : "bg-[#eef3fa]"}`}>
+      <p className={`font-semibold uppercase tracking-wider ${light ? "text-white/60" : "text-black/40"} ${compact ? "text-[9px]" : "text-[10px]"}`}>{label}</p>
+      <p className={`font-semibold leading-tight ${light ? "text-white" : ""} ${compact ? "text-[12px]" : "text-[15px]"}`}>{compact ? word : word} <span className={`font-normal tabular-nums ${light ? "text-white/60" : "text-black/45"}`}>{Math.round(value)}%</span></p>
       <div className={`mt-1 h-1 overflow-hidden rounded-full ${light ? "bg-white/20" : "bg-black/10"}`}><div className={`h-full ${light ? "bg-[#FFD500]" : "bg-[#0057B8]"}`} style={{ width: `${value}%` }} /></div>
     </div>
   );
@@ -916,7 +1002,7 @@ function DateLook({ life }: { life: Life }) {
         <Face {...look} age={p.age} happiness={p.happiness ?? 50} size={112} />
         <div className="min-w-0">
           <p className="font-serif text-xl leading-tight">{p.first} {p.last}</p>
-          <p className="text-sm text-black/55">{p.age} · {personWork(p.job, L, p.gender, p.age)}</p>
+          <p className="text-sm text-black/55">{p.age} · {nationLabel(nationOf(p, life), L)} · {personWork(p.job, L, p.gender, p.age)}</p>
           <p className="mt-1 text-sm leading-snug text-black/70">{portraitLine({ ...look, build: p.build ?? "average" }, L)}</p>
         </div>
       </div>

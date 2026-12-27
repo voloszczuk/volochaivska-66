@@ -20,6 +20,7 @@ export type HairStyle =
 export type Eyes = "brown" | "green" | "blue" | "grey";
 export type Build = "slight" | "average" | "solid";
 export type Papers = "ua" | "ru" | "both" | "none";
+export type Nation = "ua" | "ru" | "pl" | "de" | "cz";
 export type Pace = "month" | "half" | "year";
 export type Illness = "flu" | "pneumonia" | "hunger" | "wound" | "anemia";
 export type Tongue = "ru" | "ukr" | "en" | "es" | "pt";
@@ -116,6 +117,7 @@ export interface Person {
   brows?: number;
   lips?: number;
   together?: boolean;
+  nation?: Nation;
 }
 
 export interface LogLine { year: number; month: number; en: string; uk: string; silent?: boolean }
@@ -589,6 +591,7 @@ function makePerson(life: Life, relation: Relation, age: number, gender?: Gender
     happiness: 35 + Math.floor(r.n * 45),
     health: age < 16 ? 78 + Math.floor(r.n * 15) : 48 + Math.floor(r.n * 40),
     nose, jaw, brows, lips,
+    nation: personNation(s, relation, age),
   };
   return { life: s, person };
 }
@@ -1946,6 +1949,7 @@ export function nameChild(life: Life, raw: string): Life {
     jaw: prompt.jaw ?? life.player.jaw,
     brows: prompt.brows ?? life.player.brows,
     lips: prompt.lips ?? life.player.lips,
+    nation: childNation(life, other),
   };
   let s: Life = { ...life, pending: null, people: [...life.people, child] };
   s = stats(s, { happiness: 12, health: prompt.how === "born" && life.player.gender === "woman" ? -6 : 0 });
@@ -2016,6 +2020,105 @@ export function setPapers(life: Life, next: Papers): Life {
     return say({ ...life, papers: "none", documents: false }, "You hold no papers anyone at a checkpoint wants.", "У вас немає документів, які хоче блокпост.");
   }
   return say({ ...life, papers: "ua", documents: true }, "You keep Ukrainian citizenship only.", "Ви лишаєте лише українське громадянство.");
+}
+
+export function nationHere(place: Place): Nation {
+  if (place === "Russia") return "ru";
+  if (place === "Poland") return "pl";
+  if (place === "Germany") return "de";
+  if (place === "Czechia") return "cz";
+  return "ua";
+}
+
+function personNation(life: Life, relation: Relation, age: number): Nation {
+  if (relation === "parent" || relation === "sibling" || relation === "child") return "ua";
+  const here = nationHere(life.place);
+  if (here !== "ua") return here;
+  if (life.place === "Donetsk" && life.year >= 2019 && age >= 18 && stableMod(`nat${life.seed}`, 10) < 3) return "ru";
+  return "ua";
+}
+
+function childNation(life: Life, other?: Person): Nation {
+  const yours = life.papers === "ru" ? "ru" : "ua";
+  const theirs = other?.nation ?? "ua";
+  const abroad = nationHere(life.place) !== "ua";
+  if (yours === "ru" && theirs === "ru") return abroad ? nationHere(life.place) : "ru";
+  if (abroad && life.papers !== "ua" && life.papers !== "both" && theirs !== "ua") return nationHere(life.place);
+  return "ua";
+}
+
+export function nationOf(p: Person, life: Life): Nation {
+  if (p.nation) return p.nation;
+  if (p.relation === "parent" || p.relation === "sibling" || p.relation === "child") return "ua";
+  return nationHere(life.place);
+}
+
+export function nationLabel(n: Nation, lang: Lang) {
+  const en: Record<Nation, string> = { ua: "Ukrainian", ru: "Russian", pl: "Polish", de: "German", cz: "Czech" };
+  const uk: Record<Nation, string> = { ua: "українське", ru: "російське", pl: "польське", de: "німецьке", cz: "чеське" };
+  return lang === "uk" ? uk[n] : en[n];
+}
+
+export function occupied(life: Life) {
+  return life.place === "Donetsk" && (life.year > 2014 || life.month >= 5);
+}
+
+export function occupy(life: Life, id: string): Life {
+  if (life.dead || life.pending) return life;
+  const here = occupied(life) || life.place === "Russia";
+  if (!here) return say(life, "That choice belongs to a street under occupation, or to Russia. This is not that street.", "Цей вибір є на вулиці під окупацією або в Росії. Це не та вулиця.");
+  if (life.player.age < 14 && id !== "curfew" && id !== "aid" && id !== "quiet") {
+    return say(life, "You are too young. An adult makes that choice, or you stay inside.", "Ви замалі. Це вирішує дорослий, або ви сидите вдома.");
+  }
+  if (id === "passport") return setPapers(life, "ru");
+  if (id === "both") return setPapers(life, "both");
+  if (id === "keepua") return setPapers(life, "ua");
+  if (id === "protest") {
+    const r = roll(life);
+    let s = r.life;
+    if (r.n < 0.16) {
+      s = stats({ ...s, flagged: true }, { health: -16, happiness: -8 }, bi("You were killed at the protest.", "Вас убили на протесті."));
+      if (s.dead) return s;
+      return say(s, "It does not stay a protest. You are hit, and your name is written down. You get home.", "Це не лишається протестом. Вас б'ють, і прізвище записують. Ви доходите додому.");
+    }
+    if (r.n < 0.42) return say(stats({ ...s, flagged: true }, { happiness: -3 }), "You stand there. There is a camera. You leave before the vans. The list is not a rumour.", "Ви стоїте. Є камера. Ви йдете до фургонів. Список — не чутка.");
+    return say(stats(s, { happiness: 4 }), "You go. Not many people. You say the thing you came to say, and you leave while the square is still only a square.", "Ви йдете. Людей небагато. Ви кажете те, заради чого прийшли, і йдете, поки площа ще просто площа.");
+  }
+  if (id === "curfew") return say(stats(life, { happiness: -1, health: 1 }), "You stay in after the hour. The street is not yours tonight.", "Після години ви вдома. Сьогодні вулиця не ваша.");
+  if (id === "aid") {
+    const r = roll(life);
+    if (r.n < 0.28) return say(r.life, "The aid is already gone. You stood in the queue anyway.", "Допомоги вже немає. Ви все одно стояли в черзі.");
+    const gain = Math.max(200, Math.round(localAverage(life.place, life.year) * 0.08));
+    return say(stats(r.life, { money: gain, happiness: 1 }), `You come back with food, and with ${moneyText(life, gain, "en")} of what they were handing out. It is not a wage.`, `Ви повертаєтесь з їжею і з ${moneyText(life, gain, "uk")} того, що роздавали. Це не зарплата.`);
+  }
+  if (id === "bribe") {
+    const cost = Math.max(800, Math.round(localAverage(life.place, life.year) * 0.3));
+    if (life.player.money < cost) return say(life, `A man at the checkpoint wants ${moneyText(life, cost, "en")}. You don't have it.`, `Чоловік на блокпосту хоче ${moneyText(life, cost, "uk")}. У вас цього немає.`);
+    return say(stats({ ...life, flagged: false }, { money: -cost, happiness: -2 }), `You pay ${moneyText(life, cost, "en")}. The bag goes through. He will not remember it as a favour.`, `Ви платите ${moneyText(life, cost, "uk")}. Сумку пропускають. Він не запам'ятає це як послугу.`);
+  }
+  if (id === "hide") {
+    const r = roll(life);
+    if (r.n < 0.14) return say(stats({ ...r.life, flagged: true }, { happiness: -8 }), "Someone saw the extra boots by the door. You are asked questions. Your answers are thin.", "Хтось побачив зайві чоботи біля дверей. Вам ставлять питання. Відповіді тонкі.");
+    return say(stats(r.life, { happiness: 2 }), "A neighbour needs the night. You put them in the room that does not face the street. In the morning they are gone.", "Сусіду потрібна ніч. Ви садите їх у кімнату, з якої не видно вулиці. Вранці їх уже немає.");
+  }
+  if (id === "summons") {
+    if (life.player.gender !== "man" || life.player.age < 18 || life.player.age > 60) return say(life, "That paper is not for you.", "Цей папір не для вас.");
+    const r = roll(life);
+    if (r.n < 0.2) return say(stats({ ...r.life, flagged: true }, { happiness: -6 }), "You tear the summons. They already have the address. A man comes to ask why you were not at the office.", "Ви рвете повістку. Адреса в них уже є. Приходять спитати, чому вас не було в установі.");
+    return say(stats(r.life, { happiness: -3 }), "You tear the summons and you do not go. They can print another one.", "Ви рвете повістку і не йдете. Вони можуть надрукувати ще одну.");
+  }
+  if (id === "vote") {
+    const pay = Math.max(300, Math.round(localAverage(life.place, life.year) * 0.05));
+    return say(stats({ ...life, collaborator: true }, { money: pay, happiness: -4 }), `You vote the way the paper is already marked. They give you ${moneyText(life, pay, "en")}. People you know saw the queue.`, `Ви голосуєте так, як папір уже позначений. Вам дають ${moneyText(life, pay, "uk")}. Знайомі бачили чергу.`);
+  }
+  if (id === "refusevote") return say(stats({ ...life, flagged: life.year >= 2022 || life.flagged }, { happiness: 2 }), "You do not go to the poll. In this city that is also an answer.", "Ви не йдете на дільницю. У цьому місті це теж відповідь.");
+  if (id === "quiet") return say(stats(life, { happiness: -1 }), "You use the language the checkpoint is using. The conversation stays short.", "Ви говорите мовою блокпоста. Розмова лишається короткою.");
+  if (id === "ukrainian") {
+    const r = roll(life);
+    if (r.n < 0.3) return say(stats({ ...r.life, flagged: true }, { happiness: -2 }), "You speak Ukrainian in the shop. The person behind you writes something down, or pretends not to.", "Ви говорите українською в крамниці. Людина за спиною щось записує. Або вдає, що ні.");
+    return say(stats(r.life, { happiness: 2 }), "You speak Ukrainian. The woman at the counter answers in it, quietly, and then switches back.", "Ви говорите українською. Жінка за прилавком відповідає тихо, тією самою, і знову переходить.");
+  }
+  return life;
 }
 
 export function sitLicense(life: Life): Life {
