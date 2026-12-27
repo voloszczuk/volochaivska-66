@@ -158,6 +158,9 @@ export interface NamePrompt {
   smarts?: number;
   motherLast?: string;
   fatherLast?: string;
+  yoursLast?: string;
+  otherLast?: string;
+  otherFirst?: string;
 }
 
 export type Pending = Card | NamePrompt;
@@ -693,21 +696,13 @@ function lastNameFor(gender: Gender, raw: string) {
   return stem;
 }
 function parentSurnames(life: Life, other: Person | undefined, childGender: Gender) {
-  const you = life.player;
-  const mum = you.gender === "woman" ? you : other?.gender === "woman" ? other : undefined;
-  const dad = you.gender === "man" ? you : other?.gender === "man" ? other : undefined;
-  return {
-    mother: lastNameFor(childGender, mum?.last || you.last),
-    father: lastNameFor(childGender, dad?.last || other?.last || you.last),
-  };
+  const yours = lastNameFor(childGender, life.player.last);
+  const theirs = lastNameFor(childGender, other?.last || life.player.last);
+  return { yours, theirs };
 }
 function fatherSurname(life: Life, other: Person | undefined, childGender: Gender) {
-  const man = life.player.gender === "man"
-    ? life.player
-    : other?.gender === "man"
-      ? other
-      : life.people.find((p) => p.alive && p.gender === "man" && (p.relation === "spouse" || p.relation === "engaged" || p.relation === "parent"));
-  return lastNameFor(childGender, man?.last || other?.last || life.player.last);
+  const man = life.player.gender === "man" ? life.player : other?.gender === "man" ? other : undefined;
+  return lastNameFor(childGender, man?.last || life.player.last);
 }
 function makePerson(life: Life, relation: Relation, age: number, gender?: Gender) {
   let s = life;
@@ -1602,19 +1597,26 @@ function openingCard(life: Life): Card {
 function chanceOf(life: Life, base: number, dest: Place) {
   let c = base;
   const far = dest === "Poland" || dest === "Russia" || dest === "Germany" || dest === "Czechia";
+  const russianPapers = life.papers === "ru" || life.papers === "both";
+  const citizenExit = life.place === "Russia" && dest !== "Russia" && dest !== "Donetsk" && russianPapers;
   if (life.car && !far) c += 0.05;
-  if (dest !== "Russia" && dest !== "Donetsk") {
+  if (!citizenExit && dest !== "Russia" && dest !== "Donetsk") {
     c += life.documents ? 0.05 : -0.16;
     if (life.collaborator) c -= 0.2;
   }
-  if (life.flagged) c -= 0.15;
-  c -= livingChildren(life).length * 0.08;
-  if (spouse(life)) c -= 0.04;
+  if (life.flagged && !citizenExit) c -= 0.15;
+  c -= livingChildren(life).length * (citizenExit ? 0.03 : 0.08);
+  if (spouse(life)) c -= citizenExit ? 0.02 : 0.04;
   if (life.player.health < 35) c -= 0.08;
-  return Math.max(0.05, Math.min(0.62, c));
+  const cap = citizenExit ? 0.86 : 0.62;
+  return Math.max(citizenExit ? 0.45 : 0.05, Math.min(cap, c));
 }
 
 function failLeave(life: Life): Life {
+  const legalExit = life.place === "Russia" && (life.papers === "ru" || life.papers === "both");
+  if (legalExit) {
+    return say(stats(life, { happiness: -3 }), "The visa is refused. You are still in Russia. The fee is gone. You can try again.", "Візу не дають. Ви все ще в Росії. Збір зник. Можна спробувати ще.");
+  }
   const r = roll(life);
   let s = r.life;
   s = { ...s, flagged: true };
@@ -1766,15 +1768,20 @@ function startBaby(life: Life, otherId: string, how: "born" | "adopted", lead?: 
     ? bi(` You can see yourself and ${other.first} in the face.`, ` В обличчі видно вас і ${other.first}.`)
     : bi(" You can see your own face.", " В обличчі видно вас.");
   const surnames = parentSurnames(s, other, gender);
+  const otherRole = other?.gender === "man" ? "the baby's father" : "the baby's mother";
+  const otherRoleUk = other?.gender === "man" ? "батько дитини" : "мати дитини";
   const prompt: NamePrompt = {
     kind: "name", id: "name-child", gender, otherId, how,
     ...look,
-    motherLast: surnames.mother,
-    fatherLast: surnames.father,
+    motherLast: surnames.yours,
+    fatherLast: surnames.theirs,
+    yoursLast: surnames.yours,
+    otherLast: surnames.theirs,
+    otherFirst: other?.first,
     title: how === "adopted" ? bi("The adoption", "Усиновлення") : bi(girl ? "A girl" : "A boy", girl ? "Дівчинка" : "Хлопчик"),
     body: how === "adopted"
-      ? bi(`${lead?.en ?? "The adoption is approved."} It's a ${girl ? "girl" : "boy"}.${seen.en} Give the first name, then choose the mother's surname or the father's.`, `${lead?.uk ?? "Усиновлення погоджено."} Це ${girl ? "дівчинка" : "хлопчик"}.${seen.uk} Дайте ім'я, потім оберіть прізвище матері або батька.`)
-      : bi(`${lead ? `${lead.en} ` : ""}It's a ${girl ? "girl" : "boy"}.${seen.en} Give the first name, then choose the mother's surname or the father's.`, `${lead ? `${lead.uk} ` : ""}Це ${girl ? "дівчинка" : "хлопчик"}.${seen.uk} Дайте ім'я, потім оберіть прізвище матері або батька.`),
+      ? bi(`${lead?.en ?? "The adoption is approved."} It's a ${girl ? "girl" : "boy"}.${seen.en} Give the first name. Then choose your surname, or ${other ? `${other.first}'s, ${otherRole}` : "the other parent's"}.`, `${lead?.uk ?? "Усиновлення погоджено."} Це ${girl ? "дівчинка" : "хлопчик"}.${seen.uk} Дайте ім'я. Потім ваше прізвище або прізвище ${other ? `${other.first} (${otherRoleUk})` : "другого з батьків"}.`)
+      : bi(`${lead ? `${lead.en} ` : ""}It's a ${girl ? "girl" : "boy"}.${seen.en} Give the first name. Then choose your surname, or ${other ? `${other.first}'s, ${otherRole}` : "the other parent's"}.`, `${lead ? `${lead.uk} ` : ""}Це ${girl ? "дівчинка" : "хлопчик"}.${seen.uk} Дайте ім'я. Потім ваше прізвище або прізвище ${other ? `${other.first} (${otherRoleUk})` : "другого з батьків"}.`),
   };
   return { ...s, pending: prompt };
 }
@@ -2098,8 +2105,12 @@ function resolveLeave(life: Life, choice: string): Life {
   const hop = cityMove[choice];
   if (hop) {
     const near = life.place === "Poland" || life.place === "Germany" || life.place === "Czechia";
-    const base = life.place === "Russia" && hop.place !== "Russia" ? Math.min(hop.base, 0.1) : near && hop.place !== "Russia" ? Math.max(hop.base, 0.45) : hop.base;
-    const share = life.place === hop.place ? hop.share * 0.35 : life.place === "Russia" && hop.place !== "Russia" ? hop.share * 1.4 : hop.share;
+    const russianPapers = life.papers === "ru" || life.papers === "both";
+    const leavingRussia = life.place === "Russia" && hop.place !== "Russia";
+    const base = leavingRussia
+      ? (russianPapers ? 0.72 : Math.min(hop.base, 0.12))
+      : near && hop.place !== "Russia" ? Math.max(hop.base, 0.45) : hop.base;
+    const share = life.place === hop.place ? hop.share * 0.35 : leavingRussia ? (russianPapers ? 1.1 : hop.share * 1.4) : hop.share;
     return tryMove(life, hop.place, price(life, share), base, hop.en, hop.uk, hop.city);
   }
   if (choice === "dnipro") return tryMove(life, "Dnipro", price(life, life.year === 2014 ? 0.7 : 1.6), life.year === 2014 ? 0.4 : 0.22, "You reach Dnipro. It takes longer than the timetable said, and you are searched twice.", "Ви доїжджаєте до Дніпра. Це довше, ніж у розкладі, і вас обшукують двічі.", "Dnipro");
@@ -2146,10 +2157,15 @@ export function leaveCard(life: Life): Card {
   if (life.place === "Russia") {
     const where = hereName(life, "en");
     const whereUk = hereName(life, "uk");
-    return card("leave", bi(`Leave ${where}`, `Виїхати: ${whereUk}`), bi(`You are in ${where}. A route out of Russia costs more than a year of wages, and it often fails.${fam.en}`, `Ви в місті ${whereUk}. Дорога з Росії коштує більше за річну зарплату і часто зривається.${fam.uk}`), [
-      ch("rzeszow", `Try Rzeszow, Poland (${moneyText(life, price(life, 4.5))})`, `Спробувати Ряшів, Польща (${moneyText(life, price(life, 4.5), "uk")})`),
-      ch("warsaw", `Try Warsaw (${moneyText(life, price(life, 5))})`, `Спробувати Варшаву (${moneyText(life, price(life, 5), "uk")})`),
-      ch("berlin", `Try Berlin (${moneyText(life, price(life, 6))})`, `Спробувати Берлін (${moneyText(life, price(life, 6), "uk")})`),
+    const russianPapers = life.papers === "ru" || life.papers === "both";
+    const note = russianPapers
+      ? bi("You have a Russian passport. A ticket and a visa out of Russia usually work. It is not the checkpoint you left behind.", "У вас російський паспорт. Квиток і віза з Росії зазвичай проходять. Це не той блокпост, який ви лишили.")
+      : bi("Without a Russian passport, getting out of Russia is another refusal. Most attempts fail.", "Без російського паспорта виїзд з Росії — це ще одна відмова. Більшість спроб зривається.");
+    return card("leave", bi(`Leave ${where}`, `Виїхати: ${whereUk}`), bi(`You are in ${where}. ${note.en}${fam.en}`, `Ви в місті ${whereUk}. ${note.uk}${fam.uk}`), [
+      ch("rzeszow", `Rzeszow, Poland (${moneyText(life, price(life, russianPapers ? 1.1 : 4.5))})`, `Ряшів, Польща (${moneyText(life, price(life, russianPapers ? 1.1 : 4.5), "uk")})`),
+      ch("warsaw", `Warsaw, Poland (${moneyText(life, price(life, russianPapers ? 1.1 : 5))})`, `Варшава, Польща (${moneyText(life, price(life, russianPapers ? 1.1 : 5), "uk")})`),
+      ch("berlin", `Berlin, Germany (${moneyText(life, price(life, russianPapers ? 1.1 : 6))})`, `Берлін, Німеччина (${moneyText(life, price(life, russianPapers ? 1.1 : 6), "uk")})`),
+      ch("prague", `Prague, Czechia (${moneyText(life, price(life, russianPapers ? 1.1 : 5))})`, `Прага, Чехія (${moneyText(life, price(life, russianPapers ? 1.1 : 5), "uk")})`),
       ch("back", "Stay", "Лишитися"),
     ]);
   }
@@ -2309,7 +2325,7 @@ export function choose(life: Life, choiceId: string): Life {
   return showNext(s);
 }
 
-export function nameChild(life: Life, raw: string, side: "mother" | "father" = "father"): Life {
+export function nameChild(life: Life, raw: string, side: "yours" | "other" | "mother" | "father" = "yours"): Life {
   if (!life.pending || life.pending.kind !== "name") return life;
   const name = raw.trim().replace(/\s+/g, " ");
   if (name.length < 1 || name.length > 24) return life;
@@ -2322,7 +2338,9 @@ export function nameChild(life: Life, raw: string, side: "mother" | "father" = "
   const hairEn = hairYours ? "your hair" : `${other?.first ?? "the other parent's"} hair`;
   const eyeUk = eyeYours ? "ваші очі" : `очі ${other?.first ?? "другого з батьків"}`;
   const hairUk = hairYours ? "ваше волосся" : `волосся ${other?.first ?? "другого з батьків"}`;
-  const last = (side === "mother" ? prompt.motherLast : prompt.fatherLast) || fatherSurname(life, other, prompt.gender);
+  const yours = prompt.yoursLast || lastNameFor(prompt.gender, life.player.last);
+  const theirs = prompt.otherLast || lastNameFor(prompt.gender, other?.last || life.player.last);
+  const last = side === "other" || side === "father" ? theirs : yours;
   const child: Person = {
     id: `c${life.seed.toString(16)}`,
     first: name,

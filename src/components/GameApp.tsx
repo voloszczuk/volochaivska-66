@@ -135,7 +135,7 @@ export function GameApp() {
   const [lang, setLangState] = useState<Lang>("en");
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [childName, setChildName] = useState("");
-  const [childSide, setChildSide] = useState<"mother" | "father">("father");
+  const [childSide, setChildSide] = useState<"yours" | "other">("yours");
   const [resultQ, setResultQ] = useState<LogLine[]>([]);
   const [logSync, setLogSync] = useState(0);
   const [story, setStory] = useState(false);
@@ -459,18 +459,31 @@ export function GameApp() {
                 <input className={`${field} mt-4`} placeholder={ui(L, "first")} value={childName} onChange={(e) => setChildName(e.target.value)} />
                 <button className="mt-2 text-sm text-[#0057B8]" onClick={() => setChildName(randomName(life.pending && life.pending.kind === "name" ? life.pending.gender : "woman", L).first)}>{ui(L, "suggest")}</button>
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  {(["mother", "father"] as const).map((side) => {
-                    const last = side === "mother" ? (life.pending && life.pending.kind === "name" ? life.pending.motherLast : "") : (life.pending && life.pending.kind === "name" ? life.pending.fatherLast : "");
+                  {(["yours", "other"] as const).map((side) => {
+                    const prompt = life.pending && life.pending.kind === "name" ? life.pending : null;
+                    const other = prompt ? life.people.find((p) => p.id === prompt.otherId) : undefined;
+                    const last = side === "yours" ? prompt?.yoursLast || prompt?.motherLast : prompt?.otherLast || prompt?.fatherLast;
                     const on = childSide === side;
+                    const who = side === "yours"
+                      ? (L === "uk" ? "Ваше прізвище" : "Your surname")
+                      : (L === "uk"
+                        ? (other?.gender === "woman" ? `Прізвище ${other?.first ?? "матері"}` : `Прізвище ${other?.first ?? "батька"}`)
+                        : `${other?.first ?? "Their"}'s surname`);
+                    const hint = side === "yours"
+                      ? (L === "uk" ? "як у вас зараз" : "the name you have now")
+                      : (L === "uk"
+                        ? (other?.gender === "woman" ? "мати дитини" : "батько дитини")
+                        : (other?.gender === "woman" ? "the baby's mother" : "the baby's father"));
                     return (
                       <button key={side} type="button" className={`rounded-2xl px-3 py-3 text-left ${on ? "bg-[#0057B8] text-white" : "bg-[#eef3fa]"}`} onClick={() => setChildSide(side)}>
-                        <span className={`block text-[11px] font-semibold uppercase tracking-wider ${on ? "text-white/70" : "text-black/45"}`}>{side === "mother" ? (L === "uk" ? "Прізвище матері" : "Mother's surname") : (L === "uk" ? "Прізвище батька" : "Father's surname")}</span>
+                        <span className={`block text-[11px] font-semibold uppercase tracking-wider ${on ? "text-white/70" : "text-black/45"}`}>{who}</span>
                         <span className="block text-[16px] font-semibold">{last}</span>
+                        <span className={`block text-[11px] ${on ? "text-white/70" : "text-black/45"}`}>{hint}</span>
                       </button>
                     );
                   })}
                 </div>
-                <div className="mt-4"><Big onClick={() => { const name = childName; const side = childSide; update((s) => nameChild(s, name, side)); setChildName(""); setChildSide("father"); }}>{ui(L, "thisName")}</Big></div>
+                <div className="mt-4"><Big onClick={() => { const name = childName; const side = childSide; update((s) => nameChild(s, name, side)); setChildName(""); setChildSide("yours"); }}>{ui(L, "thisName")}</Big></div>
               </>
             ) : (
               <>
