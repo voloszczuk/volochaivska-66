@@ -30,6 +30,9 @@ import {
   dropStudies,
   engagedTo,
   enroll,
+  folderAct,
+  budgetAct,
+  jobShift,
   fullName,
   hairList,
   coerceHair,
@@ -91,13 +94,40 @@ import {
   type Person,
   type Tongue,
 } from "@/game/life";
+import { PAPERS, SURGERY, foodBill, medicineBill, paperState, paperWord, replaceFee, schoolBill } from "@/game/big";
 import { loveWord, hairWord, numbersNote, placeName, portraitLine, statWord, ui, type Lang } from "@/game/i18n";
 import { EYE, Face, HAIR_COLORS, SHIRTS, SKINS } from "@/components/Face";
 import { ChevronLeft, Plus } from "lucide-react";
 
 const SAVE = "volochaivska-life-v3";
 const LANG_KEY = "volochaivska-lang";
-type Screen = "title" | "create" | "play" | "job" | "study" | "place" | "people" | "person" | "settings" | "numbers" | "do" | "dead" | "occupy";
+const ARCHIVE = "volochaivska-archive";
+type PastLife = { id: string; name: string; years: number; end: string; place: string; out: boolean };
+type Screen = "title" | "create" | "play" | "job" | "study" | "place" | "people" | "person" | "settings" | "numbers" | "do" | "dead" | "occupy" | "budget" | "years";
+
+function readArchive(): PastLife[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ARCHIVE) || "[]") as PastLife[];
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+function writeArchive(life: Life) {
+  if (!life.dead) return;
+  const id = `${life.lifeId ?? life.player.first}:${life.player.first}:${life.year}:${life.player.age}`;
+  const end = life.deathReason ? (life.lang === "uk" ? life.deathReason.uk : life.deathReason.en) : "";
+  const list = readArchive().filter((x) => x.id !== id);
+  list.unshift({
+    id,
+    name: `${life.player.first} ${life.player.last}`.trim(),
+    years: life.player.age,
+    end: end.replace(/\.$/, "").slice(0, 160),
+    place: life.city || life.place,
+    out: life.place !== "Donetsk",
+  });
+  localStorage.setItem(ARCHIVE, JSON.stringify(list.slice(0, 12)));
+}
 
 const FACES: { nose: number; jaw: number; brows: number; lips: number }[] = [
   { nose: 1, jaw: 1, brows: 1, lips: 3 },
@@ -159,6 +189,7 @@ export function GameApp() {
   const [logSync, setLogSync] = useState(0);
   const [showToll, setShowToll] = useState(true);
   const [story, setStory] = useState(false);
+  const [past, setPast] = useState<PastLife[]>([]);
   const [draft, setDraft] = useState({
     first: "", last: "", gender: "woman" as Gender, interest: "men" as Interest,
     skin: 1, hairStyle: "long" as HairStyle, hairColor: 1, eyes: "brown" as Eyes,
@@ -173,7 +204,14 @@ export function GameApp() {
     setHasSave(!!saved);
     if (saved) setLangState(saved.lang);
     if (localStorage.getItem("volochaivska-toll") === "hide") setShowToll(false);
+    setPast(readArchive());
   }, []);
+
+  useEffect(() => {
+    if (!life?.dead) return;
+    writeArchive(life);
+    setPast(readArchive());
+  }, [life]);
 
   useEffect(() => {
     if (!life) return;
@@ -231,7 +269,7 @@ export function GameApp() {
   if (screen === "title") {
     return (
       <Shell>
-        <div className="flex flex-1 flex-col justify-between px-6 py-8">
+        <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-8">
           <div>
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0057B8]">{ui(L, "kicker")}</p>
@@ -243,6 +281,20 @@ export function GameApp() {
           <div className="space-y-3">
             <Big onClick={() => setScreen("create")}>{ui(L, "newLife")}</Big>
             {hasSave ? <Big tone="ghost" onClick={() => { const saved = loadSave(); if (saved) { setLife(saved); setLangState(saved.lang); setScreen(saved.dead ? "dead" : "play"); } }}>{ui(L, "continue")}</Big> : null}
+            {past.length ? (
+              <div className="rounded-2xl bg-white/80 px-4 py-3">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0057B8]">{L === "uk" ? "Минулі життя" : "Past lives"}</p>
+                <ul className="mt-2 space-y-2">
+                  {past.map((p) => (
+                    <li key={p.id} className="text-[14px] leading-snug">
+                      <span className="font-semibold">{p.name}</span>
+                      <span className="text-black/55"> · {p.years} · {p.place} · {p.out ? (L === "uk" ? "виїхали" : "got out") : (L === "uk" ? "не виїхали" : "did not get out")}</span>
+                      {p.end ? <span className="block text-black/60">{p.end}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <button className="w-full py-2 text-sm text-[#0057B8]" onClick={() => setScreen("numbers")}>{ui(L, "numbers")}</button>
           </div>
         </div>
@@ -414,7 +466,7 @@ export function GameApp() {
 
   const person = life.people.find((p) => p.id === personId) ?? null;
   const showPeople = screen === "people" || (screen === "person" && !person);
-  const showNav = screen === "play" || screen === "job" || screen === "study" || screen === "place" || showPeople || screen === "do" || screen === "occupy";
+  const showNav = screen === "play" || screen === "job" || screen === "study" || screen === "place" || showPeople || screen === "do" || screen === "occupy" || screen === "budget" || screen === "years";
   const result = resultQ[0] ?? null;
   const waitingOnLog = logSync !== (life.log.reduce((m, line) => Math.max(m, line.seq ?? 0), 0));
   const popup = !!result || waitingOnLog;
@@ -433,6 +485,8 @@ export function GameApp() {
           onPeople={() => setScreen("people")}
           onDo={() => setScreen("do")}
           onOccupy={() => setScreen("occupy")}
+          onBudget={() => setScreen("budget")}
+          onYears={() => setScreen("years")}
           showToll={showToll}
           onToggleToll={() => setShowToll((v) => {
             const next = !v;
@@ -448,6 +502,8 @@ export function GameApp() {
       {screen === "person" && person ? <PersonScreen life={life} person={person} onBack={() => setScreen("people")} onLife={update} onPlayed={() => setScreen("play")} /> : null}
       {screen === "do" ? <DoScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "occupy" ? <OccScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
+      {screen === "budget" ? <BudgetScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
+      {screen === "years" ? <YearsScreen life={life} onBack={() => setScreen("play")} /> : null}
       {screen === "numbers" ? <Numbers lang={L} onBack={() => setScreen("play")} /> : null}
 
       {showNav ? (
@@ -567,9 +623,10 @@ export function GameApp() {
   );
 }
 
-function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStudy, onPeople, onDo, onOccupy, showToll, onToggleToll }: {
+function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStudy, onPeople, onDo, onOccupy, onBudget, onYears, showToll, onToggleToll }: {
   life: Life; onSettings: () => void; onPlace: () => void; onStory: () => void; onNumbers: () => void;
   onWork: () => void; onStudy: () => void; onPeople: () => void; onDo: () => void; onOccupy: () => void;
+  onBudget: () => void; onYears: () => void;
   showToll: boolean; onToggleToll: () => void;
 }) {
   const L = life.lang;
@@ -589,7 +646,7 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
         ? `${ui(L, "studyingNow")}: ${majorName(life.major, L)}${life.sideJob && life.sideJob !== "none" ? ` · ${jobName(life.sideJob, L, g)}` : ""}`
         : life.job === "none"
           ? ui(L, "noJob")
-          : `${jobName(life.job, L, g)} · ${moneyText(life, Math.round((pay ?? 0) / 12))} ${ui(L, "month")}`;
+          : `${jobName(life.job, L, g)} · ${moneyText(life, Math.round((pay ?? 0) / 12))} ${ui(L, "month")}${life.crew ? ` · ${L === "uk" ? "розряд" : "rank"} ${life.crew.rank + 1}` : ""}`;
   return (
     <>
       <header className="shrink-0 bg-[#0057B8] px-4 pt-[max(10px,env(safe-area-inset-top))] pb-3 text-white">
@@ -602,7 +659,7 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
               <button type="button" className="text-left text-sm text-[#FFD500]" onClick={onPlace}>{life.player.age} {ui(L, "yearsOld")} · {hereName(life, L)}</button>
               <p className="text-sm font-semibold">{monthName(life.month, L)} {life.year}</p>
               <p className="text-sm font-semibold tabular-nums">{moneyText(life, life.player.money)}</p>
-              <p className="truncate text-[12px] text-white/80">{citizen}</p>
+              <p className="truncate text-[12px] text-white/80">{citizen}{life.transit ? (L === "uk" ? " · між містами" : " · between places") : ""}{(life.debt ?? 0) > 0 ? ` · ${L === "uk" ? "борг" : "debt"} ${moneyText(life, life.debt ?? 0)}` : ""}</p>
             </div>
           </div>
           <button className="shrink-0 text-sm font-semibold text-[#FFD500]" onClick={onSettings}>{ui(L, "settings")}</button>
@@ -659,8 +716,10 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
           <MenuRow title={ui(L, "work")} detail={jobLine} onClick={onWork} />
           <MenuRow title={ui(L, "studyTab")} detail={life.job === "student" ? majorName(life.major, L) : tongues} onClick={onStudy} />
           <MenuRow title={ui(L, "people")} detail={L === "uk" ? `${life.people.filter((p) => p.alive).length} поруч` : `${life.people.filter((p) => p.alive).length} with you`} onClick={onPeople} />
-          <MenuRow title={ui(L, "do")} detail={L === "uk" ? "Спорт, вулиця" : "Sports, the street"} onClick={onDo} />
-          <MenuRow title={L === "uk" ? "Дім" : "Home"} detail={`${moneyText(life, life.player.money)}`} onClick={onPlace} />
+          <MenuRow title={ui(L, "do")} detail={life.league ? `${life.league.pts} ${L === "uk" ? "оч." : "pts"} · ${life.league.form}%` : (L === "uk" ? "Спорт, вулиця" : "Sports, the street")} onClick={onDo} />
+          <MenuRow title={L === "uk" ? "Дім" : "Home"} detail={life.transit ? (L === "uk" ? "Ви в дорозі" : "You are on the road") : `${moneyText(life, life.player.money)}`} onClick={onPlace} />
+          <MenuRow title={L === "uk" ? "Бюджет" : "Budget"} detail={(life.debt ?? 0) > 0 ? `${L === "uk" ? "Борг" : "Debt"} ${moneyText(life, life.debt ?? 0)}` : `${L === "uk" ? "Їжа" : "Food"} ${moneyText(life, foodBill(life))}`} onClick={onBudget} />
+          <MenuRow title={L === "uk" ? "Роки" : "Years"} detail={(life.years ?? []).length ? String((life.years ?? [])[life.years!.length - 1].year) : (L === "uk" ? "Стрічка життя" : "The life ribbon")} onClick={onYears} />
           {occupied(life) || life.place === "Russia" ? (
             <MenuRow title={ui(L, "occupation")} detail={L === "uk" ? "Паспорт, протест" : "Passport, protest"} onClick={onOccupy} hot />
           ) : null}
@@ -751,6 +810,32 @@ function StudyScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
           ))}
         </div>
       ) : null}
+      {life.schoolClass && life.player.age < 18 ? (
+        <div className="mt-4 rounded-2xl bg-white px-4 py-3 shadow-sm">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#0057B8]">{L === "uk" ? "Клас" : "The class"}</p>
+          <p className="mt-1 text-[16px]">{life.schoolClass.teacher}</p>
+          <p className="text-sm text-black/60">{L === "uk" ? "Мова уроку" : "The lesson"}: {life.schoolClass.lang === "ru" ? (L === "uk" ? "російська" : "Russian") : (L === "uk" ? "українська" : "Ukrainian")} · {L === "uk" ? "оцінка" : "mark"} {life.schoolClass.mark}/12{life.schoolClass.failed ? ` · ${L === "uk" ? "другорічництво" : "repeated"} ${life.schoolClass.failed}` : ""}</p>
+          <ul className="mt-2 space-y-1">
+            {life.schoolClass.mates.map((m) => (
+              <li key={m.id} className="text-sm leading-snug">
+                {m.first} {m.last} · {m.mark}/12{m.friend ? (L === "uk" ? " · друг" : " · a friend") : ""}{m.left ? (L === "uk" ? " · виїхав" : " · left") : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {life.uniClass ? (
+        <div className="mt-4 rounded-2xl bg-white px-4 py-3 shadow-sm">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#0057B8]">{L === "uk" ? "Курс" : "The course"}</p>
+          <p className="mt-1 text-[16px]">{life.uniClass.dorm ? (L === "uk" ? "Гуртожиток" : "The dorm") : (L === "uk" ? "З дому" : "From home")} · {life.uniClass.mark}%</p>
+          <p className="text-sm text-black/60">{life.uniClass.recognized && life.uniCounts !== false ? (L === "uk" ? "Диплом іще може рахуватися." : "This diploma can still count.") : (L === "uk" ? "За виїздом цей диплом можуть не зарахувати." : "Once you leave, this diploma may not count.")}</p>
+          <ul className="mt-2 space-y-1">
+            {life.uniClass.mates.map((m) => (
+              <li key={m.id} className="text-sm">{m.first} {m.last}{m.left ? (L === "uk" ? " · виїхав" : " · left") : ""}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{ui(L, "tongues")}</h2>
       <p className="mt-1 text-sm text-black/55">{L === "uk" ? "Один урок на мову на рік. Плюс випадкові 10–20%. Рівні: кілька слів, початковий, базовий, середній, розмовний, просунутий, майже вільно, вільно." : "One lesson per language each year. A random 10–20%. Levels run from a few words up to fluent. It does not skip."}</p>
       {(() => {
@@ -818,6 +903,19 @@ function JobScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; o
             : `${jobName(life.job, L, life.player.gender)} · ${life.jobYears} · ${moneyText(life, salaryOf(life))} ${ui(L, "year")}`) : ""}
         {life.player.age >= 18 ? `. ${ui(L, "paidIn")} ${currency(life)}. ${life.place === "Donetsk" && life.year >= 2015 ? ui(L, "rubleNote") : ""}` : ""}
       </p>
+      {life.crew && life.job !== "none" && life.job !== "school" && life.job !== "student" && life.job !== "child" ? (
+        <div className="mt-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#0057B8]">{L === "uk" ? "Зміна" : "The shift"}</p>
+          <p className="mt-1 text-[16px]">{L === "uk" ? "Начальник" : "Boss"}: {life.crew.boss}</p>
+          <p className="text-sm text-black/60">{life.crew.a} · {life.crew.b}</p>
+          <p className="text-sm text-black/60">{L === "uk" ? "Розряд" : "Rank"} {life.crew.rank + 1}. {L === "uk" ? "Зарплата вже з розрядом." : "The wage already includes the rank."}</p>
+          <div className="mt-2 grid grid-cols-1 gap-2">
+            <button type="button" className="rounded-2xl bg-[#eef3fa] px-3 py-2 text-left text-[15px] font-semibold" onClick={() => onLife((s) => jobShift(s, "late"))}>{L === "uk" ? "Запізнитись" : "Be late"}</button>
+            <button type="button" className="rounded-2xl bg-[#eef3fa] px-3 py-2 text-left text-[15px] font-semibold" onClick={() => onLife((s) => jobShift(s, "meet"))}>{L === "uk" ? "Відмовитись від політичних зборів" : "Refuse the political meeting"}</button>
+            <button type="button" className="rounded-2xl bg-[#eef3fa] px-3 py-2 text-left text-[15px] font-semibold" onClick={() => onLife((s) => jobShift(s, "raise"))}>{L === "uk" ? "Просити підвищення" : "Ask for a raise"}</button>
+          </div>
+        </div>
+      ) : null}
       <p className="mt-2 text-sm text-black/55">{L === "uk" ? "Співбесіда — три питання. Усі три правильні відповіді, інакше не беруть." : "The interview is three questions. All three have to be the right answer, or they do not hire you."}</p>
       {life.job !== "none" && life.job !== "student" && life.job !== "school" && life.job !== "child" ? <button className="mt-3 text-sm text-[#8c3b32]" onClick={() => onLife(quitJob)}>{ui(L, "quit")}</button> : null}
       {student && side !== "none" ? <button className="mt-3 block text-sm text-[#8c3b32]" onClick={() => onLife(quitSide)}>{ui(L, "quitSide")}</button> : null}
@@ -875,6 +973,27 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
       <h2 className="mt-4 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "citizen")}</h2>
       <p className="mt-1 text-[15px]">{citizenList(life).map((n) => nationLabel(n, L)).join(", ") || (L === "uk" ? "Немає" : "None")}</p>
       <p className="text-[15px]">{life.flagged ? ui(L, "flagged") : ui(L, "clear")}</p>
+      <h2 className="mt-5 text-xs font-semibold uppercase tracking-wider text-black/40">{L === "uk" ? "Тека" : "The folder"}</h2>
+      <p className="mt-1 text-sm leading-relaxed text-black/55">{L === "uk" ? "Папери — це речі, не перемикач. Виїзд, робота, лікарня і університет перевіряють теку. Сховати можна. Відновити — за гроші, і в окупації відмовляють частіше. Збір лишається." : "Papers are objects, not a switch. Leaving, a job, the hospital, and a university place check the folder. You can hide one. Replacing one costs money, and under occupation they refuse more often. The fee stays."}</p>
+      {life.transit ? <p className="mt-2 text-sm font-semibold text-[#8c3b32]">{L === "uk" ? "Ви між містами. Зарплати немає, поки дорога не скінчиться." : "You are between places. There is no wage until the road ends."}</p> : null}
+      <div className="mt-2 space-y-2">
+        {PAPERS.map((paper) => {
+          const state = paperState(life, paper.id);
+          const fee = replaceFee(life, paper.id);
+          const name = L === "uk" ? paper.uk : paper.en;
+          return (
+            <div key={paper.id} className="rounded-2xl bg-white px-4 py-3 shadow-sm">
+              <p className="text-[16px] font-semibold">{name}</p>
+              <p className="text-sm text-black/55">{paperWord(state, L)}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {state === "held" ? <button type="button" className="rounded-full bg-[#eef3fa] px-3 py-1.5 text-sm font-semibold text-[#0057B8]" onClick={() => onLife((s) => folderAct(s, paper.id, "hide"))}>{L === "uk" ? "Сховати" : "Hide"}</button> : null}
+                {state === "hidden" ? <button type="button" className="rounded-full bg-[#eef3fa] px-3 py-1.5 text-sm font-semibold text-[#0057B8]" onClick={() => onLife((s) => folderAct(s, paper.id, "show"))}>{L === "uk" ? "Покласти назад" : "Put it back"}</button> : null}
+                {state !== "held" && state !== "hidden" ? <button type="button" className="rounded-full bg-[#eef3fa] px-3 py-1.5 text-sm font-semibold text-[#0057B8]" onClick={() => onLife((s) => folderAct(s, paper.id, "replace"))}>{L === "uk" ? "Відновити" : "Replace"} · {moneyText(life, fee)}</button> : null}
+              </div>
+            </div>
+          );
+        })}
+      </div>
       {nationHere(life.place) !== "ua" ? (
         <div className="mt-2">
           <Row
@@ -969,13 +1088,13 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
   const bothMen = life.player.gender === "man" && fresh.gender === "man";
   const actions: { id: string; label: string; show: boolean }[] = [
     { id: "time", label: ui(L, "spend"), show: fresh.alive && !fresh.taken },
-    { id: "night", label: `${ui(L, "dateNight")} (${moneyText(life, price(life, 0.25))})`, show: fresh.alive && !fresh.taken && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
+    { id: "night", label: L === "uk" ? "Побачення — спершу місце і ціна" : "A night out — the place, then the price", show: fresh.alive && !fresh.taken && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
     { id: "close", label: ui(L, "beClose"), show: fresh.alive && !fresh.taken && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
     { id: "gift", label: `${ui(L, "gift")} (${moneyText(life, price(life, 0.55))})`, show: fresh.alive && !fresh.taken && fresh.relation !== "child" },
     { id: "compliment", label: ui(L, "compliment"), show: fresh.alive && !fresh.taken && fresh.relation !== "child" },
     { id: "ask", label: ui(L, "ask"), show: fresh.alive && (fresh.relation === "friend" || fresh.relation === "ex") && interested(life, fresh.gender) },
     { id: "propose", label: ui(L, "propose"), show: fresh.alive && fresh.relation === "dating" && !spouse(life) && !engagedTo(life) },
-    { id: "marry", label: `${ui(L, "marry")} (${moneyText(life, price(life, 2.2))})`, show: fresh.alive && fresh.relation === "engaged" },
+    { id: "marry", label: `${ui(L, "marry")} · ${moneyText(life, price(life, 2.2))} / ${moneyText(life, price(life, 5.5))}`, show: fresh.alive && fresh.relation === "engaged" },
     { id: "move", label: ui(L, "moveIn"), show: fresh.alive && (fresh.relation === "dating" || fresh.relation === "engaged") && !fresh.together },
     { id: "baby", label: bothMen ? ui(L, "adopt") : ui(L, "baby"), show: fresh.alive && life.player.age >= 16 && fresh.age >= 16 && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
     { id: "sex", label: L === "uk" ? "Секс" : "Have sex", show: fresh.alive && !fresh.taken && life.player.age >= 16 && fresh.age >= 16 && (fresh.relation === "dating" || fresh.relation === "engaged" || fresh.relation === "spouse") },
@@ -1007,6 +1126,8 @@ function PersonScreen({ life, person, onBack, onLife, onPlayed }: { life: Life; 
           <p className="text-sm font-semibold text-[#0057B8]">{ui(L, "nationality")}: {nationLabel(nationOf(fresh, life), L)}</p>
           <p className="text-sm text-black/70">{L === "uk" ? "Живе" : "Lives in"}: {livesIn(fresh, L)}{(fresh.city || fresh.place || life.city) !== (life.city || life.place) ? (L === "uk" ? " · не з вами" : " · not with you") : ""}</p>
           <p className="text-sm text-black/55">{ui(L, "met")} {fresh.met} · {personWork(fresh.job, L, fresh.gender, fresh.age)}</p>
+          {(fresh.grudge ?? []).length ? <p className="text-sm text-[#8c3b32]">{L === "uk" ? "Пам'ятають" : "They remember"}: {(fresh.grudge ?? []).map((g) => g === "left" ? (L === "uk" ? "виїзд без них" : "you left") : g === "papers" ? (L === "uk" ? "паспорт" : "the passport") : g === "protest" ? (L === "uk" ? "протест" : "the protest") : g).join(", ")}</p> : null}
+          {fresh.relation === "child" && fresh.age >= 6 && fresh.age < 18 ? <p className="text-sm text-black/70">{L === "uk" ? "Табель" : "School report"}: {fresh.report ?? 7}/12{fresh.kidIll ? ` · ${L === "uk" ? "хворіє" : "ill"}` : ""}</p> : null}
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1092,6 +1213,14 @@ function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; on
       {section === "clubs" ? (
         <div className="space-y-2">
           <p className="text-sm text-black/50">{ui(L, "twoClubs")}</p>
+          {life.league ? (
+            <div className="rounded-2xl bg-white px-4 py-3 shadow-sm">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0057B8]">{L === "uk" ? "Ліга" : "The league"}</p>
+              <p className="mt-1 text-[16px]">{life.league.club}</p>
+              <p className="text-sm text-black/60">{L === "uk" ? "Форма" : "Form"} {life.league.form}% · {L === "uk" ? "ігор" : "played"} {life.league.played} · {L === "uk" ? "перемог" : "won"} {life.league.won} · {L === "uk" ? "нічиїх" : "drew"} {life.league.draw} · {life.league.pts} {L === "uk" ? "очок" : "points"}</p>
+              <p className="text-sm text-black/50">{L === "uk" ? "Тренуйтесь, тоді грайте. У травні сезон закривається. Приз, якщо очок досить." : "Train, then play. The season closes in May. There is a prize if the points are high enough."}</p>
+            </div>
+          ) : <p className="text-sm text-black/55">{L === "uk" ? "Спортивна секція ставить вас у лігу. Спершу запишіться." : "A sports club puts you in a league. Join one first."}</p>}
           {life.player.age >= 6 ? <button type="button" className="w-full rounded-2xl bg-[#0057B8] px-4 py-3 text-left text-[16px] font-semibold text-white" onClick={() => onLife(playMatch)}>{ui(L, "playMatch")}</button> : null}
           {CLUBS.map((c) => {
             const inIt = life.clubs.includes(c.id);
@@ -1112,16 +1241,90 @@ function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; on
       ) : (
         <div className="space-y-2">
           {ACTIVITIES.filter((a) => a.group === section && fitsAge(a.id, life.player.age)).map((a) => {
-            const cost = activityCost(life, a.id);
+            const surgeryFrom = a.id === "surgery" ? price(life, Math.min(...SURGERY.map((p) => p.share))) : 0;
+            const cost = a.id === "surgery" ? 0 : activityCost(life, a.id);
             return (
             <button key={a.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => act(s, a.id))}>
-              <span className="block text-[16px]">{L === "uk" ? a.uk : a.en}{a.id === "pill" && life.pill ? (L === "uk" ? " · приймаєте" : " · on it") : ""}{cost ? <span className="font-semibold text-[#0057B8]"> · {moneyText(life, cost)}</span> : null}</span>
-              <span className="block text-sm text-black/50">{L === "uk" ? a.duk : a.den}</span>
+              <span className="block text-[16px]">{L === "uk" ? a.uk : a.en}{a.id === "pill" && life.pill ? (L === "uk" ? " · приймаєте" : " · on it") : ""}{surgeryFrom ? <span className="font-semibold text-[#0057B8]"> · {L === "uk" ? "від" : "from"} {moneyText(life, surgeryFrom)}</span> : null}{cost ? <span className="font-semibold text-[#0057B8]"> · {moneyText(life, cost)}</span> : null}</span>
+              <span className="block text-sm text-black/50">{L === "uk" ? a.duk : a.den}{a.id === "surgery" ? (L === "uk" ? " Ніс, губи, повіки, щелепа, усе обличчя — ціна на кожній кнопці." : " Nose, lips, eyelids, jaw, the whole face — the price is on each button.") : ""}</span>
             </button>
             );
           })}
         </div>
       )}
+    </Sub>
+  );
+}
+
+function BudgetScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
+  const L = life.lang;
+  const wage = life.job === "none" || life.job === "school" || life.job === "child" ? 0 : monthlyPay(life, life.job);
+  const partner = spouseMonthly(life);
+  const rent = Math.round(rentOf(life) / 12);
+  const food = foodBill(life);
+  const school = schoolBill(life);
+  const med = medicineBill(life);
+  const debt = life.debt ?? 0;
+  const interest = debt > 0 ? Math.max(1, Math.round(debt * 0.015)) : 0;
+  const bills = food + school + med;
+  const principal = Math.max(5000, food * 6);
+  const owed = Math.round(principal * 1.35);
+  const furniture = Math.max(1200, Math.round(food * 3));
+  const toward = Math.min(debt, Math.max(0, life.player.money));
+  const row = (label: string, n: number) => (
+    <div className="flex items-baseline justify-between gap-3 border-b border-black/5 py-2">
+      <span className="text-[15px]">{label}</span>
+      <span className="text-[15px] font-semibold tabular-nums">{moneyText(life, n)}</span>
+    </div>
+  );
+  return (
+    <Sub title={L === "uk" ? "Бюджет" : "Budget"} onBack={onBack}>
+      <p className="text-sm leading-relaxed text-black/55">{L === "uk" ? `На руках ${moneyText(life, life.player.money)}. Борг росте на 1,5% щомісяця, і цей відсоток ще й знімають з готівки.` : `In hand: ${moneyText(life, life.player.money)}. Debt grows 1.5% every month, and that interest also comes out of the cash.`}</p>
+      {life.place === "Donetsk" && life.year >= 2015 ? <p className="mt-2 text-sm text-black/60">{life.converted ? (L === "uk" ? "Готівку вже перевели в рублі за поганим курсом. Лишилось близько 55%." : "The cash was already changed into rubles at a bad rate. About 55% was kept.") : (L === "uk" ? "Після окупації готівку один раз міняють на рублі. Лишається близько 55%." : "After the occupation the cash flips to rubles once. You keep about 55%.")}</p> : null}
+      <div className="mt-3 rounded-2xl bg-white px-4 py-2 shadow-sm">
+        {row(L === "uk" ? "Ваша зарплата" : "Your wage", wage)}
+        {row(spouse(life) ? `${spouse(life)?.first}` : (L === "uk" ? "Зарплата партнера" : "Partner's wage"), partner)}
+        {row(L === "uk" ? "Оренда" : "Rent", rent)}
+        {row(L === "uk" ? "Їжа" : "Food", food)}
+        {row(L === "uk" ? "Школа" : "School", school)}
+        {row(L === "uk" ? "Ліки" : "Medicine", med)}
+        {row(L === "uk" ? "Борг" : "Debt", debt)}
+        {interest ? row(L === "uk" ? "Відсоток цього місяця" : "This month's interest", interest) : null}
+      </div>
+      <div className="mt-3 space-y-2">
+        <Row title={`${L === "uk" ? "Сплатити їжу, школу і ліки" : "Pay food, school, and medicine"} · ${moneyText(life, bills)}`} detail={`${L === "uk" ? "У вас" : "You have"} ${moneyText(life, life.player.money)}.`} onClick={() => onLife((s) => budgetAct(s, "bills"))} />
+        <Row title={life.furniture === false ? (L === "uk" ? "Меблів уже немає" : "The furniture is already gone") : `${L === "uk" ? "Продати меблі" : "Sell the furniture"} · ${moneyText(life, furniture)}`} detail={L === "uk" ? "Це не зарплата. Спати будете на тому, що лишиться." : "This is not a wage. You sleep on what is left."} onClick={() => onLife((s) => budgetAct(s, "sell"))} />
+        <Row title={`${L === "uk" ? "Взяти погану позику" : "Take a bad loan"} · ${moneyText(life, principal)}`} detail={`${L === "uk" ? "Винен будете" : "You will owe"} ${moneyText(life, owed)}. ${L === "uk" ? "Далі 1,5% щомісяця." : "Then 1.5% every month."}`} onClick={() => onLife((s) => budgetAct(s, "loan"))} />
+        <Row title={debt <= 0 ? (L === "uk" ? "Боргу такого немає" : "No debt of that kind") : `${L === "uk" ? "Віддати борг" : "Pay the debt"} · ${moneyText(life, toward)}`} detail={L === "uk" ? "Стільки, скільки є на руках, не більше за борг." : "As much as you are holding, and not more than you owe."} onClick={() => onLife((s) => budgetAct(s, "debt"))} />
+        <Row title={L === "uk" ? "Гуманітарна посилка" : "A humanitarian parcel"} detail={L === "uk" ? "Їжа, мило, ліки. Це не гроші. Один раз на рік." : "Food, soap, medicine. It is not cash. Once a year."} onClick={() => onLife((s) => budgetAct(s, "parcel"))} />
+      </div>
+    </Sub>
+  );
+}
+
+function YearsScreen({ life, onBack }: { life: Life; onBack: () => void }) {
+  const L = life.lang;
+  const [open, setOpen] = useState<number | null>(null);
+  const years = [...(life.years ?? [])].sort((a, b) => b.year - a.year);
+  return (
+    <Sub title={L === "uk" ? "Роки" : "Years"} onBack={onBack}>
+      <p className="text-sm leading-relaxed text-black/55">{L === "uk" ? "Кожен рік — один рядок. Ваш факт поруч із фактом війни. Торкніться року, щоб перечитати." : "Every year is one line. Your fact beside the war. Tap a year to reread it."}</p>
+      {years.length === 0 ? <p className="mt-3 text-[15px]">{L === "uk" ? "Січень ще не настав. Рядок року з'явиться з новим роком." : "January has not come yet. The year line appears when the year turns."}</p> : null}
+      <div className="mt-2 space-y-2">
+        {years.map((y) => (
+          <button key={y.year} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => setOpen(open === y.year ? null : y.year)}>
+            <span className="text-xs font-semibold text-[#0057B8]">{y.year}</span>
+            <span className="mt-1 block text-[15px]">{L === "uk" ? y.uk : y.en}</span>
+            <span className={`mt-1 block text-sm leading-snug text-black/60 ${open === y.year ? "" : "line-clamp-2"}`}>{L === "uk" ? y.warUk : y.warEn}</span>
+          </button>
+        ))}
+      </div>
+      <h2 className="mt-5 text-xs font-semibold uppercase tracking-wider text-black/40">{L === "uk" ? "Ваші факти" : "Your facts"}</h2>
+      <div className="mt-2 space-y-2">
+        {[...life.ribbon].reverse().map((r, i) => (
+          <p key={`${r.en}-${i}`} className="rounded-2xl bg-white px-4 py-3 text-[15px] leading-relaxed shadow-sm">{textOf(L, r)}</p>
+        ))}
+      </div>
     </Sub>
   );
 }

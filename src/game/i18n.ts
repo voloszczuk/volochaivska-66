@@ -214,7 +214,7 @@ const UI = {
   learn: { en: "Practise", uk: "Вчити" },
   license: { en: "Driving licence", uk: "Посвідчення водія" },
   noLicense: { en: "No driving licence.", uk: "Посвідчення водія немає." },
-  getLicense: { en: "Sit the driving test (6,000)", uk: "Скласти на права (6 000)" },
+  getLicense: { en: "Sit the driving test", uk: "Скласти на права" },
   hasLicense: { en: "You have a driving licence.", uk: "У вас є посвідчення водія." },
   schoolJob: { en: "Your occupation is school.", uk: "Ваша робота — школа." },
   childJob: { en: "You are too young to work.", uk: "Ви ще замалі для роботи." },

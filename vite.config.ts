@@ -30,6 +30,37 @@ function hasGlobbedMigrations(root: string): boolean {
  * migrations — no schema to apply — skips it entirely rather than paying for a
  * PGLite instance it never queries.
  */
+function ignorePagesBundle(): Plugin {
+  const pagesCss = (id: string) => id.includes("/assets/index-") && id.includes(".css");
+  return {
+    name: "app-builder:ignore-pages-bundle",
+    enforce: "pre",
+    resolveId: {
+      order: "pre",
+      handler(id) {
+        // Nitro imports everything in /assets as `raw:`. A .css id is then
+        // parsed as CSS after Nitro wraps it in `export default`, which throws.
+        if ((id.startsWith("raw:") || id.startsWith("virtual:nitro:raw:")) && pagesCss(id)) {
+          return "\0pages-css-stub.js";
+        }
+        return null;
+      },
+    },
+    load(id) {
+      if (id === "\0pages-css-stub.js") return "export default ''";
+      return null;
+    },
+    transformIndexHtml: {
+      order: "pre",
+      handler(html) {
+        return html
+          .replace(/<script\b[^>]*src="\/volochaivska-66\/assets\/[^"]*"[^>]*>\s*<\/script>\s*/g, "")
+          .replace(/<link\b[^>]*href="\/volochaivska-66\/assets\/[^"]*"[^>]*>\s*/g, "");
+      },
+    },
+  };
+}
+
 function pgliteBootstrapPlugin(): Plugin {
   return {
     name: "app-builder:pglite-bootstrap",
@@ -158,6 +189,7 @@ export default defineConfig(({ command, isPreview }) => ({
   },
   resolve: { tsconfigPaths: true },
   plugins: [
+    ignorePagesBundle(),
     pgliteBootstrapPlugin(),
     // Before tanstackStart so /auth/popup never falls through to the SPA.
     authPopupPlugin(),
@@ -171,6 +203,12 @@ export default defineConfig(({ command, isPreview }) => ({
       ? [
           nitro({
             preset: "vercel",
+            // The committed index.html is the GitHub Pages shell. If Nitro
+            // treats it as the renderer, production serves that file instead
+            // of the app. Point the renderer at the Vite SSR service.
+            renderer: {
+              handler: join(process.cwd(), "node_modules/nitro/dist/runtime/internal/vite/ssr-renderer.mjs"),
+            },
             // Auto-registers server/middleware/* (the PWA install page +
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
