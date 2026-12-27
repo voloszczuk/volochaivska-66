@@ -105,32 +105,6 @@ function earsOut(style: HairStyle) {
   return style === "short" || style === "side" || style === "textured" || style === "curls" || style === "quiff" || style === "part" || style === "pixie" || style === "bun";
 }
 
-function HairBack({ style, fill, hair }: { style: HairStyle; fill: string; hair: string; dark: string }) {
-  if (style === "bangs") {
-    return <path fill={fill} d="M34 104C24 66 48 34 92 32C128 28 166 48 172 86C182 122 178 158 168 174C154 186 136 172 124 158C104 148 84 152 72 140C54 156 36 148 32 126C26 112 28 106 34 104Z" />;
-  }
-  if (style === "long") {
-    return (
-      <path fill={fill} d="M22 112C12 68 36 32 78 30C108 22 146 28 164 48C186 72 196 112 188 156C180 196 160 220 124 222L76 222C40 220 18 196 22 156C14 120 14 90 22 112Z" />
-    );
-  }
-  if (style === "bob") {
-    return (
-      <path fill={fill} d="M28 110C18 66 42 32 100 30C158 32 182 66 172 110C184 146 166 174 132 176L68 176C34 174 16 146 28 110Z" />
-    );
-  }
-  if (style === "braid") {
-    return <path fill={fill} d="M30 112C20 70 44 36 100 34C156 36 180 70 170 112C182 150 164 188 136 192L64 192C36 188 18 150 30 112Z" />;
-  }
-  if (style === "curls") {
-    const side: [number, number, number][] = [
-      [40, 86, 15], [160, 86, 15], [34, 106, 13], [166, 106, 13], [44, 122, 11], [156, 122, 11],
-    ];
-    return <g>{side.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? hair : fill} />)}</g>;
-  }
-  return null;
-}
-
 export const Face = memo(function Face(props: FaceProps) {
   const age = props.age ?? 28;
   const h = buildHead(props.gender, age, props.jaw ?? (props.gender === "man" ? 3 : 1), props.lips ?? (props.gender === "woman" ? 3 : 1));
@@ -169,7 +143,7 @@ export const Face = memo(function Face(props: FaceProps) {
         </linearGradient>
         <clipPath id={`${gid}c`}><path d={h.d} /></clipPath>
       </defs>
-      <HairBack style={style} fill={`url(#${gid}h)`} hair={hair} dark={dark} />
+      <HairBack h={h} style={style} fill={`url(#${gid}h)`} hair={hair} dark={dark} />
       <path d={`M76 ${h.chin - 12}L72 200H128L124 ${h.chin - 12}Q100 ${h.chin + 2} 76 ${h.chin - 12}Z`} fill={shade(skin, -0.04)} />
       <path d={`M64 200L80 ${h.chin + 8}Q100 ${h.chin + 2} 120 ${h.chin + 8}L136 200Z`} fill={shirt} />
       <path d={h.d} fill={`url(#${gid}s)`} />
@@ -211,144 +185,149 @@ function Ears({ h, skin }: { h: Head; skin: string }) {
 }
 
 
+
+
+function capPath(h: Head, line = 18, drop = 4) {
+  const crown = h.top - 28;
+  const L = h.L - 8;
+  const R = h.R + 8;
+  const side = h.eyeY + drop;
+  const hairline = h.top + line;
+  return `M${L} ${side}
+    C${L - 2} ${h.top + 4} ${L + 12} ${crown + 12} ${100 - 28} ${crown + 6}
+    C${100 - 14} ${crown - 2} ${100 - 4} ${crown} 100 ${crown + 2}
+    C${100 + 4} ${crown} ${100 + 14} ${crown - 2} ${100 + 28} ${crown + 6}
+    C${R - 12} ${crown + 12} ${R + 2} ${h.top + 4} ${R} ${side}
+    C${R - 14} ${hairline + 12} ${100 + 26} ${hairline + 2} 100 ${hairline}
+    C${100 - 26} ${hairline + 2} ${L + 14} ${hairline + 12} ${L} ${side}Z`;
+}
+
+function HairBack({ h, style, fill }: { h: Head; style: HairStyle; fill: string; hair: string; dark: string }) {
+  const crown = h.top - 26;
+  const hang = (bottom: number, extra: number, right = 0) => {
+    const L = h.L - extra;
+    const R = h.R + extra + right;
+    return `M${L} ${h.eyeY - 8}
+      C${L} ${h.top + 6} ${L + 20} ${crown + 8} 100 ${crown}
+      C${R - 20} ${crown + 8} ${R} ${h.top + 6} ${R} ${h.eyeY - 8}
+      C${R + 2} ${(h.eyeY + bottom) / 2} ${R - 8} ${bottom - 8} ${R - 10} ${bottom}
+      L${L + 10} ${bottom}
+      C${L + 8} ${bottom - 8} ${L - 2} ${(h.eyeY + bottom) / 2} ${L} ${h.eyeY - 8}Z`;
+  };
+  if (style === "long") return <path fill={fill} d={hang(212, 20)} />;
+  if (style === "bob") return <path fill={fill} d={hang(h.chin - 8, 16)} />;
+  if (style === "bangs") return <path fill={fill} d={hang(h.chin - 4, 14, 12)} />;
+  if (style === "braid") return <path fill={fill} d={hang(h.chin + 18, 18)} />;
+  return null;
+}
+
 function HairFront({ h, style, fill, hair, dark, light }: { h: Head; style: HairStyle; fill: string; hair: string; dark: string; light: string }) {
-  const sheen = (cx: number, cy: number, rx: number, ry: number) => <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={light} opacity="0.42" />;
+  const sheen = <ellipse cx={100 - 22} cy={h.top - 8} rx={26} ry={12} fill={light} opacity="0.4" />;
+  const scalp = <path fill={fill} d={capPath(h, h.stage === "baby" ? 10 : 18, h.stage === "baby" ? -4 : 4)} />;
   if (h.stage === "baby") {
-    return (
-      <g fill={hair}>
-        <path d="M66 104C60 72 78 50 100 48C122 50 140 72 134 104C122 86 112 78 100 78C88 78 78 86 66 104Z" />
-        {sheen(86, 62, 16, 8)}
-      </g>
-    );
+    return <g>{scalp}{sheen}</g>;
   }
-  if (style === "short") {
+  if (style === "short" || style === "part") {
     return (
       <g>
-        <path fill={fill} d="M44 106C40 70 58 36 100 32C142 36 160 70 156 106C142 84 122 72 100 70C78 72 58 84 44 106Z" />
-        {sheen(78, 50, 26, 12)}
+        {scalp}
+        {style === "part" ? <path d={`M${100 + 8} ${h.top - 18}C${100 + 16} ${h.top - 4} ${100 + 22} ${h.top + 8} ${100 + 12} ${h.top + 16}`} fill="none" stroke={light} strokeWidth="2.4" strokeLinecap="round" opacity="0.85" /> : null}
+        {style === "part" ? <path fill={fill} d={`M${100 - 18} ${h.top + 2}C${100 - 26} ${h.top + 12} ${100 - 14} ${h.top + 20} ${100 - 2} ${h.top + 14}C${100 - 12} ${h.top + 8} ${100 - 16} ${h.top + 2} ${100 - 6} ${h.top}C${100 - 14} ${h.top - 6} ${100 - 20} ${h.top - 4} ${100 - 18} ${h.top + 2}Z`} /> : null}
+        {sheen}
       </g>
     );
   }
   if (style === "side") {
     return (
       <g fill={fill}>
-        <path d="M44 106C40 70 58 36 100 32C142 36 160 70 156 106C142 84 122 72 100 70C78 72 58 84 44 106Z" />
-        <path d="M26 68C34 42 72 32 118 44C96 72 62 90 34 98C22 82 18 72 26 68Z" />
-        {sheen(70, 46, 18, 9)}
+        {scalp}
+        <path d={`M${h.L - 18} ${h.top}C${h.L} ${h.top - 30} ${100} ${h.top - 28} ${100 + 18} ${h.top - 8}C${100 - 6} ${h.top + 2} ${h.L + 4} ${h.top + 16} ${h.L - 8} ${h.top + 26}C${h.L - 22} ${h.top + 14} ${h.L - 26} ${h.top + 6} ${h.L - 18} ${h.top}Z`} />
+        {sheen}
       </g>
     );
   }
   if (style === "textured") {
     return (
-      <g>
-        <path fill={fill} d="M44 106C40 70 58 36 100 32C142 36 160 70 156 106C142 84 122 72 100 70C78 72 58 84 44 106Z" />
-        <ellipse cx="76" cy="50" rx="16" ry="11" fill={fill} />
-        <ellipse cx="104" cy="40" rx="18" ry="12" fill={hair} />
-        <ellipse cx="132" cy="52" rx="16" ry="11" fill={fill} />
-        {sheen(82, 44, 14, 7)}
+      <g fill={fill}>
+        {scalp}
+        <ellipse cx={100 - 24} cy={h.top - 12} rx="16" ry="11" />
+        <ellipse cx={100 + 2} cy={h.top - 20} rx="18" ry="12" fill={hair} />
+        <ellipse cx={100 + 28} cy={h.top - 10} rx="16" ry="11" />
+        {sheen}
       </g>
     );
   }
   if (style === "curls") {
-    const top: [number, number, number][] = [
-      [100, 28, 15], [80, 34, 14], [120, 34, 14], [62, 50, 14], [138, 50, 14],
-      [52, 70, 14], [148, 70, 14], [48, 90, 13], [152, 90, 13], [100, 48, 13], [88, 42, 11], [112, 42, 11],
+    const spots: [number, number, number][] = [
+      [0, -30, 15], [-22, -24, 14], [22, -24, 14], [-40, -10, 14], [40, -10, 14],
+      [-48, 8, 13], [48, 8, 13], [-46, 26, 12], [46, 26, 12], [-16, -8, 11], [16, -8, 11],
     ];
     return (
       <g>
-        {top.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? hair : fill} />)}
-        {sheen(84, 38, 14, 8)}
+        {scalp}
+        {spots.map(([dx, dy, r], i) => <circle key={i} cx={100 + dx} cy={h.top + dy} r={r} fill={i % 2 ? hair : fill} />)}
+        {sheen}
       </g>
     );
   }
   if (style === "quiff") {
     return (
-      <g>
-        <path fill={fill} d="M48 108C46 80 60 68 68 64L58 36L76 60L86 24L102 58L116 18L128 56L144 32L146 66C156 74 160 90 154 108C138 88 118 78 100 78C78 78 60 90 48 108Z" />
-        {sheen(84, 42, 14, 7)}
+      <g fill={fill}>
+        {scalp}
+        <path d={`M${h.L + 10} ${h.top - 8}L${h.L + 18} ${h.top - 40}L${h.L + 30} ${h.top - 6}L${100 - 8} ${h.top - 46}L${100 + 4} ${h.top - 6}L${100 + 16} ${h.top - 42}L${100 + 30} ${h.top - 6}L${h.R - 18} ${h.top - 36}L${h.R - 6} ${h.top - 4}Z`} />
+        {sheen}
       </g>
     );
   }
-  if (style === "part") {
-    return (
-      <g>
-        <path fill={fill} d="M46 106C44 72 62 40 100 36C140 40 158 72 154 106C140 86 120 74 100 72C78 74 60 86 46 106Z" />
-        <path fill={fill} d="M82 60C74 72 80 86 96 82C86 76 82 68 94 62C88 52 80 52 82 60Z" />
-        <path d="M112 40L122 64" fill="none" stroke={light} strokeWidth="2.4" strokeLinecap="round" opacity="0.9" />
-        {sheen(78, 50, 16, 8)}
-      </g>
-    );
-  }
-  if (style === "bangs") {
+  if (style === "bangs" || style === "long" || style === "bob") {
+    const fringe = style === "bob"
+      ? `M${h.L} ${h.top + 16}C${100 - 16} ${h.top + 28} ${100 + 16} ${h.top + 28} ${h.R} ${h.top + 16}C${100 + 12} ${h.top + 8} ${100 - 12} ${h.top + 8} ${h.L} ${h.top + 16}Z`
+      : style === "bangs"
+        ? `M${h.L - 2} ${h.top + 12}C${100 - 10} ${h.top + 30} ${100 + 20} ${h.top + 20} ${h.R + 2} ${h.top + 8}C${100 + 6} ${h.top + 4} ${h.L + 8} ${h.top + 2} ${h.L - 2} ${h.top + 12}Z`
+        : "";
     return (
       <g fill={fill}>
-        <path d="M36 100C30 62 52 34 96 32C140 30 168 58 164 96C150 72 122 60 92 66C68 72 48 68 36 100Z" />
-        <path d="M42 74C64 98 112 96 146 72C124 62 86 60 42 74Z" />
-        {sheen(78, 50, 22, 10)}
-      </g>
-    );
-  }
-  if (style === "long") {
-    return (
-      <g fill={fill}>
-        <path d="M34 104C28 64 52 34 90 32C128 28 166 52 162 98C148 70 122 58 94 64C70 70 48 66 34 104Z" />
-        <path d="M78 36C70 56 66 74 78 86" fill="none" stroke={light} strokeWidth="2.6" strokeLinecap="round" opacity="0.75" />
-        {sheen(86, 48, 22, 10)}
-      </g>
-    );
-  }
-  if (style === "bob") {
-    return (
-      <g fill={fill}>
-        <path d="M34 104C26 64 50 34 100 32C150 34 174 64 166 104C152 78 128 64 100 62C72 64 48 78 34 104Z" />
-        <path d="M46 80C68 100 132 100 154 80C136 70 114 64 100 66C86 64 64 70 46 80Z" />
-        {sheen(78, 50, 24, 11)}
+        {scalp}
+        {fringe ? <path d={fringe} /> : null}
+        {sheen}
       </g>
     );
   }
   if (style === "pixie") {
     return (
       <g fill={fill}>
-        <path d="M48 106C44 70 64 44 100 42C136 44 158 70 152 104C136 80 112 68 86 74C68 64 54 80 48 106Z" />
-        <path d="M108 48C140 40 172 68 158 106C138 74 118 54 108 48Z" />
-        {sheen(86, 54, 14, 7)}
+        <path fill={fill} d={capPath(h, 16, 0)} />
+        <path d={`M${100 + 6} ${h.top - 16}C${100 + 34} ${h.top - 24} ${h.R + 14} ${h.top + 4} ${h.R + 6} ${h.top + 28}C${h.R - 8} ${h.top + 6} ${100 + 16} ${h.top - 4} ${100 + 6} ${h.top - 16}Z`} />
+        {sheen}
       </g>
     );
   }
   if (style === "bun") {
     return (
       <g>
-        <path fill={fill} d="M48 110C44 72 64 50 100 48C136 50 156 72 152 110C136 86 118 74 100 74C82 74 64 86 48 110Z" />
-        <ellipse cx="100" cy="36" rx="28" ry="18" fill={fill} />
-        {sheen(86, 30, 12, 7)}
-        <path d="M80 36C96 26 118 26 128 40" fill="none" stroke={dark} strokeWidth="1.6" opacity="0.4" strokeLinecap="round" />
-        <path d="M84 46C100 36 120 38 126 50" fill="none" stroke={dark} strokeWidth="1.3" opacity="0.35" strokeLinecap="round" />
+        <path fill={fill} d={capPath(h, 22, 8)} />
+        <ellipse cx="100" cy={h.top - 24} rx="28" ry="18" fill={fill} />
+        <path d={`M${100 - 18} ${h.top - 24}C${100 - 4} ${h.top - 36} ${100 + 16} ${h.top - 34} ${100 + 22} ${h.top - 20}`} fill="none" stroke={dark} strokeWidth="1.5" opacity="0.4" strokeLinecap="round" />
+        {sheen}
       </g>
     );
   }
   if (style === "braid") {
-    const strand = (d: string) => (
-      <g>
-        <path d={d} fill="none" stroke={hair} strokeWidth="9" strokeLinecap="round" />
-        <path d={d} fill="none" stroke={dark} strokeWidth="1.4" strokeDasharray="3 7" strokeLinecap="round" opacity="0.55" />
-      </g>
-    );
+    const rope = (side: number) => Array.from({ length: 8 }, (_, i) => {
+      const y = h.top + 8 + i * 14;
+      const x = 100 + side * ((h.R - 100) + 14) + (i % 2 ? side * 3 : side * -3);
+      return <ellipse key={`${side}-${i}`} cx={x} cy={y} rx="7" ry="6.5" fill={i % 2 ? hair : fill} />;
+    });
     return (
       <g>
-        <path fill={fill} d="M46 104C42 66 64 38 100 36C136 38 158 66 154 104C138 78 118 66 100 66C82 66 60 78 46 104Z" />
-        {strand("M74 52C58 78 48 108 52 156")}
-        {strand("M126 52C142 78 152 108 148 156")}
-        <path d="M100 38V66" stroke={light} strokeWidth="2" opacity="0.7" />
-        {sheen(82, 48, 16, 8)}
+        {scalp}
+        {rope(-1)}
+        {rope(1)}
+        {sheen}
       </g>
     );
   }
-  return (
-    <g>
-      <path fill={fill} d="M44 106C40 70 58 36 100 32C142 36 160 70 156 106C142 84 122 72 100 70C78 72 58 84 44 106Z" />
-      {sheen(78, 50, 26, 12)}
-    </g>
-  );
+  return <g>{scalp}{sheen}</g>;
 }
 
 function Brows({ h, color, thick }: { h: Head; color: string; thick: number }) {
