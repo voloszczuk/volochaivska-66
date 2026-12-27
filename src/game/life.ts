@@ -329,6 +329,58 @@ const LAST_EN = ["Bondarenko", "Shevchenko", "Kovalenko", "Boyko", "Tkachenko", 
 const FIRST_W_UK = ["Олена", "Наталія", "Ірина", "Тетяна", "Анна", "Марія", "Катерина", "Юлія", "Вікторія", "Аліна", "Дарія", "Анастасія", "Галина", "Оксана", "Ольга", "Віра", "Софія", "Поліна", "Яна", "Лана"];
 const FIRST_M_UK = ["Олександр", "Дмитро", "Андрій", "Сергій", "Іван", "Микола", "Віктор", "Артем", "Максим", "Владислав", "Денис", "Павло", "Юрій", "Роман", "Богдан", "Ігор", "Олексій", "Назар", "Тарас", "Марко"];
 const LAST_UK = ["Бондаренко", "Шевченко", "Коваленко", "Бойко", "Ткаченко", "Кравченко", "Мельник", "Шевчук", "Марченко", "Савченко", "Петренко", "Мороз", "Лисенко", "Павленко", "Руденко", "Іванов", "Кузнєцов", "Волков", "Соколов", "Орлов"];
+const FIRST_W_RU = ["Anna", "Maria", "Elena", "Olga", "Natalia", "Irina", "Svetlana", "Tatiana", "Yulia", "Daria", "Ekaterina", "Anastasia", "Polina", "Vera", "Sofia", "Ksenia", "Galina", "Larisa", "Alina", "Valentina"];
+const FIRST_M_RU = ["Aleksandr", "Dmitri", "Sergei", "Andrei", "Ivan", "Nikolai", "Viktor", "Artem", "Maxim", "Vladislav", "Denis", "Pavel", "Yuri", "Roman", "Igor", "Alexei", "Mikhail", "Vladimir", "Oleg", "Kirill"];
+const LAST_RU = ["Ivanov", "Petrov", "Sokolov", "Volkov", "Kuznetsov", "Smirnov", "Popov", "Lebedev", "Novikov", "Morozov", "Orlov", "Fedorov", "Mikhailov", "Vasiliev", "Pavlov", "Semenov", "Golubev", "Vinogradov", "Bogdanov", "Zaitsev"];
+const FIRST_W_PL = ["Anna", "Maria", "Katarzyna", "Agnieszka", "Magdalena", "Joanna", "Aleksandra", "Monika", "Ewa", "Marta", "Natalia", "Barbara", "Dorota", "Karolina", "Paulina", "Justyna", "Weronika", "Zofia", "Helena", "Beata"];
+const FIRST_M_PL = ["Piotr", "Krzysztof", "Andrzej", "Tomasz", "Pawel", "Marcin", "Michal", "Jakub", "Adam", "Lukasz", "Mateusz", "Wojciech", "Rafal", "Grzegorz", "Jan", "Marek", "Dawid", "Kamil", "Bartosz", "Maciej"];
+const LAST_PL = ["Kowalski", "Wisniewski", "Wojcik", "Kaminski", "Lewandowski", "Zielinski", "Szymanski", "Wozniak", "Dabrowski", "Kozlowski", "Jankowski", "Mazur", "Krawczyk", "Kaczmarek", "Piotrowski", "Grabowski", "Nowak", "Pawlak", "Michalski", "Adamczyk"];
+const FIRST_W_DE = ["Anna", "Maria", "Lena", "Sophie", "Emma", "Hannah", "Laura", "Julia", "Sarah", "Lisa", "Katharina", "Johanna", "Clara", "Marie", "Greta", "Nina", "Petra", "Monika", "Sabine", "Heike"];
+const FIRST_M_DE = ["Lukas", "Finn", "Leon", "Paul", "Jonas", "Luis", "Max", "Tim", "Jan", "Felix", "David", "Moritz", "Niklas", "Tom", "Erik", "Stefan", "Markus", "Andreas", "Thomas", "Klaus"];
+const LAST_DE = ["Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Meyer", "Wagner", "Becker", "Schulz", "Hoffmann", "Schäfer", "Koch", "Bauer", "Richter", "Klein", "Wolf", "Schröder", "Neumann", "Schwarz", "Zimmermann"];
+const FIRST_W_CZ = ["Tereza", "Eliška", "Adéla", "Karolína", "Natálie", "Barbora", "Kristýna", "Lucie", "Veronika", "Petra", "Jana", "Eva", "Hana", "Alena", "Martina", "Lenka", "Kateřina", "Markéta", "Anna", "Marie"];
+const FIRST_M_CZ = ["Jakub", "Jan", "Tomáš", "Adam", "Ondřej", "Vojtěch", "Filip", "Matyáš", "Lukáš", "Martin", "Petr", "Jiří", "David", "Michal", "Pavel", "Marek", "Daniel", "Václav", "Karel", "Josef"];
+const LAST_CZ = ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horáček", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek", "Král", "Růžička", "Beneš", "Fiala", "Sedláček"];
+
+function pickFrom(list: string[], n: number) {
+  return list[Math.floor(n * list.length) % list.length];
+}
+function genderedLast(gender: Gender, last: string, kind: "pl" | "cz" | "ru" | "ua" | "de") {
+  if (kind === "de") return last;
+  if (kind === "pl") {
+    if (gender === "woman" && /ski$/.test(last)) return last.slice(0, -1) + "a";
+    if (gender === "woman" && /cki$/.test(last)) return last.slice(0, -1) + "a";
+    return last;
+  }
+  if (kind === "cz") return gender === "woman" ? `${last}ová` : last;
+  return lastNameFor(gender, last);
+}
+function pickName(life: Life, gender: Gender): { life: Life; first: string; last: string; nation: Nation } {
+  let s = life;
+  let r = roll(s);
+  s = r.life;
+  const abroad = s.place === "Poland" || s.place === "Germany" || s.place === "Czechia" || s.place === "Russia";
+  const immigrant = abroad && s.place !== "Russia" && r.n < 0.12;
+  r = roll(s);
+  s = r.life;
+  const fromRu = immigrant && r.n < 0.5;
+  const uk = s.lang === "uk" && (s.place === "Donetsk" || s.place === "Dnipro" || s.place === "Kyiv" || s.place === "Kharkiv" || s.place === "Lviv" || s.place === "Mariupol" || s.place === "Russia");
+  let kind: "ua" | "ru" | "pl" | "de" | "cz" = "ua";
+  if (immigrant) kind = fromRu ? "ru" : "ua";
+  else if (s.place === "Russia") kind = "ru";
+  else if (s.place === "Poland") kind = "pl";
+  else if (s.place === "Germany") kind = "de";
+  else if (s.place === "Czechia") kind = "cz";
+  const women = kind === "ru" ? FIRST_W_RU : kind === "pl" ? FIRST_W_PL : kind === "de" ? FIRST_W_DE : kind === "cz" ? FIRST_W_CZ : uk ? FIRST_W_UK : FIRST_W_EN;
+  const men = kind === "ru" ? FIRST_M_RU : kind === "pl" ? FIRST_M_PL : kind === "de" ? FIRST_M_DE : kind === "cz" ? FIRST_M_CZ : uk ? FIRST_M_UK : FIRST_M_EN;
+  const lasts = kind === "ru" ? LAST_RU : kind === "pl" ? LAST_PL : kind === "de" ? LAST_DE : kind === "cz" ? LAST_CZ : uk ? LAST_UK : LAST_EN;
+  r = roll(s); s = r.life;
+  const first = pickFrom(gender === "woman" ? women : men, r.n);
+  r = roll(s); s = r.life;
+  const last = genderedLast(gender, pickFrom(lasts, r.n), kind);
+  const nation: Nation = kind === "ua" ? "ua" : kind === "ru" ? "ru" : kind === "pl" ? "pl" : kind === "de" ? "de" : "cz";
+  return { life: s, first, last, nation };
+}
 
 export function textOf(lang: Lang, s: Bi) {
   return lang === "uk" ? s.uk : s.en;
@@ -609,13 +661,10 @@ function makePerson(life: Life, relation: Relation, age: number, gender?: Gender
   let r = roll(s);
   s = r.life;
   const g: Gender = gender ?? (r.n < 0.5 ? "woman" : "man");
-  const uk = s.lang === "uk";
-  const firsts = g === "woman" ? (uk ? FIRST_W_UK : FIRST_W_EN) : uk ? FIRST_M_UK : FIRST_M_EN;
-  const lasts = uk ? LAST_UK : LAST_EN;
-  r = roll(s); s = r.life;
-  const first = firsts[Math.floor(r.n * firsts.length) % firsts.length];
-  r = roll(s); s = r.life;
-  const last = lastNameFor(g, lasts[Math.floor(r.n * lasts.length) % lasts.length]);
+  const named = pickName(s, g);
+  s = named.life;
+  const first = named.first;
+  const last = named.last;
   r = roll(s); s = r.life;
   const looks = 28 + Math.floor(r.n * 55);
   r = roll(s); s = r.life;
@@ -664,7 +713,7 @@ function makePerson(life: Life, relation: Relation, age: number, gender?: Gender
     happiness: 35 + Math.floor(r.n * 45),
     health: age < 16 ? 78 + Math.floor(r.n * 15) : 48 + Math.floor(r.n * 40),
     nose, jaw, brows, lips,
-    nation: personNation(s, relation, age),
+    nation: relation === "parent" || relation === "sibling" || relation === "child" ? "ua" : named.nation,
     city: s.city || s.place,
     place: s.place,
   };
@@ -3010,7 +3059,7 @@ function sickCard(life: Life): Card | null {
     `You are ill. It is ${name}. It will not kill you for choosing badly once. It will if you keep ignoring it. The clinic can see you. Pharmacy medicine is weaker. Resting means you miss work.`,
     `Ви хворієте. Це ${nameUk}. Один поганий вибір вас не вб'є. Вб'є, якщо й далі не зважатимете. У поліклініці вас можуть прийняти. Аптечні ліки слабші. Лікарняний означає, що ви пропускаєте роботу.`,
   ), [
-    ch("clinic", "Go to the clinic (2,500)", "Піти в поліклініку (2 500)"),
+    ch("clinic", "Go to the clinic. Half the time it works", "Піти в поліклініку. Спрацьовує в половині випадків"),
     ch("medicine", "Buy medicine (800)", "Купити ліки (800)"),
     ch("rest", "Stay in bed", "Лежати"),
     ch("ignore", "Ignore it and keep going", "Не зважати і йти далі"),
@@ -3020,11 +3069,14 @@ function resolveSick(life: Life, choice: string): Life {
   const name = illName(life.ill ?? "flu", "en");
   const nameUk = illName(life.ill ?? "flu", "uk");
   if (choice === "clinic") {
-    if (life.player.money < 2500) return say(stats(life, { health: -4 }), `The clinic wants 2,500. You don't have it. The ${name.replace(/^the /, "")} stays.`, `Поліклініка хоче 2 500. У вас їх немає. Лишається: ${nameUk}.`);
-    let s = stats(life, { money: -2500, health: 26 });
-    const clear = s.player.health >= 42;
-    s = { ...s, ill: clear ? null : s.ill, illMonths: clear ? 0 : 1 };
-    return say(s, `They treat you for ${name}. You leave with less money and more health.`, `Вас лікують: ${nameUk}. Грошей менше. Здоров'я більше.`);
+    const cost = price(life, 0.45);
+    if (life.player.money < cost) return say(stats(life, { health: -2 }), `The clinic wants ${moneyText(life, cost)}. You don't have it. The ${name.replace(/^the /, "")} stays.`, `Поліклініка хоче ${moneyText(life, cost)}. У вас їх немає. Лишається: ${nameUk}.`);
+    const r = roll(stats(life, { money: -cost }));
+    if (r.n < 0.5) {
+      const s = { ...stats(r.life, { health: 18 }), ill: null, illMonths: 0 };
+      return say(s, `They treat you for ${name}. This time it works.`, `Вас лікують: ${nameUk}. Цього разу спрацювало.`);
+    }
+    return say(stats(r.life, { health: 2 }), `They treat you for ${name}. It does not take. You are still ill.`, `Вас лікують: ${nameUk}. Не бере. Ви все ще хворі.`);
   }
   if (choice === "medicine") {
     if (life.player.money < 800) return say(life, "The medicine is 800. You don't have it.", "Ліки коштують 800. У вас їх немає.");
@@ -3351,7 +3403,12 @@ export function act(life: Life, id: string): Life {
   if (id === "clinic") {
     const clinic = price(spend, 0.45);
     if (spend.player.money < clinic) return say(spend, `The clinic wants ${moneyText(spend, clinic)}. You don't have it.`, `Поліклініка хоче ${moneyText(spend, clinic)}. У вас їх немає.`);
-    return say(stats(spend, { health: 14, money: -clinic }), "The clinic sees you. You leave less ill than you arrived.", "У поліклініці вас приймають. Ви виходите менш хворі, ніж зайшли.");
+    const r = roll(spend);
+    if (r.life.ill) {
+      if (r.n < 0.5) return say(stats({ ...r.life, ill: null, illMonths: 0 }, { health: 16, money: -clinic }), "The clinic treats you. This time it works. The illness is gone.", "У поліклініці вас лікують. Цього разу спрацювало. Хвороби немає.");
+      return say(stats(r.life, { health: 2, money: -clinic }), "You pay. They see you. You are still ill.", "Ви платите. Вас оглядають. Ви все ще хворі.");
+    }
+    return say(stats(r.life, { health: 4, money: -clinic }), "You are not ill. They look, find nothing urgent, and send you home.", "Ви не хворі. Оглядають, нічого термінового немає, і відпускають додому.");
   }
   if (id === "rest") return say(stats(spend, { happiness: 5, health: 2 }), "You stay in. You eat. You sleep.", "Ви сидите вдома. Їсте. Спите.");
   if (id === "cook") {

@@ -782,24 +782,6 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
         )) : <Row title={L === "uk" ? "Продати житло" : "Sell it"} detail={life.place === "Donetsk" && life.year >= 2015 ? (L === "uk" ? "В окупації дадуть менше, ніж ви заплатили." : "Under occupation it will not fetch what you paid.") : (L === "uk" ? "Знову винайматимете кімнату." : "You go back to renting a room.")} onClick={() => onLife((s) => buy(s, "sell-flat"))} />}
         {!life.car ? <Row title={`${L === "uk" ? "Купити стару машину" : "Buy a used car"} (${moneyText(life, price(life, 9))})`} detail={L === "uk" ? "Ціна від місцевої зарплати. Трохи допомагає на дорозі." : "Priced from a local wage. Helps a little on the road."} onClick={() => onLife((s) => buy(s, "car"))} /> : <Row title={`${L === "uk" ? "Продати машину" : "Sell the car"} (${moneyText(life, price(life, 4))})`} detail={L === "uk" ? "Далі пішки." : "You will walk."} onClick={() => onLife((s) => buy(s, "sell-car"))} />}
       </div>
-      <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "clubs")}</h2>
-      <p className="mt-1 text-sm text-black/50">{ui(L, "twoClubs")}</p>
-      <div className="mt-2 space-y-2">
-        {CLUBS.map((c) => {
-          const inIt = life.clubs.includes(c.id);
-          return (
-            <div key={c.id} className="rounded-2xl bg-white px-4 py-3 shadow-sm">
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[16px]">{L === "uk" ? c.uk : c.en}</p>
-                <p className="text-sm tabular-nums">{moneyText(life, duesOf(life, c.dues))} {ui(L, "dues")}</p>
-              </div>
-              <p className="text-sm text-black/55">{L === "uk" ? c.buk : c.ben}</p>
-              {inIt ? <p className="mt-1 text-sm text-[#0057B8]">{ui(L, "member")}</p> : null}
-              <button className="mt-2 text-sm font-semibold text-[#0057B8]" onClick={() => onLife((s) => inIt ? quitClub(s, c.id) : joinClub(s, c.id as ClubId))}>{inIt ? ui(L, "leaveClub") : ui(L, "join")}</button>
-            </div>
-          );
-        })}
-      </div>
     </Sub>
   );
 }
@@ -914,53 +896,67 @@ function fitsAge(id: string, age: number) {
 
 function DoScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; onLife: (fn: (s: Life) => Life) => void }) {
   const L = life.lang;
-  const sports = CLUBS.filter((c) => c.sport);
-  const groups = [
-    ["self", "self"],
-    ["people", "peopleGroup"],
-    ["money", "money"],
-    ["city", "city"],
-  ] as const;
+  const [section, setSection] = useState<null | "clubs" | "self" | "people" | "money" | "city">(null);
+  const titles = {
+    clubs: ui(L, "clubs"),
+    self: ui(L, "self"),
+    people: ui(L, "peopleGroup"),
+    money: ui(L, "money"),
+    city: ui(L, "city"),
+  };
+  if (!section) {
+    const rows: { id: "clubs" | "self" | "people" | "money" | "city"; title: string; detail: string }[] = [
+      { id: "clubs", title: ui(L, "clubs"), detail: L === "uk" ? "Спорт і гуртки. Спершу записатися." : "Sports and circles. Join first." },
+      { id: "self", title: ui(L, "self"), detail: L === "uk" ? "Лікар, їжа, одяг, сон" : "Clinic, food, clothes, sleep" },
+      { id: "people", title: ui(L, "peopleGroup"), detail: L === "uk" ? "Друзі, побачення, вулиця" : "Friends, a date, the street" },
+      { id: "money", title: ui(L, "money"), detail: L === "uk" ? "Підробіток і черга" : "Extra work and the queue" },
+      { id: "city", title: ui(L, "city"), detail: L === "uk" ? "Папери, новини, виїзд" : "Papers, news, leaving" },
+    ];
+    return (
+      <Sub title={ui(L, "do")} onBack={onBack}>
+        <div className="space-y-2">
+          {rows.map((row) => (
+            <button key={row.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => setSection(row.id)}>
+              <span className="block text-[16px] font-semibold">{row.title}</span>
+              <span className="block text-sm text-black/50">{row.detail}</span>
+            </button>
+          ))}
+        </div>
+      </Sub>
+    );
+  }
   return (
-    <Sub title={ui(L, "do")} onBack={onBack}>
-      <p className="text-sm text-black/55">{ui(L, "ageHint")}</p>
-      {life.player.age >= 6 ? (
-        <div className="mt-4">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "sports")}</h2>
-          <p className="mt-1 text-sm text-black/50">{ui(L, "sportsNote")}</p>
-          <button type="button" className="mt-2 w-full rounded-2xl bg-[#0057B8] px-4 py-3 text-left text-[16px] font-semibold text-white" onClick={() => onLife(playMatch)}>{ui(L, "playMatch")}</button>
-          <div className="mt-2 space-y-2">
-            {sports.map((c) => {
-              const inIt = life.clubs.includes(c.id);
-              const covered = life.player.age < 18 && life.people.some((p) => p.alive && p.relation === "parent");
-              return (
-                <div key={c.id} className="rounded-2xl bg-white px-4 py-3 shadow-sm">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[16px]">{L === "uk" ? c.uk : c.en}</p>
-                    <p className="text-sm tabular-nums">{covered ? (L === "uk" ? "платять батьки" : "parents pay") : moneyText(life, c.dues)}</p>
-                  </div>
-                  <p className="text-sm text-black/55">{L === "uk" ? c.buk : c.ben}</p>
-                  {inIt ? <p className="mt-1 text-sm text-[#0057B8]">{ui(L, "member")}</p> : null}
-                  <button type="button" className="mt-2 text-sm font-semibold text-[#0057B8]" onClick={() => onLife((s) => inIt ? quitClub(s, c.id) : joinClub(s, c.id))}>{inIt ? ui(L, "leaveClub") : ui(L, "join")}</button>
+    <Sub title={titles[section]} onBack={() => setSection(null)}>
+      {section === "clubs" ? (
+        <div className="space-y-2">
+          <p className="text-sm text-black/50">{ui(L, "twoClubs")}</p>
+          {life.player.age >= 6 ? <button type="button" className="w-full rounded-2xl bg-[#0057B8] px-4 py-3 text-left text-[16px] font-semibold text-white" onClick={() => onLife(playMatch)}>{ui(L, "playMatch")}</button> : null}
+          {CLUBS.map((c) => {
+            const inIt = life.clubs.includes(c.id);
+            const covered = life.player.age < 18 && life.people.some((p) => p.alive && p.relation === "parent");
+            return (
+              <div key={c.id} className="rounded-2xl bg-white px-4 py-3 shadow-sm">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-[16px]">{L === "uk" ? c.uk : c.en}</p>
+                  <p className="text-sm tabular-nums">{covered ? (L === "uk" ? "платять батьки" : "parents pay") : moneyText(life, duesOf(life, c.dues))}</p>
                 </div>
-              );
-            })}
-          </div>
+                <p className="text-sm text-black/55">{L === "uk" ? c.buk : c.ben}</p>
+                {inIt ? <p className="mt-1 text-sm text-[#0057B8]">{ui(L, "member")}</p> : null}
+                <button type="button" className="mt-2 text-sm font-semibold text-[#0057B8]" onClick={() => onLife((s) => inIt ? quitClub(s, c.id) : joinClub(s, c.id))}>{inIt ? ui(L, "leaveClub") : ui(L, "join")}</button>
+              </div>
+            );
+          })}
         </div>
-      ) : null}
-      {groups.map(([g, key]) => (
-        <div key={g} className="mt-4">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, key)}</h2>
-          <div className="mt-2 space-y-2">
-            {ACTIVITIES.filter((a) => a.group === g && fitsAge(a.id, life.player.age)).map((a) => (
-              <button key={a.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => act(s, a.id))}>
-                <span className="block text-[16px]">{L === "uk" ? a.uk : a.en}</span>
-                <span className="block text-sm text-black/50">{L === "uk" ? a.duk : a.den}</span>
-              </button>
-            ))}
-          </div>
+      ) : (
+        <div className="space-y-2">
+          {ACTIVITIES.filter((a) => a.group === section && fitsAge(a.id, life.player.age)).map((a) => (
+            <button key={a.id} type="button" className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm" onClick={() => onLife((s) => act(s, a.id))}>
+              <span className="block text-[16px]">{L === "uk" ? a.uk : a.en}</span>
+              <span className="block text-sm text-black/50">{L === "uk" ? a.duk : a.den}</span>
+            </button>
+          ))}
         </div>
-      ))}
+      )}
     </Sub>
   );
 }
