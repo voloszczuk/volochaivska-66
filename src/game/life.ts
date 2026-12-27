@@ -2790,8 +2790,10 @@ export function nextMonth(life: Life): Life {
     s = { ...s, garnish: s.garnish - take };
   }
   const sideMonth = s.job === "student" || s.job === "school" ? Math.round(sidePayOf(s) / 12) : 0;
-  const rent = Math.round(rentOf(s) / 12);
+  const kept = s.player.age < 6 || (s.player.age < 18 && s.people.some((p) => p.alive && p.relation === "parent"));
+  const rent = kept ? 0 : Math.round(rentOf(s) / 12);
   s = stats(s, { money: pay - rent + sideMonth });
+  if (kept && s.player.money < 0) s = { ...s, player: { ...s.player, money: 0 } };
   const bitsEn = [`${monthName(month, "en")}.`];
   const bitsUk = [`${monthName(month, "uk")[0].toUpperCase()}${monthName(month, "uk").slice(1)}.`];
   if (birthday) {
@@ -2822,12 +2824,15 @@ export function nextMonth(life: Life): Life {
   if (rent) {
     bitsEn.push(`Rent ${moneyText(s, rent, "en")}.`);
     bitsUk.push(`Оренда ${moneyText(s, rent, "uk")}.`);
+  } else if (kept && life.player.money < 0) {
+    bitsEn.push("The debt was never yours. Your parents cover the month.");
+    bitsUk.push("Борг ніколи не був ваш. Місяць покривають батьки.");
   }
   if (sideMonth && s.sideJob && s.sideJob !== "none") {
     bitsEn.push(`Part-time, ${jobName(s.sideJob, "en", s.player.gender)}, pays ${moneyText(s, sideMonth, "en")}.`);
     bitsUk.push(`Підробіток, ${jobName(s.sideJob, "uk", s.player.gender)}, платить ${moneyText(s, sideMonth, "uk")}.`);
   }
-  if (s.player.money < -12000 && s.home === "room") {
+  if (s.player.money < -12000 && s.home === "room" && !kept) {
     bitsEn.push("You cannot cover the rent. You lose the room.");
     bitsUk.push("Оренди не покрити. Кімнату забирають.");
     s = { ...s, home: "none" };
@@ -2841,7 +2846,7 @@ export function nextMonth(life: Life): Life {
     bitsEn.push(`Tuition ${moneyText(s, fee, "en")}.`);
     bitsUk.push(`Навчання ${moneyText(s, fee, "uk")}.`);
   }
-  if (s.player.money < Math.round(localAverage(s.place, s.year) * 0.15)) {
+  if (!kept && s.player.money < Math.round(localAverage(s.place, s.year) * 0.15)) {
     s = stats(s, { health: -3, happiness: -2 });
     bitsEn.push("Food is short.");
     bitsUk.push("Їжі бракує.");
