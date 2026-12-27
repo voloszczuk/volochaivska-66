@@ -130,9 +130,12 @@ function loadSave(): Life | null {
     life.city = life.city || life.place;
     life.property = life.property ?? null;
     life.people = tidyFamily(life.people.map((p) => {
-      if (p.city) return p;
-      const withYou = p.together || p.relation === "spouse" || p.relation === "engaged" || (p.relation === "child" && p.age < 18);
-      return { ...p, city: withYou ? life.city : "Donetsk", place: withYou ? life.place : "Donetsk" };
+      const romantic = p.relation === "spouse" || p.relation === "engaged" || p.relation === "dating";
+      const known = Math.max(0, life.year - (p.met || life.year));
+      const age = romantic && p.age < 18 && life.player.age >= 20 ? Math.max(p.age, Math.min(life.player.age + 2, 18 + known)) : p.age;
+      if (p.city) return { ...p, age };
+      const withYou = p.together || p.relation === "spouse" || p.relation === "engaged" || (p.relation === "child" && age < 18);
+      return { ...p, age, city: withYou ? life.city : "Donetsk", place: withYou ? life.place : "Donetsk" };
     }));
     return life;
   } catch {
@@ -625,6 +628,7 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
         ) : null}
         {showToll ? (
           <div className="mt-2">
+            <button type="button" className="mb-1 text-[12px] font-semibold text-[#FFD500]" onClick={onToggleToll}>{L === "uk" ? "Сховати втрати" : "Hide the toll"}</button>
             <button type="button" className="w-full rounded-xl bg-white/10 px-3 py-2 text-left text-[11px] leading-snug text-white/90 active:bg-white/20" onClick={onNumbers}>
               {killedSinceInvasion(life.year, life.month) === null ? (
                 <span className="block">{deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {ui(L, "deaths")} {monthName(life.month, L)} {life.year}{delta > 0 ? ` · +${delta.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}` : ""}</span>
@@ -642,7 +646,6 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
                 ? (L === "uk" ? "Військові втрати: немає одного перевіреного підсумку ООН" : "Military deaths: no single verified UN total")
                 : `${L === "uk" ? "Сили, обидві сторони, ООН" : "Forces, both sides, UN"}: ~${occupationNow(life.year, life.month).forces!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}`}</span>
             </button>
-            <button type="button" className="mt-1 text-[12px] font-semibold text-[#FFD500]" onClick={onToggleToll}>{L === "uk" ? "Сховати" : "Hide"}</button>
           </div>
         ) : (
           <button type="button" className="mt-2 text-[12px] font-semibold text-[#FFD500]" onClick={onToggleToll}>{L === "uk" ? "Показати втрати" : "Show the toll"}</button>

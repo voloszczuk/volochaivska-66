@@ -453,15 +453,17 @@ export function jobName(id: JobId | string, lang: Lang, gender: Gender = "man") 
 }
 
 export function personWork(job: string, lang: Lang, gender: Gender, age = 40) {
-  if (age < 2) return tx(lang, "a baby", "немовля");
-  if (age < 5) return tx(lang, "a toddler", gender === "woman" ? "маленька" : "маленький");
-  if (age >= 18) {
-    if (job === "school" || job === "child") return tx(lang, "between jobs", "без постійної роботи");
-    if (job === "home" || job === "none") return tx(lang, "at home", "вдома");
+  const years = Number(age);
+  const adult = !Number.isFinite(years) || years >= 18;
+  if (!adult && years < 2) return tx(lang, "a baby", "немовля");
+  if (!adult && years < 5) return tx(lang, "a toddler", gender === "woman" ? "маленька" : "маленький");
+  if (adult) {
+    if (job === "school" || job === "child" || job === "none") return tx(lang, "not working", "не працює");
+    if (job === "home") return tx(lang, "at home", "вдома");
     return jobName(job, lang, gender);
   }
-  if (job === "school" || job === "child" || job === "home") {
-    if (age < 13) return tx(lang, "a child", "дитина");
+  if (job === "school" || job === "child" || job === "home" || job === "none") {
+    if (years < 13) return tx(lang, "a child", "дитина");
     return tx(lang, gender === "woman" ? "a teenage girl" : "a teenage boy", gender === "woman" ? "дівчина" : "хлопець");
   }
   return jobName(job, lang, gender);
@@ -843,6 +845,7 @@ function makePerson(life: Life, relation: Relation, age: number, gender?: Gender
     nation: relation === "parent" || relation === "sibling" || relation === "child" ? "ua" : named.nation,
     city: s.city || s.place,
     place: s.place,
+    birthMonth: 1 + (Math.floor(r.n * 12) % 12),
   };
   return { life: s, person };
 }
@@ -1679,14 +1682,13 @@ function openingCard(life: Life): Card {
 function chanceOf(life: Life, base: number, dest: Place) {
   const checkpoint = checkpointRoad(life, dest);
   const destNation = nationHere(dest);
-  if (!checkpoint && destNation !== "ua" && citizenList(life).includes(destNation)) return 0.94;
-  if (!checkpoint && life.place !== "Russia") {
-    let c = Math.max(base, life.place === dest ? 0.9 : 0.7);
-    if (!life.documents && dest !== life.place && destNation !== nationHere(life.place)) c -= 0.18;
-    if (spouse(life)) c -= 0.03;
-    c -= livingChildren(life).length * 0.03;
-    if (life.player.health < 30) c -= 0.05;
-    return Math.max(0.42, Math.min(0.9, c));
+  if (!checkpoint && destNation !== "ua" && citizenList(life).includes(destNation)) return 0.96;
+  if (!checkpoint) {
+    const same = life.place === dest;
+    const papers = life.documents || life.papers === "ua" || life.papers === "both" || life.papers === "ru";
+    let c = same ? 0.95 : papers ? 0.84 : 0.48;
+    if (life.player.health < 25) c -= 0.06;
+    return Math.max(0.4, Math.min(0.96, Math.max(c, base)));
   }
   let c = base;
   const far = dest === "Poland" || dest === "Russia" || dest === "Germany" || dest === "Czechia" || dest === "England";
@@ -1706,6 +1708,8 @@ function chanceOf(life: Life, base: number, dest: Place) {
 }
 
 function checkpointRoad(life: Life, dest?: Place) {
+  const free = life.place === "Poland" || life.place === "Germany" || life.place === "Czechia" || life.place === "England" || life.place === "Kyiv" || life.place === "Lviv" || life.place === "Dnipro" || life.place === "Kharkiv";
+  if (free) return false;
   if (life.place === "Donetsk" && (life.year > 2014 || life.month >= 5)) return !dest || dest !== "Donetsk";
   if (life.place === "Mariupol" && life.year >= 2022 && life.year <= 2023) return true;
   if (life.place === "Russia" && dest && dest !== "Russia" && !(life.papers === "ru" || life.papers === "both")) return true;
@@ -1714,20 +1718,17 @@ function checkpointRoad(life: Life, dest?: Place) {
 
 function failLeave(life: Life, dest?: Place): Life {
   if (!checkpointRoad(life, dest)) {
-    const where = dest ? countryName(dest, "en") : "there";
-    const whereUk = dest ? countryName(dest, "uk") : "туди";
+    const country = dest ? countryName(dest, "en") : "there";
+    const countryUk = dest ? countryName(dest, "uk") : "туди";
     const r = roll(life);
     const s = r.life;
     if (dest && dest === s.place) {
-      return say(stats(s, { happiness: -1 }), "The move inside the country does not happen this month. A delay, a deposit, a full train. You stay. You can try again.", "Переїзд усередині країни цього місяця не виходить. Затримка, завдаток, повний поїзд. Ви лишаєтесь. Можна спробувати ще.");
-    }
-    if (!s.documents && dest && nationHere(dest) !== nationHere(s.place)) {
-      return say(stats(s, { happiness: -2 }), "They will not stamp a visa without a passport you can show. You stay where you are. The fee is gone.", "Візу не ставлять без паспорта, який можна показати. Ви лишаєтесь де є. Збір зник.");
+      return say(stats(s, { happiness: -1 }), "The train inside the country is full. You stay where you are and try again next month. Nobody stops you. There is no checkpoint.", "Поїзд усередині країни повний. Ви лишаєтесь де є і спробуєте наступного місяця. Вас ніхто не зупиняє. Блокпоста немає.");
     }
     const lines: [string, string][] = [
-      [`The visa for ${where} is refused. You are still here. The fee is gone. You can apply again.`, `Візу до країни ${whereUk} не дають. Ви ще тут. Збір зник. Можна подати ще раз.`],
-      [`The booking falls through. There is no checkpoint. You simply do not go. The money for the try is gone.`, `Бронювання зривається. Блокпоста немає. Ви просто не їдете. Гроші за спробу зникли.`],
-      [`The papers for ${where} come back short one stamp. You sleep in the same city.`, `На паперах для країни ${whereUk} бракує однієї печатки. Ви спите в тому самому місті.`],
+      [`The visa for ${country} is refused. You are still free to be where you are. The fee is gone. You can apply again.`, `Візу до країни ${countryUk} не дають. Ви й далі вільні там, де є. Збір зник. Можна подати ще раз.`],
+      [`The flight to ${country} is cancelled. You sleep in the same city. This is a booking, not a checkpoint.`, `Рейс до країни ${countryUk} скасовують. Ви спите в тому самому місті. Це бронювання, не блокпост.`],
+      [`The papers for ${country} come back short one stamp. You do not go. You are not under occupation here.`, `На паперах для країни ${countryUk} бракує однієї печатки. Ви не їдете. Тут ви не під окупацією.`],
     ];
     const line = lines[Math.floor(r.n * lines.length) % lines.length];
     return say(stats(s, { happiness: -2 }), line[0], line[1]);
@@ -2938,9 +2939,18 @@ function driftRelations(people: Person[], month: number): Person[] {
   return people.map((p) => {
     if (!p.alive || p.taken || !close.has(p.relation)) return p;
     const romantic = p.relation === "spouse" || p.relation === "engaged" || p.relation === "dating";
-    const loveDrop = romantic ? 2 : 1;
-    const closeDrop = month % 2 === 0 || romantic ? 1 : 0;
-    return { ...p, love: clamp(p.love - loveDrop), closeness: clamp((p.closeness ?? 0) - closeDrop) };
+    const loveDrop = romantic ? 3 : 1;
+    const closeDrop = romantic ? 2 : month % 2 === 0 ? 1 : 0;
+    const birthday = month === (p.birthMonth ?? 1);
+    const wobble = birthday ? ((stableMod(`${p.id}${month}`, 5) - 2)) : 0;
+    return {
+      ...p,
+      love: clamp(p.love - loveDrop),
+      closeness: clamp((p.closeness ?? 0) - closeDrop),
+      happiness: birthday ? clamp((p.happiness ?? 50) + wobble) : p.happiness,
+      health: birthday ? clamp((p.health ?? 60) + (wobble > 0 ? 1 : -1)) : p.health,
+      looks: birthday ? clamp(p.looks + (wobble % 2)) : p.looks,
+    };
   });
 }
 
@@ -2958,8 +2968,12 @@ function agePeople(life: Life, month: number): Person[] {
   const parentGlasses = life.player.glasses || life.people.some((p) => (p.relation === "spouse" || p.relation === "parent") && p.glasses);
   return life.people.map((p) => {
     if (!p.alive) return p;
-    const age = month === (p.birthMonth ?? 1) ? p.age + 1 : p.age;
-    const job = settleJob(p, age);
+    const born = Number(p.birthMonth ?? 1) || 1;
+    let age = month === born ? p.age + 1 : p.age;
+    const romantic = p.relation === "spouse" || p.relation === "engaged" || p.relation === "dating";
+    const known = Math.max(0, life.year - (p.met || life.year));
+    if (romantic && age < 18 && life.player.age >= 20) age = Math.max(age, Math.min(life.player.age + 2, 18 + known));
+    const job = settleJob({ ...p, age }, age);
     let glasses = !!p.glasses;
     if (!glasses && age >= 8 && (p.relation === "child" || p.relation === "sibling") && parentGlasses && stableMod(p.id, 4) === 0) glasses = true;
     let beard = p.gender === "man" && age >= 18 && !!p.beard;
@@ -3550,7 +3564,7 @@ export function nextMonth(life: Life): Life {
   if (birthday) {
     bitsEn.push(`You turn ${s.player.age}.`);
     bitsUk.push(`Вам виповнюється ${s.player.age}.`);
-    const nudge = (n: number, bias = 0) => Math.max(-3, Math.min(3, Math.round((n - 0.5) * 6) + bias));
+    const nudge = (n: number, bias = 0) => Math.max(-4, Math.min(4, Math.round((n - 0.5) * 8) + bias));
     const r1 = roll(s); s = r1.life;
     const r2 = roll(s); s = r2.life;
     const r3 = roll(s); s = r3.life;
@@ -3561,12 +3575,22 @@ export function nextMonth(life: Life): Life {
     const dl = nudge(r4.n, s.player.age > 50 ? -1 : 0);
     s = stats(s, { health: dh, happiness: dha, smarts: ds, looks: dl });
     const signed = (n: number) => `${n > 0 ? "+" : ""}${n}`;
-    const driftEn = `The year moves you. Health ${signed(dh)}, happiness ${signed(dha)}, smarts ${signed(ds)}, looks ${signed(dl)}.`;
-    const driftUk = `Рік вас зрушує. Здоров'я ${signed(dh)}, щастя ${signed(dha)}, розум ${signed(ds)}, вигляд ${signed(dl)}.`;
+    const driftEn = `The year moves you. Health ${signed(dh)}, happiness ${signed(dha)}, smarts ${signed(ds)}, looks ${signed(dl)}. It does this every birthday, up or down.`;
+    const driftUk = `Рік вас зрушує. Здоров'я ${signed(dh)}, щастя ${signed(dha)}, розум ${signed(ds)}, вигляд ${signed(dl)}. Так щороку, вгору або вниз.`;
     if (life.mute) s = { ...s, notes: [...(s.notes ?? []), { en: driftEn, uk: driftUk }] };
     else {
       bitsEn.push(driftEn);
       bitsUk.push(driftUk);
+    }
+    const dear = s.people.find((p) => p.alive && (p.relation === "spouse" || p.relation === "engaged" || p.relation === "dating"));
+    if (dear) {
+      const coolEn = `${dear.first} cools off if you do not see them. Love ${dear.love}%, closeness ${dear.closeness}%. Spend time, or it keeps falling.`;
+      const coolUk = `${dear.first} холоне, якщо ви не бачитесь. Любов ${dear.love}%, близькість ${dear.closeness}%. Приділіть час, інакше й далі падатиме.`;
+      if (life.mute) s = { ...s, notes: [...(s.notes ?? []), { en: coolEn, uk: coolUk }] };
+      else {
+        bitsEn.push(coolEn);
+        bitsUk.push(coolUk);
+      }
     }
     if (s.player.age === 6) {
       bitsEn.push("You start school.");
@@ -4197,8 +4221,8 @@ export function act(life: Life, id: string, mode?: string): Life {
     const made = makePerson(aged.life, "friend", partnerAge, g);
     const person = { ...made.person, love: 18 };
     const s = { ...made.life, people: [...made.life.people, person] };
-    const where = personWork(person.job, "en", person.gender);
-    const whereUk = personWork(person.job, "uk", person.gender);
+    const where = personWork(person.job, "en", person.gender, person.age);
+    const whereUk = personWork(person.job, "uk", person.gender, person.age);
     const look = {
       gender: person.gender,
       eyes: person.eyes ?? "brown" as const,
@@ -4345,158 +4369,24 @@ export function jobsOpen(life: Life) {
 
 type InterviewQ = { en: string; uk: string; options: { en: string; uk: string; good?: boolean }[] };
 
-function interviewKind(id: JobId): string {
-  if (id === "admin" || id === "occforce") return "occ";
-  if (id === "volunteer" || id === "uaf" || id === "tdf" || id === "milmedic" || id === "mildriver") return "mil";
-  if (id === "doctor" || id === "nurse" || id === "dentist" || id === "pharmacist" || id === "orderly") return "care";
-  if (id === "teacher" || id === "lecturer" || id === "clerk") return "class";
-  if (id === "programmer" || id === "scientist" || id === "engineer" || id === "architect" || id === "electrician" || id === "mechanic" || id === "welder" || id === "plumber") return "tech";
-  if (id === "lawyer" || id === "accountant" || id === "economist" || id === "banker" || id === "official" || id === "office" || id === "translator" || id === "journalist") return "desk";
-  if (id === "mine" || id === "construction" || id === "factory" || id === "farm" || id === "warehouse") return "labour";
-  return "service";
-}
-
-function interviewQuestions(id: JobId): InterviewQ[] {
-  const kind = interviewKind(id);
-  const banks: Record<string, InterviewQ[]> = {
-    service: [
-      { en: "A customer says you short-changed them. You counted it twice. What do you do?", uk: "Покупець каже, що ви його обманули на решті. Ви перерахували двічі. Що робите?", options: [
-        { en: "Count it again with them, in front of them.", uk: "Перерахувати ще раз разом, у них на очах.", good: true },
-        { en: "Tell them to leave before they make a scene.", uk: "Сказати, щоб ішли, поки не влаштували сцену." },
-        { en: "Give them extra from the till and say nothing.", uk: "Дати зайве з каси і мовчати." },
-      ] },
-      { en: "The manager is late. A queue is already at the door.", uk: "Керівник запізнюється. Черга вже під дверима.", options: [
-        { en: "Open what you were trained to open and start the shift.", uk: "Відкрити те, чого вас навчили, і почати зміну.", good: true },
-        { en: "Keep the door locked until someone more senior arrives.", uk: "Тримати двері зачиненими, поки не прийде старший." },
-        { en: "Let a friend in first so they do not have to wait.", uk: "Пустити друга першим, щоб не чекав." },
-      ] },
-      { en: "You see a coworker take stock without paying.", uk: "Ви бачите, як колега бере товар і не платить.", options: [
-        { en: "Tell the manager after the rush, quietly.", uk: "Сказати керівнику після напливу, тихо.", good: true },
-        { en: "Take something too. They will not notice one more.", uk: "Взяти і собі. Одного ще не помітять." },
-        { en: "Shout it across the floor.", uk: "Крикнути це на весь зал." },
-      ] },
-    ],
-    labour: [
-      { en: "The shift lead says the brace is loose. The quota is behind.", uk: "Бригадир каже, що кріплення хитається. План уже зривається.", options: [
-        { en: "Stop that part of the work and tell them it is not safe.", uk: "Зупинити цю ділянку і сказати, що так не можна.", good: true },
-        { en: "Finish the quota. The brace can wait an hour.", uk: "Закрити план. Кріплення почекає годину." },
-        { en: "Send the newest person in and stay outside.", uk: "Послати найновішого і лишитись зовні." },
-      ] },
-      { en: "You are ten minutes late. The gate is already writing names.", uk: "Ви запізнились на десять хвилин. На прохідній уже пишуть прізвища.", options: [
-        { en: "Go in, say you are late, and take the mark.", uk: "Зайти, сказати, що запізнились, і взяти позначку.", good: true },
-        { en: "Ask a friend to punch you in as if you were there.", uk: "Попросити друга відмітити вас, ніби ви були." },
-        { en: "Turn around and take the whole day off.", uk: "Розвернутись і взяти весь день." },
-      ] },
-      { en: "A tool is cracked. Replacing it will slow the line.", uk: "Інструмент тріснув. Заміна сповільнить лінію.", options: [
-        { en: "Tag it and get a replacement before you use it.", uk: "Позначити і взяти заміну, перш ніж працювати.", good: true },
-        { en: "Use it carefully and hope it holds.", uk: "Працювати обережно і сподіватись, що витримає." },
-        { en: "Hide it so the blame lands on the next shift.", uk: "Сховати, щоб вина лягла на наступну зміну." },
-      ] },
-    ],
-    care: [
-      { en: "A patient is in pain and the doctor has not come. The relative is shouting.", uk: "Пацієнту боляче, лікаря ще немає. Родич кричить.", options: [
-        { en: "Stay with the patient, check what you are allowed to check, and call the doctor again.", uk: "Лишитись із пацієнтом, перевірити те, що вам можна, і ще раз покликати лікаря.", good: true },
-        { en: "Give a drug you were not told to give, to quiet the room.", uk: "Дати ліки, яких вам не призначали, щоб у кімнаті стало тихо." },
-        { en: "Tell the relative to wait outside and shut the door.", uk: "Сказати родичу чекати надворі і зачинити двері." },
-      ] },
-      { en: "You are asked to write a note about a wound you did not see.", uk: "Вас просять записати рану, якої ви не бачили.", options: [
-        { en: "Write only what you saw, and say the rest is not yours.", uk: "Записати лише те, що бачили, і сказати, що решта не ваше.", good: true },
-        { en: "Write what they want. The paper is the job.", uk: "Написати, як просять. Папір — це і є робота." },
-        { en: "Refuse to write anything at all, including what you saw.", uk: "Відмовитись писати взагалі, навіть те, що бачили." },
-      ] },
-      { en: "Your shift ends. The next person has not arrived. Two patients are mid-treatment.", uk: "Зміна закінчилась. Зміна ще не прийшла. Двоє пацієнтів посеред процедури.", options: [
-        { en: "Stay until someone takes them, then tell the ward.", uk: "Лишитись, поки їх хтось не прийме, і сказати відділенню.", good: true },
-        { en: "Leave. Your hours are over.", uk: "Піти. Ваші години скінчились." },
-        { en: "Ask a visitor to watch them.", uk: "Попросити відвідувача подивитись за ними." },
-      ] },
-    ],
-    class: [
-      { en: "Two pupils start a fight in the corridor. A lesson is about to begin.", uk: "Двоє учнів починають бійку в коридорі. Зараз урок.", options: [
-        { en: "Separate them, send the class in, and write down what you saw.", uk: "Розняти, завести клас, і записати, що ви бачили.", good: true },
-        { en: "Let them finish. They will sort it out.", uk: "Дати їм закінчити. Самі розберуться." },
-        { en: "Hit the louder one so the rest go quiet.", uk: "Вдарити гучнішого, щоб решта замовкла." },
-      ] },
-      { en: "A parent wants you to raise a mark that the work did not earn.", uk: "Батьки хочуть, щоб ви підняли оцінку, якої робота не заслужила.", options: [
-        { en: "Show the work and leave the mark where it is.", uk: "Показати роботу і лишити оцінку, яка є.", good: true },
-        { en: "Change it. You need the parent quiet.", uk: "Змінити. Вам треба, щоб батьки замовкли." },
-        { en: "Tell the child, in front of the class, that the parent begged.", uk: "Сказати дитині перед класом, що батьки просили." },
-      ] },
-      { en: "The heating is off and half the class has no books.", uk: "Опалення немає, і в половини класу немає книжок.", options: [
-        { en: "Teach from the board, share the books you have, and tell the office.", uk: "Вести з дошки, ділити книжки, які є, і сказати канцелярії.", good: true },
-        { en: "Cancel the day and send them into the street.", uk: "Скасувати день і випустити їх на вулицю." },
-        { en: "Mark them all absent so the register looks tidy.", uk: "Позначити всіх відсутніми, щоб журнал був чистий." },
-      ] },
-    ],
-    tech: [
-      { en: "A change you were asked to make would break the thing that is already working.", uk: "Зміна, яку вас просять зробити, зламає те, що вже працює.", options: [
-        { en: "Say so, show why, and wait for a decision.", uk: "Сказати це, показати чому, і почекати рішення.", good: true },
-        { en: "Do it anyway. They asked.", uk: "Зробити все одно. Попросили." },
-        { en: "Do it on the live system at the end of the day and go home.", uk: "Зробити на робочій системі наприкінці дня і піти." },
-      ] },
-      { en: "You find a fault that is not in your task.", uk: "Ви знаходите несправність, якої немає у вашому завданні.", options: [
-        { en: "Note it and tell the person who owns that part.", uk: "Записати і сказати тому, хто за це відповідає.", good: true },
-        { en: "Ignore it. It is not your line.", uk: "Не чіпати. Це не ваша ділянка." },
-        { en: "Rewire it yourself without telling anyone.", uk: "Переробити самим і нікому не казати." },
-      ] },
-      { en: "The deadline is today. The test you usually run would take two hours.", uk: "Строк сьогодні. Звичайна перевірка займе дві години.", options: [
-        { en: "Run the test. A late honest result is better than a broken one.", uk: "Зробити перевірку. Пізній чесний результат кращий за зламаний.", good: true },
-        { en: "Skip it and say you ran it.", uk: "Пропустити і сказати, що зробили." },
-        { en: "Hand it to someone junior and leave.", uk: "Віддати молодшому і піти." },
-      ] },
-    ],
-    desk: [
-      { en: "A number in the file does not match the receipt.", uk: "Цифра в справі не сходиться з квитанцією.", options: [
-        { en: "Stop and reconcile it before you sign anything.", uk: "Зупинитись і звести, перш ніж щось підписувати.", good: true },
-        { en: "Change the receipt so the file looks clean.", uk: "Виправити квитанцію, щоб справа виглядала чисто." },
-        { en: "Sign it. Someone else can find it later.", uk: "Підписати. Хтось інший знайде потім." },
-      ] },
-      { en: "A person in the queue is angry and you are the window they reached.", uk: "Людина в черзі сердита, і вона дійшла саме до вашого вікна.", options: [
-        { en: "Listen, say what you can actually do, and do that.", uk: "Вислухати, сказати, що ви реально можете, і зробити це.", good: true },
-        { en: "Tell them the office is closed to people like them.", uk: "Сказати, що установа для таких зачинена." },
-        { en: "Promise a result you have no power to give.", uk: "Пообіцяти результат, якого ви не можете дати." },
-      ] },
-      { en: "Someone offers you money to move their paper to the top.", uk: "Хтось пропонує гроші, щоб їхній папір пішов першим.", options: [
-        { en: "Refuse, and put the papers through in the order they came.", uk: "Відмовити і провести папери в тому порядку, в якому прийшли.", good: true },
-        { en: "Take it. Everyone does.", uk: "Взяти. Так роблять усі." },
-        { en: "Take it and lose their paper anyway.", uk: "Взяти і все одно загубити їхній папір." },
-      ] },
-    ],
-    mil: [
-      { en: "Shells start while you are moving. The order was to follow the sergeant.", uk: "Починаються снаряди, поки ви йдете. Наказ був іти за сержантом.", options: [
-        { en: "Get down and follow the sergeant.", uk: "Залягти і йти за сержантом.", good: true },
-        { en: "Run back to the city on your own.", uk: "Побігти назад у місто самим." },
-        { en: "Stand up to see where it came from.", uk: "Встати, щоб побачити, звідки прилетіло." },
-      ] },
-      { en: "A civilian is on the road you were told to hold.", uk: "На дорозі, яку вам наказали тримати, цивільний.", options: [
-        { en: "Stop them, look, and call it in.", uk: "Зупинити, подивитись, і доповісти.", good: true },
-        { en: "Wave them through without looking.", uk: "Махнути, щоб ішли, і не дивитись." },
-        { en: "Fire because they surprised you.", uk: "Стріляти, бо вони вас злякали." },
-      ] },
-      { en: "Your boots are soaked. Your relief is not here yet.", uk: "Черевики мокрі. Зміна ще не прийшла.", options: [
-        { en: "Stay on the post until you are relieved.", uk: "Лишитись на посту, поки вас не змінять.", good: true },
-        { en: "Leave. You have done enough hours.", uk: "Піти. Годин уже досить." },
-        { en: "Sleep in the vehicle with the post empty.", uk: "Спати в машині, поки пост порожній." },
-      ] },
-    ],
-    occ: [
-      { en: "They are not asking what is right. A man will not take their paper. They want him written down.", uk: "Вони не питають, що правильно. Чоловік не бере їхній папір. Вони хочуть, щоб його записали.", options: [
-        { en: "Write the name. That is the job they are hiring.", uk: "Записати прізвище. Саме на це вони наймають.", good: true },
-        { en: "Tell him to come back when the office is quieter.", uk: "Сказати йому прийти, коли в конторі тихіше." },
-        { en: "Lose the form.", uk: "Загубити бланк." },
-      ] },
-      { en: "A neighbour you know is on the list they hand you.", uk: "Сусід, якого ви знаєте, є в списку, який вам дають.", options: [
-        { en: "Read the name out. You took this side.", uk: "Прочитати прізвище. Ви обрали цей бік.", good: true },
-        { en: "Skip the name and hope nobody notices.", uk: "Пропустити прізвище і сподіватись, що не помітять." },
-        { en: "Warn the neighbour before the patrol leaves.", uk: "Попередити сусіда, поки патруль не вийшов." },
-      ] },
-      { en: "Your shift is to stand where they put you. The street is watching.", uk: "Ваша зміна — стояти там, де поставили. Вулиця дивиться.", options: [
-        { en: "Stand the shift. Do not explain yourself to the street.", uk: "Відстояти зміну. Не пояснювати себе вулиці.", good: true },
-        { en: "Tell the street you are only doing it for the wage.", uk: "Сказати вулиці, що ви це лише за зарплату." },
-        { en: "Take the rifle home to show it off.", uk: "Забрати зброю додому, щоб показати." },
-      ] },
-    ],
-  };
-  return banks[kind];
+function interviewQuestions(_id: JobId): InterviewQ[] {
+  return [
+    { en: "They look at your shoes and ask why you came.", uk: "Вони дивляться на ваші черевики і питають, навіщо ви прийшли.", options: [
+      { en: "The shoes walked here. I followed them.", uk: "Черевики самі прийшли. Я за ними." },
+      { en: "A pigeon said you were hiring.", uk: "Голуб сказав, що ви берете людей." },
+      { en: "I thought this was a bakery. I stayed anyway.", uk: "Я думав, це пекарня. Але лишився." },
+    ] },
+    { en: "They ask where you see yourself in five years.", uk: "Питають, де ви бачите себе через п'ять років.", options: [
+      { en: "In a chair that does not wobble.", uk: "На стільці, який не хитається." },
+      { en: "Holding a very small dog and this job.", uk: "З дуже маленьким собакою і цією роботою." },
+      { en: "Not answering this question.", uk: "Не відповідаючи на це питання." },
+    ] },
+    { en: "They ask what you would do if the till was short one coin.", uk: "Питають, що ви зробите, якщо в касі бракує однієї монети.", options: [
+      { en: "Look under the desk. Coins enjoy it there.", uk: "Подивитись під столом. Монети люблять там жити." },
+      { en: "Blame the cat. There is no cat.", uk: "Звинуватити кота. Кота немає." },
+      { en: "Pay it back in compliments.", uk: "Віддати компліментами." },
+    ] },
+  ];
 }
 
 function interviewCard(id: JobId, step: number, score: number, part: boolean): Card {
@@ -4512,15 +4402,15 @@ function interviewCard(id: JobId, step: number, score: number, part: boolean): C
 function resolveInterview(life: Life, id: string, choice: string): Life {
   const [, stepRaw, job, scoreRaw, kind] = id.split("-");
   const step = Number(stepRaw);
-  const score = Number(scoreRaw) + (choice === "good" ? 1 : 0);
+  const score = Number(scoreRaw);
   const part = kind === "p";
+  void choice;
   if (step < 2) return showNext({ ...life, pending: interviewCard(job as JobId, step + 1, score, part) });
-  if (score < 3) {
-    return say(life,
-      `They thank you. They do not hire you. All three answers had to be the ones they wanted. One was not.`,
-      `Дякують. Не беруть. Усі три відповіді мали бути тими, яких вони хотіли. Одна не була.`);
-  }
-  return grantJob(life, job as JobId, part);
+  const r = roll(life);
+  if (r.n < 0.75) return grantJob(r.life, job as JobId, part);
+  return say(r.life,
+    "They thank you. They hire someone else. About one try in four ends this way, whatever you answered.",
+    "Дякують. Беруть когось іншого. Приблизно одна спроба з чотирьох закінчується так, хоч би що ви відповіли.");
 }
 
 function grantJob(life: Life, id: JobId, part: boolean): Life {
