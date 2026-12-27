@@ -750,14 +750,15 @@ function StudyScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
         </div>
       ) : null}
       <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{ui(L, "tongues")}</h2>
+      <p className="mt-1 text-sm text-black/55">{L === "uk" ? "Один урок на мову на рік. Плюс випадкові 10–20%. Рівні: кілька слів, початковий, базовий, середній, розмовний, просунутий, майже вільно, вільно." : "One lesson per language each year. A random 10–20%. Levels run from a few words up to fluent. It does not skip."}</p>
       {(() => {
         const local = localTongue(life.place, life.year);
         const pct = (life.languages ?? ["ru"]).includes(local) ? 100 : (life.langProgress?.[local] ?? 0);
         const studied = (life.langYear?.[local] ?? 0) === life.year && pct < 100;
         return (
-          <button type="button" className="mt-2 w-full rounded-2xl bg-[#0057B8] px-4 py-3 text-left text-white shadow-sm" onClick={() => onLife((s) => studyLanguage(s, local))}>
+          <button type="button" disabled={studied || pct >= 100} className="mt-2 w-full rounded-2xl bg-[#0057B8] px-4 py-3 text-left text-white shadow-sm disabled:opacity-60" onClick={() => onLife((s) => studyLanguage(s, local))}>
             <span className="block text-[16px] font-semibold">{L === "uk" ? `Вчити місцеву мову: ${tongueName(local, L)}` : `Learn the local language: ${tongueName(local, L)}`}</span>
-            <span className="block text-sm text-white/80">{langLevel(pct, L)} · {pct}%{studied ? (L === "uk" ? ` · вже у ${life.year}` : ` · already in ${life.year}`) : ""}</span>
+            <span className="block text-sm text-white/80">{langLevel(pct, L)} · {pct}%{studied ? (L === "uk" ? ` · вже у ${life.year}, знову у ${life.year + 1}` : ` · studied in ${life.year}, again in ${life.year + 1}`) : pct >= 100 ? (L === "uk" ? " · вільно" : " · fluent") : (L === "uk" ? " · один раз цього року" : " · once this year")}</span>
           </button>
         );
       })()}

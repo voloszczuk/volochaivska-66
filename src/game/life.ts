@@ -2600,10 +2600,12 @@ export function setPace(life: Life, pace: Pace): Life {
 export function langLevel(pct: number, lang: Lang): string {
   const steps: [number, string, string][] = [
     [100, "Fluent", "вільно"],
-    [80, "Advanced", "просунутий"],
+    [90, "Near fluent", "майже вільно"],
+    [75, "Advanced", "просунутий"],
     [60, "Conversational", "розмовний"],
-    [40, "Intermediate", "середній"],
-    [20, "Basic", "базовий"],
+    [45, "Intermediate", "середній"],
+    [30, "Basic", "базовий"],
+    [15, "Beginner", "початковий"],
     [1, "A few words", "кілька слів"],
     [0, "Can't speak", "не говорите"],
   ];
@@ -2624,7 +2626,7 @@ export function studyLanguage(life: Life, id: Tongue): Life {
   }
   const r = roll(life);
   const gain = 10 + Math.floor(r.n * 11);
-  const prev = life.langProgress?.[id] ?? 0;
+  const prev = life.langProgress?.[id] ?? (known.includes(id) ? 100 : 0);
   const next = Math.min(100, prev + gain);
   const before = langLevel(prev, "en");
   const after = langLevel(next, "en");
