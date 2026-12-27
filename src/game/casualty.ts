@@ -278,6 +278,30 @@ export function invasionInjured(date: string): number | null {
   return interp(INVASION_INJURED, date);
 }
 
+/**
+ * A labeled estimate, not a second UN total.
+ * Ukrainian city authorities put civilian deaths in the Mariupol siege
+ * at about 25,000. OHCHR verified only a fraction of that, so from
+ * 20 May 2022 the estimate adds 20,000 for that gap. Deaths after 2022
+ * are scaled by 1.6 because occupied land and places under heavy fighting
+ * are largely missing from the verified count. OHCHR says the real figure
+ * is considerably higher and has not published this estimate itself.
+ */
+export function estimatedKilled(date: string): number | null {
+  const verified = invasionKilled(date);
+  if (verified === null) return null;
+  const mariupolGap = date < "2022-05-20" ? 0 : 20000;
+  const after2022 = Math.max(0, verified - 8423);
+  return verified + mariupolGap + Math.round(after2022 * 0.6);
+}
+
+export function estimatedInjured(date: string): number | null {
+  const verified = invasionInjured(date);
+  if (verified === null) return null;
+  const mariupol = date < "2022-05-20" ? 0 : 15000;
+  return Math.round(verified * 1.35) + mariupol;
+}
+
 export function deathCaption(date: string): string {
   return date < "2022-02-24" ? "Donbas · UN record" : "Ukraine · UN record";
 }

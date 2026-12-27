@@ -21,6 +21,8 @@ import {
   currency,
   deathMonthDelta,
   deathTotal,
+  estimatedDeaths,
+  estimatedHurt,
   injuredSinceInvasion,
   killedSinceInvasion,
   dropStudies,
@@ -617,12 +619,13 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
             <span className="block">{deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {ui(L, "deaths")} {monthName(life.month, L)} {life.year}{delta > 0 ? ` · +${delta.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}` : ""}</span>
           ) : (
             <>
-              <span className="block">{killedSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито" : "civilians killed"} · {injuredSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "поранено" : "injured"}</span>
+              <span className="block">{killedSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито" : "civilians killed"} · {injuredSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "поранено" : "injured"} · {L === "uk" ? "перевірено ООН" : "UN verified"}</span>
+              <span className="block">{L === "uk" ? "Оцінка, не перевірено" : "Estimate, not verified"}: ~{estimatedDeaths(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "вбито" : "killed"} · ~{estimatedHurt(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "поранено" : "injured"}</span>
               <span className="block">{L === "uk" ? "ООН, з 24 лютого 2022, на" : "UN, since 24 Feb 2022, through"} {monthName(life.month, L)} {Math.min(life.year, 2026)}{life.year > 2026 ? (L === "uk" ? " · далі за останньою цифрою" : " · held at the latest figure") : ""}</span>
               <span className="block">{deathTotal(2021, 12).toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито на Донбасі, 2014–2021, окремо" : "civilians killed in the Donbas, 2014–2021, counted apart"}</span>
             </>
           )}
-          <span className="block">{kids === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${kids.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}`}</span>
+          <span className="block">{kids === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${kids.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}${life.year > 2026 || (life.year === 2026 && life.month >= 11) ? (L === "uk" ? " · оцінка Єля до 38 601" : " · Yale estimate up to 38,601") : ""}`}</span>
           <span className="block">{L === "uk" ? "Під окупацією" : "Under occupation"}: ~{(occupationNow(life.year, life.month).people / 1e6).toFixed(1)} {L === "uk" ? "млн" : "million"} · ~{occupationNow(life.year, life.month).percent}% {L === "uk" ? "території" : "of the country"}</span>
           <span className="block">{occupationNow(life.year, life.month).forces === null
             ? (L === "uk" ? "Військові втрати: немає одного перевіреного підсумку ООН" : "Military deaths: no single verified UN total")
@@ -771,6 +774,11 @@ function JobScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; o
   const civil = open.filter((j) => !PART_TIME.includes(j.id) && j.needs !== "ua-force" && j.needs !== "occ-force");
   const military = open.filter((j) => j.needs === "ua-force" || j.needs === "occ-force");
   const side = life.sideJob && life.sideJob !== "none" ? life.sideJob : "none";
+  const available = civil.filter((j) => !j.edu && j.needs !== "uni");
+  const educated = civil.filter((j) => j.edu || j.needs === "uni");
+  const list = (jobs: typeof civil, partTime = false) => (
+    <div className="mt-2 space-y-2">{jobs.map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} part={partTime} />)}</div>
+  );
   return (
     <Sub title={ui(L, "work")} onBack={onBack}>
       <p className="text-sm leading-relaxed text-black/65">
@@ -782,19 +790,24 @@ function JobScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; o
             : `${jobName(life.job, L, life.player.gender)} · ${life.jobYears} · ${moneyText(life, salaryOf(life))} ${ui(L, "year")}`) : ""}
         {life.player.age >= 18 ? `. ${ui(L, "paidIn")} ${currency(life)}. ${life.place === "Donetsk" && life.year >= 2015 ? ui(L, "rubleNote") : ""}` : ""}
       </p>
+      <p className="mt-2 text-sm text-black/55">{L === "uk" ? "Співбесіда — три питання. Усі три правильні відповіді, інакше не беруть." : "The interview is three questions. All three have to be the right answer, or they do not hire you."}</p>
       {life.job !== "none" && life.job !== "student" && life.job !== "school" && life.job !== "child" ? <button className="mt-3 text-sm text-[#8c3b32]" onClick={() => onLife(quitJob)}>{ui(L, "quit")}</button> : null}
       {student && side !== "none" ? <button className="mt-3 block text-sm text-[#8c3b32]" onClick={() => onLife(quitSide)}>{ui(L, "quitSide")}</button> : null}
-      {student ? (
+      {student || life.player.age < 18 ? (
         <>
           <h2 className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{ui(L, "partTime")}</h2>
           <p className="mt-1 text-sm text-black/55">{ui(L, "partTimeNote")}</p>
-          <div className="mt-2 space-y-2">{part.map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} part />)}</div>
-          <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "work")}</h2>
-          <p className="mt-1 text-sm text-black/55">{ui(L, "fullTimeNote")}</p>
-          <div className="mt-2 space-y-2">{civil.map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} />)}</div>
+          {list(part, true)}
         </>
       ) : (
-        <div className="mt-4 space-y-2">{open.filter((j) => j.needs !== "ua-force" && j.needs !== "occ-force").map((job) => <JobRow key={job.id} life={life} job={job} onLife={onLife} />)}</div>
+        <>
+          <h2 className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{L === "uk" ? "Доступні" : "Available"}</h2>
+          <p className="mt-1 text-sm text-black/55">{L === "uk" ? "Без диплома. Спершу співбесіда." : "No degree. The interview comes first."}</p>
+          {list(available)}
+          <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#0057B8]">{L === "uk" ? "Потрібна освіта" : "Requires education"}</h2>
+          <p className="mt-1 text-sm text-black/55">{L === "uk" ? "Диплом має збігатися. Без нього співбесіди не буде." : "The degree has to match. Without it there is no interview."}</p>
+          {list(educated)}
+        </>
       )}
       {military.length ? (
         <>

@@ -1,4 +1,4 @@
-import { childrenTaken, civilianDeaths, combatantDeaths, invasionInjured, invasionKilled, occupiedPeople, occupiedPercent } from "./casualty";
+import { childrenTaken, civilianDeaths, combatantDeaths, estimatedInjured, estimatedKilled, invasionInjured, invasionKilled, occupiedPeople, occupiedPercent } from "./casualty";
 import { loveWord, placeName, portraitLine, statWord, tx, type Gender, type Lang, type PlaceId } from "./i18n";
 
 export type { Gender, Lang };
@@ -6,9 +6,10 @@ export type Interest = "women" | "men" | "both";
 export type Place = PlaceId;
 export type JobId =
   | "none" | "student" | "school" | "child" | "cleaner" | "cook" | "shop" | "market" | "waiter" | "hairdresser" | "post" | "warehouse"
-  | "security" | "construction"
+  | "security" | "construction" | "courier" | "baker" | "nanny" | "farm" | "welder" | "plumber" | "callcentre" | "taxi"
   | "factory" | "mechanic" | "driver" | "mine" | "orderly" | "nurse" | "clerk" | "teacher"
   | "office" | "accountant" | "journalist" | "pharmacist" | "electrician" | "programmer" | "doctor" | "engineer" | "lawyer" | "admin"
+  | "dentist" | "architect" | "economist" | "banker" | "translator" | "lecturer" | "scientist" | "official"
   | "volunteer" | "uaf" | "tdf" | "milmedic" | "mildriver" | "occforce";
 export type Home = "room" | "owned" | "none";
 export type Relation = "friend" | "dating" | "engaged" | "spouse" | "ex" | "child" | "parent" | "sibling" | "stepparent" | "grandparent" | "relative";
@@ -238,6 +239,7 @@ export interface JobDef {
   danger?: boolean;
   needs?: "car" | "uni" | "occupation" | "ua-force" | "occ-force";
   major?: Major;
+  edu?: boolean;
   en: string;
   uk: string;
   ukF?: string;
@@ -256,23 +258,39 @@ export const JOBS: JobDef[] = [
   { id: "warehouse", monthly: 3300, smarts: 0, en: "Warehouse", uk: "Склад", ben: "Boxes, a shift, a back that notices.", buk: "Ящики, зміна, спина, яка це помічає." },
   { id: "security", monthly: 2900, smarts: 0, en: "Security", uk: "Охоронець", ukF: "Охоронниця", ben: "A door and a night shift. You see who comes in.", buk: "Двері й нічна зміна. Ви бачите, хто заходить." },
   { id: "construction", monthly: 4300, smarts: 0, danger: true, en: "Construction", uk: "Будівельник", ukF: "Будівельниця", ben: "Sites, scaffolding, weather. People fall.", buk: "Майданчики, риштування, погода. Люди падають." },
+  { id: "courier", monthly: 2400, smarts: 0, en: "Courier", uk: "Кур'єр", ukF: "Кур'єрка", ben: "Addresses, stairs, and a bag that gets heavier when the buses stop.", buk: "Адреси, сходи, і сумка, яка важчає, коли автобуси стають." },
+  { id: "baker", monthly: 2500, smarts: 0, en: "Baker", uk: "Пекар", ukF: "Пекарка", ben: "The shift starts before the street is awake. Heat, flour, and the same hour every day.", buk: "Зміна починається до того, як прокидається вулиця. Спека, борошно, і та сама година щодня." },
+  { id: "nanny", monthly: 2000, smarts: 8, en: "Nanny", uk: "Няня", ben: "Someone else's child, in someone else's flat, while the parents are at work.", buk: "Чужа дитина, в чужій квартирі, поки батьки на роботі." },
+  { id: "farm", monthly: 2200, smarts: 0, en: "Farm work", uk: "Робота в полі", ben: "Seasonal. Outside. The pay depends on the harvest and the road.", buk: "Сезонна. Надворі. Плата залежить від врожаю і від дороги." },
+  { id: "welder", monthly: 4500, smarts: 16, danger: true, en: "Welder", uk: "Зварювальник", ukF: "Зварювальниця", ben: "Sparks, a mask, and metal that is still hot when it looks finished.", buk: "Іскри, маска, і метал, який ще гарячий, коли виглядає готовим." },
+  { id: "plumber", monthly: 4000, smarts: 14, en: "Plumber", uk: "Сантехнік", ben: "Pipes in flats where the water goes when it wants.", buk: "Труби в квартирах, де вода ходить, як сама хоче." },
+  { id: "callcentre", monthly: 3000, smarts: 22, en: "Call centre", uk: "Кол-центр", ben: "A headset and a script. People shout. You stay on the script.", buk: "Навушник і скрипт. Люди кричать. Ви тримаєтесь скрипту." },
+  { id: "taxi", monthly: 3800, smarts: 10, en: "Taxi driver", uk: "Таксист", ukF: "Таксистка", ben: "A licence, nights, and fares that argue about the price.", buk: "Посвідчення, ночі, і пасажири, які сперечаються за ціну." },
   { id: "factory", monthly: 3800, smarts: 0, danger: true, en: "Factory", uk: "Завод", ben: "A line, a shift, noise. In Donetsk the owner of the plant may not be the same person next year.", buk: "Лінія, зміна, шум. У Донецьку господар заводу наступного року може бути інший." },
   { id: "mechanic", monthly: 3500, smarts: 22, en: "Mechanic", uk: "Механік", ben: "Engines in a cold bay. Your hands learn it.", buk: "Двигуни в холодному боксі. Руки це запам'ятовують." },
   { id: "driver", monthly: 4000, smarts: 15, needs: "car", en: "Driver", uk: "Водій", ukF: "Водійка", ben: "You need your own car. The work is other people's routes.", buk: "Потрібна власна машина. Робота — чужі маршрути." },
   { id: "mine", monthly: 6900, smarts: 0, danger: true, en: "Mine", uk: "Шахтар", ukF: "Шахтарка", ben: "The highest wage on this list. The shift takes lungs and backs. Accidents are not rare.", buk: "Найвища плата в цьому списку. Зміна забирає легені й спину. Аварії не рідкість." },
   { id: "orderly", monthly: 2700, smarts: 28, en: "Hospital orderly", uk: "Санітар", ukF: "Санітарка", ben: "Nights, floors, and the people the doctors have not reached.", buk: "Ночі, підлоги, і люди, до яких лікар ще не дійшов." },
-  { id: "nurse", monthly: 3700, smarts: 44, en: "Nurse", uk: "Медбрат", ukF: "Медсестра", ben: "Wards. You will see what the shelling does to a body.", buk: "Палати. Ви побачите, що обстріл робить з тілом." },
+  { id: "nurse", monthly: 3700, smarts: 44, needs: "uni", major: "medicine", edu: true, en: "Nurse", uk: "Медбрат", ukF: "Медсестра", ben: "Needs a medicine qualification. Wards. You will see what the shelling does to a body.", buk: "Потрібна медична освіта. Палати. Ви побачите, що обстріл робить з тілом." },
   { id: "clerk", monthly: 2500, smarts: 36, en: "School clerk", uk: "Секретар школи", ukF: "Секретарка школи", ben: "Registers, coats, and the names of children.", buk: "Журнали, пальто, імена дітей." },
-  { id: "teacher", monthly: 3200, smarts: 52, en: "Teacher", uk: "Вчитель", ukF: "Вчителька", ben: "A class. In occupied Donetsk the lesson is not yours to choose.", buk: "Клас. В окупованому Донецьку урок обираєте не ви." },
+  { id: "teacher", monthly: 3200, smarts: 52, needs: "uni", major: "teaching", edu: true, en: "Teacher", uk: "Вчитель", ukF: "Вчителька", ben: "Needs a teaching degree. A class. In occupied Donetsk the lesson is not yours to choose.", buk: "Потрібен педагогічний диплом. Клас. В окупованому Донецьку урок обираєте не ви." },
   { id: "office", monthly: 4100, smarts: 50, en: "Office", uk: "Офіс", ben: "Paper, a desk, and a boss who wants the numbers to match.", buk: "Папір, стіл, і начальник, якому треба, щоб цифри зійшлися." },
-  { id: "accountant", monthly: 4700, smarts: 62, en: "Accountant", uk: "Бухгалтер", ukF: "Бухгалтерка", ben: "Ledgers. Useful, and visible to anyone collecting names.", buk: "Книги обліку. Корисно, і помітно тим, хто збирає прізвища." },
-  { id: "journalist", monthly: 3400, smarts: 48, danger: true, en: "Journalist", uk: "Журналіст", ukF: "Журналістка", ben: "A wage and a notebook. In this city the wrong sentence is a visit.", buk: "Зарплата і блокнот. У цьому місті зайве речення — це візит." },
-  { id: "pharmacist", monthly: 4200, smarts: 58, en: "Pharmacist", uk: "Фармацевт", ukF: "Фармацевтка", ben: "A counter of medicines that are often not there.", buk: "Прилавок з ліками, яких часто немає." },
+  { id: "accountant", monthly: 4700, smarts: 62, needs: "uni", major: "economics", edu: true, en: "Accountant", uk: "Бухгалтер", ukF: "Бухгалтерка", ben: "Needs an economics degree. Ledgers. Useful, and visible to anyone collecting names.", buk: "Потрібен економічний диплом. Книги обліку. Корисно, і помітно тим, хто збирає прізвища." },
+  { id: "journalist", monthly: 3400, smarts: 48, danger: true, edu: true, en: "Journalist", uk: "Журналіст", ukF: "Журналістка", ben: "Needs a degree. A wage and a notebook. In this city the wrong sentence is a visit.", buk: "Потрібен диплом. Зарплата і блокнот. У цьому місті зайве речення — це візит." },
+  { id: "pharmacist", monthly: 4200, smarts: 58, needs: "uni", major: "medicine", edu: true, en: "Pharmacist", uk: "Фармацевт", ukF: "Фармацевтка", ben: "Needs a medicine qualification. A counter of medicines that are often not there.", buk: "Потрібна медична освіта. Прилавок з ліками, яких часто немає." },
   { id: "electrician", monthly: 4600, smarts: 40, danger: true, en: "Electrician", uk: "Електрик", ben: "Wiring in buildings that are not always standing.", buk: "Проводка в будинках, які не завжди стоять." },
-  { id: "programmer", monthly: 8400, smarts: 74, en: "Programmer", uk: "Програміст", ukF: "Програмістка", ben: "Rare work, real money, if someone in the city still pays for it.", buk: "Рідкісна робота, справжні гроші, якщо в місті ще є кому за це платити." },
-  { id: "doctor", monthly: 5600, smarts: 66, needs: "uni", major: "medicine", en: "Doctor", uk: "Лікар", ukF: "Лікарка", ben: "Needs a medicine degree. The hospital will use you.", buk: "Потрібен медичний диплом. Лікарня вас використає." },
-  { id: "engineer", monthly: 6400, smarts: 50, needs: "uni", major: "engineering", en: "Engineer", uk: "Інженер", ukF: "Інженерка", ben: "Needs an engineering degree. Plants, sites, and drawings nobody can afford to build.", buk: "Потрібен інженерний диплом. Заводи, майданчики, і креслення, які нікому будувати." },
-  { id: "lawyer", monthly: 5900, smarts: 48, needs: "uni", major: "law", en: "Lawyer", uk: "Юрист", ukF: "Юристка", ben: "Needs a law degree. Paper that decides who keeps a flat.", buk: "Потрібен юридичний диплом. Папір, який вирішує, хто лишає квартиру." },
+  { id: "programmer", monthly: 8400, smarts: 74, needs: "uni", major: "computer", edu: true, en: "Programmer", uk: "Програміст", ukF: "Програмістка", ben: "Needs a computer degree. Rare work, real money, if someone in the city still pays for it.", buk: "Потрібен диплом з комп'ютерів. Рідкісна робота, справжні гроші, якщо в місті ще є кому за це платити." },
+  { id: "doctor", monthly: 5600, smarts: 66, needs: "uni", major: "medicine", edu: true, en: "Doctor", uk: "Лікар", ukF: "Лікарка", ben: "Needs a medicine degree. The hospital will use you.", buk: "Потрібен медичний диплом. Лікарня вас використає." },
+  { id: "dentist", monthly: 6100, smarts: 64, needs: "uni", major: "medicine", edu: true, en: "Dentist", uk: "Стоматолог", ukF: "Стоматологиня", ben: "Needs a medicine degree. A chair, a drill, and people who waited too long.", buk: "Потрібен медичний диплом. Крісло, бор, і люди, які чекали задовго." },
+  { id: "engineer", monthly: 6400, smarts: 50, needs: "uni", major: "engineering", edu: true, en: "Engineer", uk: "Інженер", ukF: "Інженерка", ben: "Needs an engineering degree. Plants, sites, and drawings nobody can afford to build.", buk: "Потрібен інженерний диплом. Заводи, майданчики, і креслення, які нікому будувати." },
+  { id: "architect", monthly: 6000, smarts: 54, needs: "uni", major: "engineering", edu: true, en: "Architect", uk: "Архітектор", ukF: "Архітекторка", ben: "Needs an engineering degree. Drawings for rooms that may not be built this year.", buk: "Потрібен інженерний диплом. Креслення кімнат, які цього року можуть не збудувати." },
+  { id: "lawyer", monthly: 5900, smarts: 48, needs: "uni", major: "law", edu: true, en: "Lawyer", uk: "Юрист", ukF: "Юристка", ben: "Needs a law degree. Paper that decides who keeps a flat.", buk: "Потрібен юридичний диплом. Папір, який вирішує, хто лишає квартиру." },
+  { id: "economist", monthly: 5200, smarts: 56, needs: "uni", major: "economics", edu: true, en: "Economist", uk: "Економіст", ukF: "Економістка", ben: "Needs an economics degree. Figures for a city whose prices change with the checkpoint.", buk: "Потрібен економічний диплом. Цифри для міста, де ціни змінюються разом із блокпостом." },
+  { id: "banker", monthly: 5800, smarts: 52, needs: "uni", major: "economics", edu: true, en: "Bank clerk", uk: "Банківський працівник", ukF: "Банківська працівниця", ben: "Needs an economics degree. Queues, cash, and the day the bank does not open.", buk: "Потрібен економічний диплом. Черги, готівка, і день, коли банк не відчиняється." },
+  { id: "translator", monthly: 3600, smarts: 50, needs: "uni", major: "languages", edu: true, en: "Translator", uk: "Перекладач", ukF: "Перекладачка", ben: "Needs a languages degree. Two languages, and the sentence between them.", buk: "Потрібен мовний диплом. Дві мови, і речення між ними." },
+  { id: "lecturer", monthly: 4000, smarts: 60, edu: true, en: "Lecturer", uk: "Викладач", ukF: "Викладачка", ben: "Needs any degree. A classroom of adults who may not come back next month.", buk: "Потрібен будь-який диплом. Клас дорослих, які наступного місяця можуть не прийти." },
+  { id: "scientist", monthly: 5000, smarts: 64, needs: "uni", major: "engineering", edu: true, en: "Lab technician", uk: "Лаборант", ukF: "Лаборантка", ben: "Needs an engineering degree. Samples, a bench, and equipment that is hard to replace.", buk: "Потрібен інженерний диплом. Проби, стіл, і обладнання, яке важко замінити." },
+  { id: "official", monthly: 4300, smarts: 46, edu: true, en: "Civil servant", uk: "Чиновник", ukF: "Чиновниця", ben: "Needs any degree. A window, a queue, and a stamp.", buk: "Потрібен будь-який диплом. Вікно, черга, і печатка." },
   { id: "student", monthly: 900, fee: 16000, smarts: 0, en: "University", uk: "Університет", ben: "Four years. Chosen from Study, not from this list.", buk: "Чотири роки. Обирається в Навчанні, не в цьому списку." },
   { id: "admin", monthly: 5400, smarts: 30, needs: "occupation", en: "Occupation office", uk: "Окупаційна адміністрація", ben: "You stamp papers for the people who hold the city. The wage is high. Your name is on their list, and on everyone else's.", buk: "Ви ставите печатки тим, хто тримає місто. Плата висока. Ваше прізвище в їхньому списку. І в усіх інших." },
   { id: "volunteer", monthly: 1800, smarts: 0, danger: true, needs: "ua-force", en: "Volunteer battalion", uk: "Добровольчий батальйон", ben: "2014. A rifle, a donated vest, almost no pay. You can die in the first month.", buk: "2014-й. Рушниця, чужий бронежилет, майже без грошей. Можна загинути в перший місяць." },
@@ -462,7 +480,7 @@ export function fullName(p: { first: string; last: string }) {
   return `${p.first} ${p.last}`.trim();
 }
 
-export const PART_TIME: JobId[] = ["cleaner", "cook", "shop", "market", "waiter", "hairdresser", "post", "warehouse"];
+export const PART_TIME: JobId[] = ["cleaner", "cook", "shop", "market", "waiter", "hairdresser", "post", "warehouse", "courier", "baker", "nanny", "farm"];
 
 export function wageFactor(place: Place, year: number, jobId: string) {
   if (jobId === "student") return 1;
@@ -646,6 +664,12 @@ export function killedSinceInvasion(year: number, month = 12) {
 }
 export function injuredSinceInvasion(year: number, month = 12) {
   return invasionInjured(recordDate(year, month));
+}
+export function estimatedDeaths(year: number, month = 12) {
+  return estimatedKilled(recordDate(year, month));
+}
+export function estimatedHurt(year: number, month = 12) {
+  return estimatedInjured(recordDate(year, month));
 }
 export function deathMonthDelta(year: number, month: number) {
   const now = deathTotal(year, month);
@@ -1931,6 +1955,7 @@ function resolveScenario(life: Life, choice: string): Life {
 }
 
 function resolve(life: Life, id: string, choice: string, who?: string): Life {
+  if (id.startsWith("iv-")) return resolveInterview(life, id, choice);
   if (id.startsWith("do-")) {
     if (choice === "back" || choice === "no" || choice === "not") return life;
     return act(life, id.slice(3), choice);
@@ -4206,7 +4231,6 @@ export function jobsOpen(life: Life) {
   const early = life.place === "Donetsk" && life.year === 2014 && life.month <= 7;
   const open = JOBS.filter((j) => {
     if (j.id === "student") return false;
-    if (j.major && !(life.university && life.major === j.major)) return false;
     if (j.needs === "occupation") return life.place === "Donetsk" && life.year >= 2015;
     if (j.needs === "occ-force") return life.place === "Donetsk" && (life.year > 2014 || life.month >= 5);
     if (j.needs === "ua-force") {
@@ -4221,6 +4245,205 @@ export function jobsOpen(life: Life) {
   return open;
 }
 
+type InterviewQ = { en: string; uk: string; options: { en: string; uk: string; good?: boolean }[] };
+
+function interviewKind(id: JobId): string {
+  if (id === "admin" || id === "occforce") return "occ";
+  if (id === "volunteer" || id === "uaf" || id === "tdf" || id === "milmedic" || id === "mildriver") return "mil";
+  if (id === "doctor" || id === "nurse" || id === "dentist" || id === "pharmacist" || id === "orderly") return "care";
+  if (id === "teacher" || id === "lecturer" || id === "clerk") return "class";
+  if (id === "programmer" || id === "scientist" || id === "engineer" || id === "architect" || id === "electrician" || id === "mechanic" || id === "welder" || id === "plumber") return "tech";
+  if (id === "lawyer" || id === "accountant" || id === "economist" || id === "banker" || id === "official" || id === "office" || id === "translator" || id === "journalist") return "desk";
+  if (id === "mine" || id === "construction" || id === "factory" || id === "farm" || id === "warehouse") return "labour";
+  return "service";
+}
+
+function interviewQuestions(id: JobId): InterviewQ[] {
+  const kind = interviewKind(id);
+  const banks: Record<string, InterviewQ[]> = {
+    service: [
+      { en: "A customer says you short-changed them. You counted it twice. What do you do?", uk: "Покупець каже, що ви його обманули на решті. Ви перерахували двічі. Що робите?", options: [
+        { en: "Count it again with them, in front of them.", uk: "Перерахувати ще раз разом, у них на очах.", good: true },
+        { en: "Tell them to leave before they make a scene.", uk: "Сказати, щоб ішли, поки не влаштували сцену." },
+        { en: "Give them extra from the till and say nothing.", uk: "Дати зайве з каси і мовчати." },
+      ] },
+      { en: "The manager is late. A queue is already at the door.", uk: "Керівник запізнюється. Черга вже під дверима.", options: [
+        { en: "Open what you were trained to open and start the shift.", uk: "Відкрити те, чого вас навчили, і почати зміну.", good: true },
+        { en: "Keep the door locked until someone more senior arrives.", uk: "Тримати двері зачиненими, поки не прийде старший." },
+        { en: "Let a friend in first so they do not have to wait.", uk: "Пустити друга першим, щоб не чекав." },
+      ] },
+      { en: "You see a coworker take stock without paying.", uk: "Ви бачите, як колега бере товар і не платить.", options: [
+        { en: "Tell the manager after the rush, quietly.", uk: "Сказати керівнику після напливу, тихо.", good: true },
+        { en: "Take something too. They will not notice one more.", uk: "Взяти і собі. Одного ще не помітять." },
+        { en: "Shout it across the floor.", uk: "Крикнути це на весь зал." },
+      ] },
+    ],
+    labour: [
+      { en: "The shift lead says the brace is loose. The quota is behind.", uk: "Бригадир каже, що кріплення хитається. План уже зривається.", options: [
+        { en: "Stop that part of the work and tell them it is not safe.", uk: "Зупинити цю ділянку і сказати, що так не можна.", good: true },
+        { en: "Finish the quota. The brace can wait an hour.", uk: "Закрити план. Кріплення почекає годину." },
+        { en: "Send the newest person in and stay outside.", uk: "Послати найновішого і лишитись зовні." },
+      ] },
+      { en: "You are ten minutes late. The gate is already writing names.", uk: "Ви запізнились на десять хвилин. На прохідній уже пишуть прізвища.", options: [
+        { en: "Go in, say you are late, and take the mark.", uk: "Зайти, сказати, що запізнились, і взяти позначку.", good: true },
+        { en: "Ask a friend to punch you in as if you were there.", uk: "Попросити друга відмітити вас, ніби ви були." },
+        { en: "Turn around and take the whole day off.", uk: "Розвернутись і взяти весь день." },
+      ] },
+      { en: "A tool is cracked. Replacing it will slow the line.", uk: "Інструмент тріснув. Заміна сповільнить лінію.", options: [
+        { en: "Tag it and get a replacement before you use it.", uk: "Позначити і взяти заміну, перш ніж працювати.", good: true },
+        { en: "Use it carefully and hope it holds.", uk: "Працювати обережно і сподіватись, що витримає." },
+        { en: "Hide it so the blame lands on the next shift.", uk: "Сховати, щоб вина лягла на наступну зміну." },
+      ] },
+    ],
+    care: [
+      { en: "A patient is in pain and the doctor has not come. The relative is shouting.", uk: "Пацієнту боляче, лікаря ще немає. Родич кричить.", options: [
+        { en: "Stay with the patient, check what you are allowed to check, and call the doctor again.", uk: "Лишитись із пацієнтом, перевірити те, що вам можна, і ще раз покликати лікаря.", good: true },
+        { en: "Give a drug you were not told to give, to quiet the room.", uk: "Дати ліки, яких вам не призначали, щоб у кімнаті стало тихо." },
+        { en: "Tell the relative to wait outside and shut the door.", uk: "Сказати родичу чекати надворі і зачинити двері." },
+      ] },
+      { en: "You are asked to write a note about a wound you did not see.", uk: "Вас просять записати рану, якої ви не бачили.", options: [
+        { en: "Write only what you saw, and say the rest is not yours.", uk: "Записати лише те, що бачили, і сказати, що решта не ваше.", good: true },
+        { en: "Write what they want. The paper is the job.", uk: "Написати, як просять. Папір — це і є робота." },
+        { en: "Refuse to write anything at all, including what you saw.", uk: "Відмовитись писати взагалі, навіть те, що бачили." },
+      ] },
+      { en: "Your shift ends. The next person has not arrived. Two patients are mid-treatment.", uk: "Зміна закінчилась. Зміна ще не прийшла. Двоє пацієнтів посеред процедури.", options: [
+        { en: "Stay until someone takes them, then tell the ward.", uk: "Лишитись, поки їх хтось не прийме, і сказати відділенню.", good: true },
+        { en: "Leave. Your hours are over.", uk: "Піти. Ваші години скінчились." },
+        { en: "Ask a visitor to watch them.", uk: "Попросити відвідувача подивитись за ними." },
+      ] },
+    ],
+    class: [
+      { en: "Two pupils start a fight in the corridor. A lesson is about to begin.", uk: "Двоє учнів починають бійку в коридорі. Зараз урок.", options: [
+        { en: "Separate them, send the class in, and write down what you saw.", uk: "Розняти, завести клас, і записати, що ви бачили.", good: true },
+        { en: "Let them finish. They will sort it out.", uk: "Дати їм закінчити. Самі розберуться." },
+        { en: "Hit the louder one so the rest go quiet.", uk: "Вдарити гучнішого, щоб решта замовкла." },
+      ] },
+      { en: "A parent wants you to raise a mark that the work did not earn.", uk: "Батьки хочуть, щоб ви підняли оцінку, якої робота не заслужила.", options: [
+        { en: "Show the work and leave the mark where it is.", uk: "Показати роботу і лишити оцінку, яка є.", good: true },
+        { en: "Change it. You need the parent quiet.", uk: "Змінити. Вам треба, щоб батьки замовкли." },
+        { en: "Tell the child, in front of the class, that the parent begged.", uk: "Сказати дитині перед класом, що батьки просили." },
+      ] },
+      { en: "The heating is off and half the class has no books.", uk: "Опалення немає, і в половини класу немає книжок.", options: [
+        { en: "Teach from the board, share the books you have, and tell the office.", uk: "Вести з дошки, ділити книжки, які є, і сказати канцелярії.", good: true },
+        { en: "Cancel the day and send them into the street.", uk: "Скасувати день і випустити їх на вулицю." },
+        { en: "Mark them all absent so the register looks tidy.", uk: "Позначити всіх відсутніми, щоб журнал був чистий." },
+      ] },
+    ],
+    tech: [
+      { en: "A change you were asked to make would break the thing that is already working.", uk: "Зміна, яку вас просять зробити, зламає те, що вже працює.", options: [
+        { en: "Say so, show why, and wait for a decision.", uk: "Сказати це, показати чому, і почекати рішення.", good: true },
+        { en: "Do it anyway. They asked.", uk: "Зробити все одно. Попросили." },
+        { en: "Do it on the live system at the end of the day and go home.", uk: "Зробити на робочій системі наприкінці дня і піти." },
+      ] },
+      { en: "You find a fault that is not in your task.", uk: "Ви знаходите несправність, якої немає у вашому завданні.", options: [
+        { en: "Note it and tell the person who owns that part.", uk: "Записати і сказати тому, хто за це відповідає.", good: true },
+        { en: "Ignore it. It is not your line.", uk: "Не чіпати. Це не ваша ділянка." },
+        { en: "Rewire it yourself without telling anyone.", uk: "Переробити самим і нікому не казати." },
+      ] },
+      { en: "The deadline is today. The test you usually run would take two hours.", uk: "Строк сьогодні. Звичайна перевірка займе дві години.", options: [
+        { en: "Run the test. A late honest result is better than a broken one.", uk: "Зробити перевірку. Пізній чесний результат кращий за зламаний.", good: true },
+        { en: "Skip it and say you ran it.", uk: "Пропустити і сказати, що зробили." },
+        { en: "Hand it to someone junior and leave.", uk: "Віддати молодшому і піти." },
+      ] },
+    ],
+    desk: [
+      { en: "A number in the file does not match the receipt.", uk: "Цифра в справі не сходиться з квитанцією.", options: [
+        { en: "Stop and reconcile it before you sign anything.", uk: "Зупинитись і звести, перш ніж щось підписувати.", good: true },
+        { en: "Change the receipt so the file looks clean.", uk: "Виправити квитанцію, щоб справа виглядала чисто." },
+        { en: "Sign it. Someone else can find it later.", uk: "Підписати. Хтось інший знайде потім." },
+      ] },
+      { en: "A person in the queue is angry and you are the window they reached.", uk: "Людина в черзі сердита, і вона дійшла саме до вашого вікна.", options: [
+        { en: "Listen, say what you can actually do, and do that.", uk: "Вислухати, сказати, що ви реально можете, і зробити це.", good: true },
+        { en: "Tell them the office is closed to people like them.", uk: "Сказати, що установа для таких зачинена." },
+        { en: "Promise a result you have no power to give.", uk: "Пообіцяти результат, якого ви не можете дати." },
+      ] },
+      { en: "Someone offers you money to move their paper to the top.", uk: "Хтось пропонує гроші, щоб їхній папір пішов першим.", options: [
+        { en: "Refuse, and put the papers through in the order they came.", uk: "Відмовити і провести папери в тому порядку, в якому прийшли.", good: true },
+        { en: "Take it. Everyone does.", uk: "Взяти. Так роблять усі." },
+        { en: "Take it and lose their paper anyway.", uk: "Взяти і все одно загубити їхній папір." },
+      ] },
+    ],
+    mil: [
+      { en: "Shells start while you are moving. The order was to follow the sergeant.", uk: "Починаються снаряди, поки ви йдете. Наказ був іти за сержантом.", options: [
+        { en: "Get down and follow the sergeant.", uk: "Залягти і йти за сержантом.", good: true },
+        { en: "Run back to the city on your own.", uk: "Побігти назад у місто самим." },
+        { en: "Stand up to see where it came from.", uk: "Встати, щоб побачити, звідки прилетіло." },
+      ] },
+      { en: "A civilian is on the road you were told to hold.", uk: "На дорозі, яку вам наказали тримати, цивільний.", options: [
+        { en: "Stop them, look, and call it in.", uk: "Зупинити, подивитись, і доповісти.", good: true },
+        { en: "Wave them through without looking.", uk: "Махнути, щоб ішли, і не дивитись." },
+        { en: "Fire because they surprised you.", uk: "Стріляти, бо вони вас злякали." },
+      ] },
+      { en: "Your boots are soaked. Your relief is not here yet.", uk: "Черевики мокрі. Зміна ще не прийшла.", options: [
+        { en: "Stay on the post until you are relieved.", uk: "Лишитись на посту, поки вас не змінять.", good: true },
+        { en: "Leave. You have done enough hours.", uk: "Піти. Годин уже досить." },
+        { en: "Sleep in the vehicle with the post empty.", uk: "Спати в машині, поки пост порожній." },
+      ] },
+    ],
+    occ: [
+      { en: "They are not asking what is right. A man will not take their paper. They want him written down.", uk: "Вони не питають, що правильно. Чоловік не бере їхній папір. Вони хочуть, щоб його записали.", options: [
+        { en: "Write the name. That is the job they are hiring.", uk: "Записати прізвище. Саме на це вони наймають.", good: true },
+        { en: "Tell him to come back when the office is quieter.", uk: "Сказати йому прийти, коли в конторі тихіше." },
+        { en: "Lose the form.", uk: "Загубити бланк." },
+      ] },
+      { en: "A neighbour you know is on the list they hand you.", uk: "Сусід, якого ви знаєте, є в списку, який вам дають.", options: [
+        { en: "Read the name out. You took this side.", uk: "Прочитати прізвище. Ви обрали цей бік.", good: true },
+        { en: "Skip the name and hope nobody notices.", uk: "Пропустити прізвище і сподіватись, що не помітять." },
+        { en: "Warn the neighbour before the patrol leaves.", uk: "Попередити сусіда, поки патруль не вийшов." },
+      ] },
+      { en: "Your shift is to stand where they put you. The street is watching.", uk: "Ваша зміна — стояти там, де поставили. Вулиця дивиться.", options: [
+        { en: "Stand the shift. Do not explain yourself to the street.", uk: "Відстояти зміну. Не пояснювати себе вулиці.", good: true },
+        { en: "Tell the street you are only doing it for the wage.", uk: "Сказати вулиці, що ви це лише за зарплату." },
+        { en: "Take the rifle home to show it off.", uk: "Забрати зброю додому, щоб показати." },
+      ] },
+    ],
+  };
+  return banks[kind];
+}
+
+function interviewCard(id: JobId, step: number, score: number, part: boolean): Card {
+  const q = interviewQuestions(id)[step];
+  return card(
+    `iv-${step}-${id}-${score}-${part ? "p" : "f"}`,
+    bi(`Interview, ${step + 1} of 3`, `Співбесіда, ${step + 1} з 3`),
+    bi(q.en, q.uk),
+    q.options.map((o, i) => ch(o.good ? "good" : `bad${i}`, o.en, o.uk)),
+  );
+}
+
+function resolveInterview(life: Life, id: string, choice: string): Life {
+  const [, stepRaw, job, scoreRaw, kind] = id.split("-");
+  const step = Number(stepRaw);
+  const score = Number(scoreRaw) + (choice === "good" ? 1 : 0);
+  const part = kind === "p";
+  if (step < 2) return showNext({ ...life, pending: interviewCard(job as JobId, step + 1, score, part) });
+  if (score < 3) {
+    return say(life,
+      `They thank you. They do not hire you. All three answers had to be the ones they wanted. One was not.`,
+      `Дякують. Не беруть. Усі три відповіді мали бути тими, яких вони хотіли. Одна не була.`);
+  }
+  return grantJob(life, job as JobId, part);
+}
+
+function grantJob(life: Life, id: JobId, part: boolean): Life {
+  const job = JOBS.find((j) => j.id === id);
+  if (!job) return life;
+  if (part) {
+    const monthly = monthlyPay(life, id, life.job === "student" ? 0.45 : 0.35);
+    const keep = life.job === "student" ? "student" : life.player.age < 18 ? "school" : life.job;
+    return say({ ...life, job: keep === "none" ? id : keep, sideJob: keep === "none" ? "none" : id },
+      `They hire you. ${job.en}, part-time, about ${moneyText(life, monthly, "en")} a month.`,
+      `Вас беруть. ${jobName(id, "uk", life.player.gender)}, підробіток, близько ${moneyText(life, monthly, "uk")} на місяць.`);
+  }
+  let s: Life = { ...life, job: id, sideJob: "none", jobYears: 0, jobMonths: 0 };
+  const yearly = salaryOf(s);
+  s = say(s,
+    `They hire you. ${job.en}. ${moneyText(s, Math.round(yearly / 12), "en")} a month, ${moneyText(s, yearly, "en")} a year.`,
+    `Вас беруть. ${jobName(id, "uk", s.player.gender)}. ${moneyText(s, Math.round(yearly / 12), "uk")} на місяць, ${moneyText(s, yearly, "uk")} на рік.`);
+  if (id === "admin" || id === "occforce") s = say({ ...s, collaborator: true }, "You know what the job is. So will other people.", "Ви знаєте, що це за робота. Інші теж знатимуть.");
+  return s;
+}
+
 export function applyJob(life: Life, id: JobId): Life {
   if (life.dead || life.pending) return life;
   if (life.job === "student" ? life.sideJob === id : id === life.job) return life;
@@ -4231,39 +4454,26 @@ export function applyJob(life: Life, id: JobId): Life {
   if (life.player.age < 13) return say(life, "You are in school. Nobody will pay you yet. At 13 you can take a part-time job after class.", "Ви в школі. Вам ще не заплатять. З 13 можна взяти підробіток після уроків.");
   if (life.player.age < 18) {
     if (!PART_TIME.includes(id)) return say(life, "Full-time work starts at 18. Until then it is school, and one part-time job if someone will have you.", "Повна ставка — з 18. Доти школа, і один підробіток, якщо вас візьмуть.");
-    const monthly = monthlyPay(life, id, 0.35);
-    const keep = life.job === "student" ? "student" : "school";
-    return say({ ...life, job: keep, sideJob: id },
-      `After class you work as a ${job.en.toLowerCase()}. About ${moneyText(life, monthly, "en")} a month.`,
-      `Після уроків ви працюєте: ${jobName(id, "uk", life.player.gender)}. Близько ${moneyText(life, monthly, "uk")} на місяць.`);
+    return showNext({ ...life, pending: interviewCard(id, 0, 0, true) });
   }
   if ((job.needs === "ua-force" || job.needs === "occ-force") && life.player.age < 18) return say(life, "The unit will not take a child.", "Підрозділ не візьме дитину.");
   if (job.needs === "occupation" && (life.place !== "Donetsk" || life.year < 2015)) return say(life, "That office does not exist for you here.", "Цієї контори для вас тут немає.");
   let need = job.smarts;
   if (life.university && life.major === "computer" && id === "programmer") need = 58;
   if (life.university && life.major === "teaching" && id === "teacher") need = 38;
-  if (life.university && life.major === "economics" && id === "accountant") need = 48;
+  if (life.university && life.major === "economics" && (id === "accountant" || id === "economist" || id === "banker")) need = 48;
   if (life.university && (life.major === "history" || life.major === "languages") && id === "journalist") need = 34;
-  if (life.university && life.major === "medicine" && id === "nurse") need = 30;
-  if (job.needs === "uni" && !life.university) return say(life, `${jobName(id, life.lang, life.player.gender)} wants the degree. You don't have it.`, `${jobName(id, life.lang, life.player.gender)} хоче диплом. У вас його немає.`);
-  if (life.player.smarts < need) return say(life, `${jobName(id, "en", life.player.gender)} turns you down. They want more schooling than you have.`, `${jobName(id, "uk", life.player.gender)} відмовляє. Їм треба більше навчання, ніж у вас є.`);
-  if ((id === "driver" || id === "mildriver") && !life.license) return say(life, "They want a driving licence. Get one from Home, then come back.", "Їм потрібне посвідчення водія. Отримайте його в розділі Дім, тоді повертайтесь.");
+  if (life.university && life.major === "medicine" && (id === "nurse" || id === "pharmacist" || id === "dentist")) need = 30;
+  if ((job.edu || job.needs === "uni") && !life.university) return say(life, `${jobName(id, life.lang, life.player.gender)} wants the degree. You don't have it.`, `${jobName(id, life.lang, life.player.gender)} хоче диплом. У вас його немає.`);
+  if (life.player.smarts < need) return say(life, `${jobName(id, "en", life.player.gender)} turns you down before the interview. They want more schooling than you have.`, `${jobName(id, "uk", life.player.gender)} відмовляє ще до співбесіди. Їм треба більше навчання, ніж у вас є.`);
+  if ((id === "driver" || id === "mildriver" || id === "taxi") && !life.license) return say(life, "They want a driving licence. Get one from Home, then come back.", "Їм потрібне посвідчення водія. Отримайте його в розділі Дім, тоді повертайтесь.");
   if (job.needs === "car" && !life.car) return say(life, "They want a driver who already has a car.", "Їм потрібен водій, у якого вже є машина.");
-  if ((id === "mine" || id === "construction" || id === "electrician") && life.player.health < 40) return say(life, "They look at you and say you would not last a shift.", "Вони дивляться і кажуть, що ви не витримаєте зміну.");
+  if ((id === "mine" || id === "construction" || id === "electrician" || id === "welder") && life.player.health < 40) return say(life, "They look at you and say you would not last a shift.", "Вони дивляться і кажуть, що ви не витримаєте зміну.");
   if (life.job === "student") {
     if (!PART_TIME.includes(id)) return say(life, "That is full-time. Leave the course first, from Study. While you study you can take a part-time job.", "Це повна ставка. Спершу залиште навчання, у розділі Навчання. Поки вчитесь, можна взяти підробіток.");
-    const monthly = monthlyPay(life, id, 0.45);
-    return say({ ...life, sideJob: id },
-      `You take ${job.en.toLowerCase()} part-time, around the lectures. About ${moneyText(life, monthly, "en")} a month.`,
-      `Ви берете підробіток: ${jobName(id, "uk", life.player.gender)}, між парами. Близько ${moneyText(life, monthly, "uk")} на місяць.`);
+    return showNext({ ...life, pending: interviewCard(id, 0, 0, true) });
   }
-  let s: Life = { ...life, job: id, sideJob: "none", jobYears: 0, jobMonths: 0 };
-  const yearly = salaryOf({ ...s });
-  s = say(s,
-    `You are hired as a ${job.en.toLowerCase()}. ${moneyText(s, Math.round(yearly / 12), "en")} a month, ${moneyText(s, yearly, "en")} a year.`,
-    `Вас беруть: ${jobName(id, "uk", s.player.gender)}. ${moneyText(s, Math.round(yearly / 12), "uk")} на місяць, ${moneyText(s, yearly, "uk")} на рік.`);
-  if (id === "admin" || id === "occforce") s = say({ ...s, collaborator: true }, "You know what the job is. So will other people.", "Ви знаєте, що це за робота. Інші теж знатимуть.");
-  return s;
+  return showNext({ ...life, pending: interviewCard(id, 0, 0, false) });
 }
 
 export function quitJob(life: Life): Life {
