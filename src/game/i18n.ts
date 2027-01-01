@@ -9,8 +9,8 @@ const UI = {
   kicker: { en: "Donetsk · 2014", uk: "Донецьк · 2014" },
   title: { en: "A life", uk: "Життя" },
   blurb: {
-    en: "Donetsk, April 2014. You choose your age. You work, study, meet people, keep papers, learn a language. Leaving is a route you pick. It is difficult. The war is not a menu. It is where you are.",
-    uk: "Донецьк, квітень 2014. Ви обираєте вік. Працюєте, вчитесь, знайомитесь, тримаєте документи, вчите мову. Виїзд — це маршрут, який обираєте ви. Легко не буде. Війна не окремий розділ. Вона там, де ви є.",
+    en: "Donetsk, April 2014. You choose your age. Papers live in a folder. Leaving is a road with stops. School is a class. Work has a boss. Budget is the household. Years is one line beside the war. One popup at a time.",
+    uk: "Донецьк, квітень 2014. Ви обираєте вік. Папери лежать у теці. Виїзд — дорога зі зупинками. Школа — це клас. На роботі є начальник. Бюджет — це дім. Роки — один рядок поруч із війною. Одне вікно за раз.",
   },
   newLife: { en: "New life", uk: "Нове життя" },
   continue: { en: "Continue", uk: "Продовжити" },

@@ -51,6 +51,7 @@ import {
   monthName,
   monthlyPay,
   tidyFamily,
+  wakeLife,
   nameChild,
   newLife,
   obituary,
@@ -171,7 +172,7 @@ function loadSave(): Life | null {
       const withYou = p.together || p.relation === "spouse" || p.relation === "engaged" || (p.relation === "child" && age < 18);
       return { ...p, age, city: withYou ? life.city : "Donetsk", place: withYou ? life.place : "Donetsk" };
     }));
-    return life;
+    return wakeLife(life);
   } catch {
     return null;
   }
@@ -508,6 +509,26 @@ export function GameApp() {
       {screen === "numbers" ? <Numbers lang={L} onBack={() => setScreen("play")} /> : null}
 
       {showNav ? (
+        <div className="shrink-0 border-t border-black/10 bg-[#f6f3ec] px-2 pt-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
+            {([
+              ["place", L === "uk" ? "Тека" : "Folder"],
+              ["budget", L === "uk" ? "Бюджет" : "Budget"],
+              ["years", L === "uk" ? "Роки" : "Years"],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={`rounded-full px-2 py-1.5 text-[13px] font-semibold ${screen === id ? "bg-[#0057B8] text-white" : "bg-white text-[#0b2d5c]"}`}
+                onClick={() => setScreen(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {showNav ? (
         <nav className="grid shrink-0 grid-cols-5 items-end border-t border-black/10 bg-white px-1 pt-1 pb-[max(8px,env(safe-area-inset-bottom))]">
           <Tab label={ui(L, "work")} on={screen === "job"} onClick={() => setScreen("job")} />
           <Tab label={ui(L, "studyTab")} on={screen === "study"} onClick={() => setScreen("study")} />
@@ -713,6 +734,20 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        {life.schoolClass && life.player.age < 18 ? (
+          <button type="button" className="mb-2 w-full rounded-2xl bg-white px-3 py-2 text-left shadow-sm" onClick={onStudy}>
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-[#0057B8]">{L === "uk" ? "Клас" : "The class"}</span>
+            <span className="block text-[15px] font-semibold">{life.schoolClass.teacher} · {life.schoolClass.mark}/12</span>
+            <span className="block text-[12px] text-black/55">{life.schoolClass.mates.map((m) => m.first).join(", ")}</span>
+          </button>
+        ) : null}
+        {life.crew ? (
+          <button type="button" className="mb-2 w-full rounded-2xl bg-white px-3 py-2 text-left shadow-sm" onClick={onWork}>
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-[#0057B8]">{L === "uk" ? "Зміна" : "The shift"}</span>
+            <span className="block text-[15px] font-semibold">{life.crew.boss} · {L === "uk" ? "розряд" : "rank"} {life.crew.rank + 1}</span>
+            <span className="block text-[12px] text-black/55">{life.crew.a} · {life.crew.b}</span>
+          </button>
+        ) : null}
         <div className="grid grid-cols-3 gap-2">
           <MenuRow title={ui(L, "work")} detail={jobLine} onClick={onWork} />
           <MenuRow title={ui(L, "studyTab")} detail={life.job === "student" ? majorName(life.major, L) : tongues} onClick={onStudy} />
@@ -904,7 +939,7 @@ function JobScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; o
             : `${jobName(life.job, L, life.player.gender)} · ${life.jobYears} · ${moneyText(life, salaryOf(life))} ${ui(L, "year")}`) : ""}
         {life.player.age >= 18 ? `. ${ui(L, "paidIn")} ${currency(life)}. ${life.place === "Donetsk" && life.year >= 2015 ? ui(L, "rubleNote") : ""}` : ""}
       </p>
-      {life.crew && life.job !== "none" && life.job !== "school" && life.job !== "student" && life.job !== "child" ? (
+      {life.crew && ((life.job !== "none" && life.job !== "school" && life.job !== "student" && life.job !== "child") || (life.sideJob && life.sideJob !== "none")) ? (
         <div className="mt-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#0057B8]">{L === "uk" ? "Зміна" : "The shift"}</p>
           <p className="mt-1 text-[16px]">{L === "uk" ? "Начальник" : "Boss"}: {life.crew.boss}</p>
@@ -957,24 +992,8 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
   const eraWord = (s: string) => L === "uk" ? (s === "modern" ? "нове" : "старе") : s;
   const kindWord = (s: string) => L === "uk" ? (s === "house" ? "будинок" : s === "penthouse" ? "пентхаус" : "квартира") : s;
   return (
-    <Sub title={ui(L, "place")} onBack={onBack}>
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "home")}</h2>
-      <p className="mt-1 text-[16px] leading-relaxed">{home}</p>
-      <p className="text-sm text-black/50">{hereName(life, L)}</p>
-      {life.home === "owned" && owned ? (
-        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
-          <HouseArt kind={owned.kind} era={owned.era} />
-          <div>
-            <p className="font-semibold">{L === "uk" ? owned.uk : owned.en}</p>
-            <p className="text-sm text-black/55">{owned.beds} {L === "uk" ? "кімн." : owned.beds === 1 ? "bedroom" : "bedrooms"} · {sizeWord(owned.size)} · {eraWord(owned.era)}</p>
-          </div>
-        </div>
-      ) : null}
-      <p className="mt-2 text-[16px]">{life.car ? ui(L, "haveCar") : ui(L, "noCar")}</p>
-      <h2 className="mt-4 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "citizen")}</h2>
-      <p className="mt-1 text-[15px]">{citizenList(life).map((n) => nationLabel(n, L)).join(", ") || (L === "uk" ? "Немає" : "None")}</p>
-      <p className="text-[15px]">{life.flagged ? ui(L, "flagged") : ui(L, "clear")}</p>
-      <h2 className="mt-5 text-xs font-semibold uppercase tracking-wider text-black/40">{L === "uk" ? "Тека" : "The folder"}</h2>
+    <Sub title={L === "uk" ? "Тека" : "The folder"} onBack={onBack}>
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-black/40">{L === "uk" ? "Тека" : "The folder"}</h2>
       <p className="mt-1 text-sm leading-relaxed text-black/55">{L === "uk" ? "Папери — це речі, не перемикач. Виїзд, робота, лікарня і університет перевіряють теку. Сховати можна. Відновити — за гроші, і в окупації відмовляють частіше. Збір лишається." : "Papers are objects, not a switch. Leaving, a job, the hospital, and a university place check the folder. You can hide one. Replacing one costs money, and under occupation they refuse more often. The fee stays."}</p>
       {life.transit ? <p className="mt-2 text-sm font-semibold text-[#8c3b32]">{L === "uk" ? "Ви між містами. Зарплати немає, поки дорога не скінчиться." : "You are between places. There is no wage until the road ends."}</p> : null}
       <div className="mt-2 space-y-2">
@@ -995,6 +1014,22 @@ function PlaceScreen({ life, onBack, onLife }: { life: Life; onBack: () => void;
           );
         })}
       </div>
+      <h2 className="mt-5 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "home")}</h2>
+      <p className="mt-1 text-[16px] leading-relaxed">{home}</p>
+      <p className="text-sm text-black/50">{hereName(life, L)}</p>
+      {life.home === "owned" && owned ? (
+        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+          <HouseArt kind={owned.kind} era={owned.era} />
+          <div>
+            <p className="font-semibold">{L === "uk" ? owned.uk : owned.en}</p>
+            <p className="text-sm text-black/55">{owned.beds} {L === "uk" ? "кімн." : owned.beds === 1 ? "bedroom" : "bedrooms"} · {sizeWord(owned.size)} · {eraWord(owned.era)}</p>
+          </div>
+        </div>
+      ) : null}
+      <p className="mt-2 text-[16px]">{life.car ? ui(L, "haveCar") : ui(L, "noCar")}</p>
+      <h2 className="mt-4 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "citizen")}</h2>
+      <p className="mt-1 text-[15px]">{citizenList(life).map((n) => nationLabel(n, L)).join(", ") || (L === "uk" ? "Немає" : "None")}</p>
+      <p className="text-[15px]">{life.flagged ? ui(L, "flagged") : ui(L, "clear")}</p>
       {nationHere(life.place) !== "ua" ? (
         <div className="mt-2">
           <Row

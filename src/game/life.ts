@@ -1,6 +1,6 @@
 import { childrenTaken, civilianDeaths, combatantDeaths, estimatedInjured, estimatedKilled, invasionInjured, invasionKilled, occupiedPeople, occupiedPercent } from "./casualty";
 import { loveWord, placeName, portraitLine, statWord, tx, type Gender, type Lang, type PlaceId } from "./i18n";
-import { SURGERY, ensureFolder, foodBill, holding, makeCrew, makeSchool, makeUni, monthTick, paperState, paperToggle, parcel, payBills, payDebt, playLeague, rememberLeft, rememberPapers, rememberProtest, resolveMonthCard, sellFurniture, setPaper, takeLoan, trainLeague } from "./big";
+import { SURGERY, ensureFolder, foodBill, holding, makeCrew, makeSchool, makeUni, monthTick, noteYear, paperState, paperToggle, parcel, payBills, payDebt, playLeague, rememberLeft, rememberPapers, rememberProtest, resolveMonthCard, sellFurniture, setPaper, takeLoan, trainLeague } from "./big";
 
 export type { Gender, Lang };
 export type Interest = "women" | "men" | "both";
@@ -1558,6 +1558,7 @@ export function newLife(input: {
   life = giveSiblings(life, surnameStem(life.player.last));
   life = ensureFolder(life);
   if (age >= 6 && age < 18) life = makeSchool(life);
+  life = noteYear(life);
   life = { ...life, ribbon: [familyRibbon(life)] };
   return enqueue(life, finishOpening(life, openingCard(life)));
 }
@@ -3988,7 +3989,7 @@ export function nextMonth(life: Life): Life {
     const gradUk = counts ? `Ви закінчуєте диплом: ${subjectUk}.${keptUk}` : `Ви закінчуєте: ${subjectUk}. Папір у теці, і за виїздом його можуть не зарахувати.${keptUk}`;
     const grad = card(`grad-${s.year}`, bi("You graduate", "Ви закінчуєте"), bi(gradEn, gradUk), [ch("ok", "Take the paper", "Взяти папір")]);
     if (life.mute) s = { ...s, inbox: [...(s.inbox ?? []), grad] };
-    else s = say(s, gradEn, gradUk);
+    else s = enqueue(s, grad);
   }
   if (birthday && s.player.age > 58) s = stats(s, { health: -Math.max(1, Math.floor((s.player.age - 58) / 4)) });
   s = jobDanger(s);
@@ -4780,9 +4781,10 @@ function grantJob(life: Life, id: JobId, part: boolean): Life {
   if (part) {
     const monthly = monthlyPay(life, id, life.job === "student" ? 0.45 : 0.35);
     const keep = life.job === "student" ? "student" : life.player.age < 18 ? "school" : life.job;
-    return say({ ...life, job: keep === "none" ? id : keep, sideJob: keep === "none" ? "none" : id },
-      `They hire you. ${job.en}, part-time, about ${moneyText(life, monthly, "en")} a month.`,
-      `Вас беруть. ${jobName(id, "uk", life.player.gender)}, підробіток, близько ${moneyText(life, monthly, "uk")} на місяць.`);
+    const s = makeCrew({ ...life, job: keep === "none" ? id : keep, sideJob: keep === "none" ? "none" : id });
+    return say(s,
+      `They hire you. ${job.en}, part-time, about ${moneyText(life, monthly, "en")} a month. ${s.crew?.boss} is the boss. Two other people work the same hours.`,
+      `Вас беруть. ${jobName(id, "uk", life.player.gender)}, підробіток, близько ${moneyText(life, monthly, "uk")} на місяць. Начальник: ${s.crew?.boss}. Ще двоє на тих самих годинах.`);
   }
   let s: Life = makeCrew({ ...life, job: id, sideJob: "none", jobYears: 0, jobMonths: 0 });
   const yearly = salaryOf(s);
@@ -5230,6 +5232,16 @@ export function tidyFamily(people: Person[]): Person[] {
   return next;
 }
 
+export function wakeLife(life: Life): Life {
+  let s = ensureFolder(life);
+  if (s.player.age >= 6 && s.player.age < 18) s = makeSchool(s);
+  const working = s.job !== "none" && s.job !== "school" && s.job !== "child" && s.job !== "student";
+  const side = !!s.sideJob && s.sideJob !== "none";
+  if ((working || side) && !s.crew) s = makeCrew(s);
+  if (!(s.years ?? []).some((y) => y.year === s.year)) s = noteYear(s);
+  return s;
+}
+
 export function folderAct(life: Life, id: PaperId, mode: "hide" | "show" | "replace"): Life {
   if (life.dead || life.pending) return life;
   const r = paperToggle(ensureFolder(life), id, mode);
@@ -5248,19 +5260,24 @@ export function budgetAct(life: Life, id: string): Life {
 
 export function jobShift(life: Life, kind: "late" | "meet" | "raise"): Life {
   if (life.dead || life.pending) return life;
-  if (!life.crew || life.job === "none" || life.job === "school" || life.job === "student" || life.job === "child") {
+  const working = life.job !== "none" && life.job !== "school" && life.job !== "student" && life.job !== "child";
+  const side = !!life.sideJob && life.sideJob !== "none";
+  if (!life.crew || (!working && !side)) {
     return say(life, "You do not have a workplace. A wage line is not a boss.", "У вас немає робочого місця. Рядок зарплати — це не начальник.");
   }
   const boss = life.crew.boss;
+  const fired = (): Life => working
+    ? { ...life, job: "none", sideJob: "none", crew: null, jobMonths: 0, jobYears: 0 }
+    : { ...life, sideJob: "none", crew: null };
   if (kind === "late") {
     const r = roll(life);
-    if (r.n < 0.28) return say({ ...r.life, job: "none", crew: null, jobMonths: 0, jobYears: 0 }, `${boss} fires you for being late.`, `${boss} звільняє вас за запізнення.`);
+    if (r.n < 0.28) return say({ ...fired(), seed: r.life.seed }, `${boss} fires you for being late.`, `${boss} звільняє вас за запізнення.`);
     return say(stats(r.life, { happiness: -2 }), "You are late. They notice. You are not fired.", "Ви запізнюєтесь. Це помічають. Вас не звільняють.");
   }
   if (kind === "meet") {
     if (!(life.place === "Donetsk" && life.year >= 2015)) return say(life, "There is no political meeting on this shift.", "На цій зміні немає політичних зборів.");
     const r = roll(life);
-    if (r.n < 0.4) return say({ ...r.life, job: "none", crew: null, jobMonths: 0, jobYears: 0, flagged: true }, `You refuse the meeting. ${boss} fires you.`, `Ви відмовляєтесь від зборів. ${boss} вас звільняє.`);
+    if (r.n < 0.4) return say({ ...fired(), seed: r.life.seed, flagged: true }, `You refuse the meeting. ${boss} fires you.`, `Ви відмовляєтесь від зборів. ${boss} вас звільняє.`);
     return say(rememberProtest(r.life), "You refuse the meeting. You still have the job. People remember.", "Ви відмовляєтесь від зборів. Робота лишається. Люди пам'ятають.");
   }
   if ((life.crew.rank ?? 0) >= 4) return say(life, "There is no rank above this.", "Вище розряду немає.");

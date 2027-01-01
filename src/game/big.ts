@@ -366,19 +366,21 @@ export function monthTick(life: Life): { life: Life; cards: Card[] } {
       `${L.club}: ігор ${L.played}, перемог ${L.won}, нічиїх ${L.draw}, очок ${L.pts}. Місце ${place}. Форма ${L.form}%.`,
       [{ id: "ok", en: place <= 3 ? "Take the prize" : "Next season", uk: place <= 3 ? "Взяти приз" : "Наступний сезон" }]));
   }
-  if (s.month === 1) {
-    const [warEn, warUk] = warLine(s);
-    const personal = s.job === "school" && s.schoolClass
-      ? `School mark ${s.schoolClass.mark}/12.`
-      : s.crew ? `Work rank ${s.crew.rank + 1}, ${s.crew.boss}.` : `You are ${s.player.age}, in ${s.place}.`;
-    const personalUk = s.job === "school" && s.schoolClass
-      ? `Шкільна оцінка ${s.schoolClass.mark}/12.`
-      : s.crew ? `Розряд ${s.crew.rank + 1}, ${s.crew.boss}.` : `Вам ${s.player.age}, місто ${s.place}.`;
-    const line: YearLine = { year: s.year, en: personal, uk: personalUk, warEn, warUk };
-    const years = [...(s.years ?? []).filter((y) => y.year !== s.year), line];
-    s = { ...s, years };
-  }
+  if (s.month === 1) s = noteYear(s);
   return { life: s, cards };
+}
+
+export function noteYear(life: Life): Life {
+  const [warEn, warUk] = warLine(life);
+  const personal = life.job === "school" && life.schoolClass
+    ? `School mark ${life.schoolClass.mark}/12.`
+    : life.crew ? `Work rank ${life.crew.rank + 1}, ${life.crew.boss}.` : `You are ${life.player.age}, in ${life.place}.`;
+  const personalUk = life.job === "school" && life.schoolClass
+    ? `Шкільна оцінка ${life.schoolClass.mark}/12.`
+    : life.crew ? `Розряд ${life.crew.rank + 1}, ${life.crew.boss}.` : `Вам ${life.player.age}, місто ${life.place}.`;
+  const line: YearLine = { year: life.year, en: personal, uk: personalUk, warEn, warUk };
+  const years = [...(life.years ?? []).filter((y) => y.year !== life.year), line];
+  return { ...life, years };
 }
 
 export function resolveMonthCard(life: Life, id: string, choice: string, who?: string): Life | null {
