@@ -9,6 +9,7 @@ import {
   applyJob,
   applyCitizenship,
   buy,
+  capName,
   duesOf,
   hereName,
   livesIn,
@@ -423,8 +424,8 @@ export function GameApp() {
           </div>
           <Label>{ui(L, "name")}</Label>
           <div className="grid grid-cols-2 gap-2">
-            <input className={field} placeholder={ui(L, "first")} value={draft.first} onChange={(e) => setDraft({ ...draft, first: e.target.value })} />
-            <input className={field} placeholder={ui(L, "last")} value={draft.last} onChange={(e) => setDraft({ ...draft, last: e.target.value })} />
+            <input className={field} placeholder={ui(L, "first")} value={draft.first} onChange={(e) => setDraft({ ...draft, first: capName(e.target.value) })} />
+            <input className={field} placeholder={ui(L, "last")} value={draft.last} onChange={(e) => setDraft({ ...draft, last: capName(e.target.value) })} />
           </div>
           <button className="mt-2 text-sm text-[#0057B8]" onClick={() => setDraft({ ...draft, ...randomName(draft.gender, L) })}>{ui(L, "random")}</button>
           <div className="mt-5 pb-6">
@@ -549,7 +550,7 @@ export function GameApp() {
                 </div>
                 <h2 className="mt-3 font-serif text-xl">{textOf(L, life.pending.title)}</h2>
                 <p className="mt-2 whitespace-pre-wrap text-[16px] leading-relaxed">{textOf(L, life.pending.body)}</p>
-                <input className={`${field} mt-4`} placeholder={ui(L, "first")} value={childName} onChange={(e) => setChildName(e.target.value)} />
+                <input className={`${field} mt-4`} placeholder={ui(L, "first")} value={childName} onChange={(e) => setChildName(capName(e.target.value))} />
                 <button className="mt-2 text-sm text-[#0057B8]" onClick={() => setChildName(randomName(life.pending && life.pending.kind === "name" ? life.pending.gender : "woman", L).first)}>{ui(L, "suggest")}</button>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   {(["yours", "other"] as const).map((side) => {

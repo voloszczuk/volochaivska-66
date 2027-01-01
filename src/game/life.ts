@@ -822,6 +822,10 @@ function enqueue(life: Life, card: Card | null): Life {
   const base = repeats(card.id) ? life : seen(life, card.id);
   return showNext({ ...base, queue: [...base.queue, card] });
 }
+/** First letter of each word, and the letter after a hyphen. The rest is left as typed. */
+export function capName(raw: string) {
+  return raw.replace(/(^|[\s\-])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase("uk"));
+}
 function surnameStem(raw: string) {
   const s = raw.trim();
   if (/(ova|eva|ina|yna|ова|ева|іна|ина)$/i.test(s) && s.length > 4) return s.slice(0, -1);
@@ -1507,7 +1511,7 @@ export function newLife(input: {
     month: 4,
     bornMonth: 4,
     player: {
-      first: input.first.trim(), last: input.last.trim(), gender: input.gender, interest: input.interest,
+      first: capName(input.first.trim()), last: capName(input.last.trim()), gender: input.gender, interest: input.interest,
       skin: input.skin, hairStyle: coerceHair(input.gender, input.hairStyle, age), hairColor: input.hairColor, eyes: input.eyes, build: input.build,
       glasses: input.glasses, beard: input.gender === "man" && age >= 18 ? input.beard : false, freckles: input.freckles, shirt: input.shirt,
       nose: input.nose ?? 2, jaw: input.jaw ?? (input.gender === "man" ? 3 : 1), brows: input.brows ?? (input.gender === "man" ? 3 : 1), lips: input.lips ?? (input.gender === "woman" ? 3 : 1),
@@ -2755,7 +2759,7 @@ export function choose(life: Life, choiceId: string): Life {
 
 export function nameChild(life: Life, raw: string, side: "yours" | "other" | "mother" | "father" = "yours"): Life {
   if (!life.pending || life.pending.kind !== "name") return life;
-  const name = raw.trim().replace(/\s+/g, " ");
+  const name = capName(raw.trim().replace(/\s+/g, " "));
   if (name.length < 1 || name.length > 24) return life;
   const prompt = life.pending;
   const other = life.people.find((p) => p.id === prompt.otherId);
