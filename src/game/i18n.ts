@@ -235,14 +235,16 @@ export function ui(lang: Lang, key: UiKey) {
   return UI[key][lang];
 }
 
-export type PlaceId = "Donetsk" | "Dnipro" | "Kyiv" | "Kharkiv" | "Lviv" | "Mariupol" | "Russia" | "Poland" | "Germany" | "Czechia" | "England";
+export type PlaceId = "Donetsk" | "Dnipro" | "Kyiv" | "Kharkiv" | "Lviv" | "Mariupol" | "Odesa" | "Zaporizhzhia" | "Vinnytsia" | "Chernihiv" | "Uzhhorod" | "Russia" | "Poland" | "Germany" | "Czechia" | "England";
 
 const PLACE_EN: Record<PlaceId, string> = {
   Donetsk: "Donetsk", Dnipro: "Dnipro", Kyiv: "Kyiv", Kharkiv: "Kharkiv", Lviv: "Lviv", Mariupol: "Mariupol",
+  Odesa: "Odesa", Zaporizhzhia: "Zaporizhzhia", Vinnytsia: "Vinnytsia", Chernihiv: "Chernihiv", Uzhhorod: "Uzhhorod",
   Russia: "Russia", Poland: "Poland", Germany: "Germany", Czechia: "Czechia", England: "England",
 };
 const PLACE_UK: Record<PlaceId, string> = {
   Donetsk: "Донецьк", Dnipro: "Дніпро", Kyiv: "Київ", Kharkiv: "Харків", Lviv: "Львів", Mariupol: "Маріуполь",
+  Odesa: "Одеса", Zaporizhzhia: "Запоріжжя", Vinnytsia: "Вінниця", Chernihiv: "Чернігів", Uzhhorod: "Ужгород",
   Russia: "Росія", Poland: "Польща", Germany: "Німеччина", Czechia: "Чехія", England: "Англія",
 };
 

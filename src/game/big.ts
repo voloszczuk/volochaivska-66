@@ -244,8 +244,8 @@ export function monthTick(life: Life): { life: Life; cards: Card[] } {
   }
   if (s.crew && s.job !== "none" && s.job !== "school" && s.job !== "child" && s.job !== "student" && s.jobMonths > 0 && s.jobMonths % 8 === 0) {
     cards.push(card(`shift-${s.year}-${s.month}`, s.crew.boss, s.crew.boss,
-      `Rank ${s.crew.rank + 1}. ${s.crew.a} and ${s.crew.b} work the same shift. The boss can raise you, or the place can close under you.`,
-      `Розряд ${s.crew.rank + 1}. ${s.crew.a} і ${s.crew.b} на тій самій зміні. Начальник може підвищити, або місце може закритися під вами.`,
+      `Rank ${s.crew.rank + 1}. ${s.crew.a} and ${s.crew.b} work the same shift. A raise is once a year, and most asks are refused.`,
+      `Розряд ${s.crew.rank + 1}. ${s.crew.a} і ${s.crew.b} на тій самій зміні. Підвищення — раз на рік, і більшість прохань відхиляють.`,
       [{ id: "ask", en: "Ask for the raise", uk: "Просити підвищення" }, { id: "head", en: "Keep your head down", uk: "Не висовуватись" }]));
   }
   const kids = s.people.filter((p) => p.alive && !p.taken && p.relation === "child");
@@ -405,10 +405,15 @@ export function resolveMonthCard(life: Life, id: string, choice: string, who?: s
     return { ...life, uniClass: { ...life.uniClass, mark }, uniCounts: counts ? life.uniCounts : false };
   }
   if (id.startsWith("shift-") && life.crew) {
-    if (choice === "ask" && life.crew.rank < 4) {
-      return { ...life, crew: { ...life.crew, rank: life.crew.rank + 1 }, player: { ...life.player, happiness: Math.min(100, life.player.happiness + 4) } };
+    if (choice !== "ask") return life;
+    const asked = life.crew.asked === life.year;
+    if (asked || life.crew.rank >= 4) return { ...life, crew: { ...life.crew, asked: life.year } };
+    const r = roll(life.seed);
+    const chance = Math.max(0.06, 0.18 - life.crew.rank * 0.035);
+    if (r.n < chance) {
+      return { ...life, seed: r.seed, crew: { ...life.crew, rank: life.crew.rank + 1, asked: life.year }, player: { ...life.player, happiness: Math.min(100, life.player.happiness + 2) } };
     }
-    return life;
+    return { ...life, seed: r.seed, crew: { ...life.crew, asked: life.year } };
   }
   if ((id.startsWith("bday-") || id.startsWith("deport-")) && who && choice === "west") {
     return {

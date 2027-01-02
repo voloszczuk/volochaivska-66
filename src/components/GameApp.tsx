@@ -475,6 +475,7 @@ export function GameApp() {
 
   return (
     <Shell>
+      <div key={screen} className="rise flex min-h-0 flex-1 flex-col">
       {screen === "play" ? (
         <LifeHome
           life={life}
@@ -507,20 +508,22 @@ export function GameApp() {
       {screen === "budget" ? <BudgetScreen life={life} onBack={() => setScreen("play")} onLife={update} /> : null}
       {screen === "years" ? <YearsScreen life={life} onBack={() => setScreen("play")} /> : null}
       {screen === "numbers" ? <Numbers lang={L} onBack={() => setScreen("play")} /> : null}
+      </div>
 
       {showNav ? (
         <div className="shrink-0 border-t border-black/10 bg-[#f6f3ec] px-2 pt-1.5">
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
             {([
               ["place", L === "uk" ? "Тека" : "Folder"],
               ["budget", L === "uk" ? "Бюджет" : "Budget"],
               ["years", L === "uk" ? "Роки" : "Years"],
+              ["move", L === "uk" ? "Переїзд" : "Move"],
             ] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
-                className={`rounded-full px-2 py-1.5 text-[13px] font-semibold ${screen === id ? "bg-[#0057B8] text-white" : "bg-white text-[#0b2d5c]"}`}
-                onClick={() => setScreen(id)}
+                className={`rounded-full px-1 py-1.5 text-[13px] font-semibold ${screen === id ? "bg-[#0057B8] text-white" : "bg-white text-[#0b2d5c]"}`}
+                onClick={() => id === "move" ? update((s) => act(s, "leave")) : setScreen(id)}
               >
                 {label}
               </button>
@@ -653,13 +656,10 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
 }) {
   const L = life.lang;
   const deaths = deathTotal(life.year, life.month);
-  const delta = deathMonthDelta(life.year, life.month);
-  const kids = childTotal(life.year, life.month);
   const g = life.player.gender;
   const pay = life.job === "none" || life.job === "school" || life.job === "child" ? null : salaryOf(life);
   const papers = life.papers ?? (life.documents ? "ua" : "none");
   const citizen = papers === "both" ? ui(L, "bothCitizen") : papers === "ru" ? ui(L, "ruCitizen") : papers === "none" ? ui(L, "noneCitizen") : ui(L, "passport");
-  const tongues = (life.languages ?? ["ru"]).map((id) => tongueName(id, L)).join(", ");
   const jobLine = life.job === "school"
     ? `${ui(L, "schoolJob")}${life.sideJob && life.sideJob !== "none" ? ` ${ui(L, "partTime")}: ${jobName(life.sideJob, L, g)}` : ""}`
     : life.job === "child"
@@ -675,62 +675,46 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
         <div className="mb-2 h-1 w-full rounded-full bg-[#FFD500]" />
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="rounded-full bg-white/15 p-0.5"><Face {...life.player} age={life.player.age} happiness={life.player.happiness} size={72} /></div>
+            <div className="rounded-full bg-white/15 p-0.5"><Face {...life.player} age={life.player.age} happiness={life.player.happiness} size={56} /></div>
             <div className="min-w-0">
-              <h1 className="truncate font-serif text-[22px] leading-tight">{fullName(life.player)}</h1>
-              <button type="button" className="text-left text-sm text-[#FFD500]" onClick={onPlace}>{life.player.age} {ui(L, "yearsOld")} · {hereName(life, L)}</button>
-              <p className="text-sm font-semibold">{monthName(life.month, L)} {life.year}</p>
-              <p className="text-sm font-semibold tabular-nums">{moneyText(life, life.player.money)}</p>
-              <p className="truncate text-[12px] text-white/80">{citizen}{life.transit ? (L === "uk" ? " · між містами" : " · between places") : ""}{(life.debt ?? 0) > 0 ? ` · ${L === "uk" ? "борг" : "debt"} ${moneyText(life, life.debt ?? 0)}` : ""}</p>
+              <h1 className="truncate font-serif text-[20px] leading-tight">{fullName(life.player)}</h1>
+              <button type="button" className="truncate text-left text-[13px] text-[#FFD500]" onClick={onPlace}>{life.player.age} {ui(L, "yearsOld")} · {hereName(life, L)}</button>
+              <p className="truncate text-[13px] font-semibold">{monthName(life.month, L)} {life.year} · {moneyText(life, life.player.money)} · {L === "uk" ? "народились" : "born"} {monthName(life.bornMonth || 4, L)}</p>
+              <p className="truncate text-[12px] text-white/80">{citizen}{life.transit ? (L === "uk" ? " · між містами" : " · on the road") : ""}{(life.debt ?? 0) > 0 ? ` · ${L === "uk" ? "борг" : "debt"} ${moneyText(life, life.debt ?? 0)}` : ""}</p>
             </div>
           </div>
           <button className="shrink-0 text-sm font-semibold text-[#FFD500]" onClick={onSettings}>{ui(L, "settings")}</button>
         </div>
-        <div className="mt-2 grid grid-cols-4 gap-1.5">
+        <div className="mt-2 grid grid-cols-4 gap-1">
           <Stat label={ui(L, "happiness")} word={statWord("happiness", life.player.happiness, L, g)} value={life.player.happiness} light compact />
           <Stat label={ui(L, "health")} word={statWord("health", life.player.health, L, g)} value={life.player.health} light compact />
           <Stat label={ui(L, "smarts")} word={statWord("smarts", life.player.smarts, L, g)} value={life.player.smarts} light compact />
           <Stat label={ui(L, "looks")} word={statWord("looks", life.player.looks, L, g)} value={life.player.looks} light compact />
         </div>
-        <p className="mt-2 truncate text-[13px] leading-snug text-white/90">{jobLine}</p>
+        <p className="mt-1.5 truncate text-[13px] leading-snug text-white/90">{jobLine}</p>
+        {life.briefing ? (
+          <button type="button" className="mt-1 block w-full truncate text-left text-[12px] text-[#FFD500]" onClick={onStory}>{textOf(L, life.briefing)}</button>
+        ) : null}
         {spouseMonthly(life) > 0 && spouse(life) ? <p className="truncate text-[12px] text-[#FFD500]">{spouse(life)?.first}: {moneyText(life, spouseMonthly(life))} {L === "uk" ? "· спільні" : "· shared"}</p> : null}
-        {life.ill ? <p className="text-[13px] font-semibold text-[#FFD500]">{L === "uk" ? "Хвороба" : "Ill"}: {illName(life.ill, L)}</p> : null}
+        {life.ill ? <p className="truncate text-[13px] font-semibold text-[#FFD500]">{L === "uk" ? "Хвороба" : "Ill"}: {illName(life.ill, L)}</p> : null}
         {life.pregnant ? (
-          <p className="text-[13px] font-semibold text-[#FFD500]">
+          <p className="truncate text-[13px] font-semibold text-[#FFD500]">
             {life.pregnant.how === "adopted"
               ? `${L === "uk" ? "Усиновлення" : "Adoption"} · ${monthName(life.pregnant.dueMonth, L)} ${life.pregnant.dueYear}`
               : `${ui(L, "pregnantYou")} · ${monthName(life.pregnant.dueMonth, L)} ${life.pregnant.dueYear}`}
           </p>
         ) : null}
-        {life.briefing ? (
-          <button type="button" className="mt-2 w-full rounded-xl bg-white/10 px-3 py-2 text-left active:bg-white/20" onClick={onStory}>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFD500]">{ui(L, "war")} · {ui(L, "warMore")}</p>
-            <p className="line-clamp-2 text-[12px] leading-snug">{textOf(L, life.briefing)}</p>
-          </button>
-        ) : null}
         {showToll ? (
-          <div className="mt-2">
-            <button type="button" className="mb-1 text-[12px] font-semibold text-[#FFD500]" onClick={onToggleToll}>{L === "uk" ? "Сховати втрати" : "Hide the toll"}</button>
-            <button type="button" className="w-full rounded-xl bg-white/10 px-3 py-2 text-left text-[11px] leading-snug text-white/90 active:bg-white/20" onClick={onNumbers}>
-              {killedSinceInvasion(life.year, life.month) === null ? (
-                <span className="block">{deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {ui(L, "deaths")} {monthName(life.month, L)} {life.year}{delta > 0 ? ` · +${delta.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}` : ""}</span>
-              ) : (
-                <>
-                  <span className="block">{killedSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито" : "civilians killed"} · {injuredSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "поранено" : "injured"} · {L === "uk" ? "перевірено ООН" : "UN verified"}</span>
-                  <span className="block">{L === "uk" ? "Оцінка, не перевірено" : "Estimate, not verified"}: ~{estimatedDeaths(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "вбито" : "killed"} · ~{estimatedHurt(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "поранено" : "injured"}</span>
-                  <span className="block">{L === "uk" ? "ООН, з 24 лютого 2022, на" : "UN, since 24 Feb 2022, through"} {monthName(life.month, L)} {Math.min(life.year, 2026)}{life.year > 2026 ? (L === "uk" ? " · далі за останньою цифрою" : " · held at the latest figure") : ""}</span>
-                  <span className="block">{deathTotal(2021, 12).toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} {L === "uk" ? "цивільних вбито на Донбасі, 2014–2021, окремо" : "civilians killed in the Donbas, 2014–2021, counted apart"}</span>
-                </>
-              )}
-              <span className="block">{kids === null ? ui(L, "kidsHidden") : `${ui(L, "kids")}: ${kids.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}${life.year > 2026 || (life.year === 2026 && life.month >= 11) ? (L === "uk" ? " · оцінка Єля до 38 601" : " · Yale estimate up to 38,601") : ""}`}</span>
-              <span className="block">{L === "uk" ? "Під окупацією" : "Under occupation"}: ~{(occupationNow(life.year, life.month).people / 1e6).toFixed(1)} {L === "uk" ? "млн" : "million"} · ~{occupationNow(life.year, life.month).percent}% {L === "uk" ? "території" : "of the country"}</span>
-              <span className="block">{occupationNow(life.year, life.month).forces === null
-                ? (L === "uk" ? "Військові втрати: немає одного перевіреного підсумку ООН" : "Military deaths: no single verified UN total")
-                : `${L === "uk" ? "Сили, обидві сторони, ООН" : "Forces, both sides, UN"}: ~${occupationNow(life.year, life.month).forces!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")}`}</span>
+          <div className="mt-1.5 flex items-center gap-2">
+            <button type="button" className="min-w-0 flex-1 truncate text-left text-[11px] text-white/80" onClick={onNumbers}>
+              {killedSinceInvasion(life.year, life.month) === null
+                ? `${deaths.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} ${ui(L, "deaths")} · ${monthName(life.month, L)} ${life.year}`
+                : `${killedSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} ${L === "uk" ? "вбито" : "killed"} · ${injuredSinceInvasion(life.year, life.month)!.toLocaleString(L === "uk" ? "uk-UA" : "en-GB")} ${L === "uk" ? "поранено" : "injured"}`}
             </button>
+            <button type="button" className="shrink-0 text-[11px] font-semibold text-[#FFD500]" onClick={onToggleToll}>{L === "uk" ? "Сховати" : "Hide"}</button>
           </div>
         ) : (
-          <button type="button" className="mt-2 text-[12px] font-semibold text-[#FFD500]" onClick={onToggleToll}>{L === "uk" ? "Показати втрати" : "Show the toll"}</button>
+          <button type="button" className="mt-1.5 text-[12px] font-semibold text-[#FFD500]" onClick={onToggleToll}>{L === "uk" ? "Показати втрати" : "Show the toll"}</button>
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
@@ -748,19 +732,10 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
             <span className="block text-[12px] text-black/55">{life.crew.a} · {life.crew.b}</span>
           </button>
         ) : null}
-        <div className="grid grid-cols-3 gap-2">
-          <MenuRow title={ui(L, "work")} detail={jobLine} onClick={onWork} />
-          <MenuRow title={ui(L, "studyTab")} detail={life.job === "student" ? majorName(life.major, L) : tongues} onClick={onStudy} />
-          <MenuRow title={ui(L, "people")} detail={L === "uk" ? `${life.people.filter((p) => p.alive).length} поруч` : `${life.people.filter((p) => p.alive).length} with you`} onClick={onPeople} />
-          <MenuRow title={ui(L, "do")} detail={life.league ? `${life.league.pts} ${L === "uk" ? "оч." : "pts"} · ${life.league.form}%` : (L === "uk" ? "Спорт, вулиця" : "Sports, the street")} onClick={onDo} />
-          <MenuRow title={L === "uk" ? "Дім" : "Home"} detail={life.transit ? (L === "uk" ? "Ви в дорозі" : "You are on the road") : `${moneyText(life, life.player.money)}`} onClick={onPlace} />
-          <MenuRow title={L === "uk" ? "Бюджет" : "Budget"} detail={(life.debt ?? 0) > 0 ? `${L === "uk" ? "Борг" : "Debt"} ${moneyText(life, life.debt ?? 0)}` : `${L === "uk" ? "Їжа" : "Food"} ${moneyText(life, foodBill(life))}`} onClick={onBudget} />
-          <MenuRow title={L === "uk" ? "Роки" : "Years"} detail={(life.years ?? []).length ? String((life.years ?? [])[life.years!.length - 1].year) : (L === "uk" ? "Стрічка життя" : "The life ribbon")} onClick={onYears} />
-          {occupied(life) || life.place === "Russia" ? (
-            <MenuRow title={ui(L, "occupation")} detail={L === "uk" ? "Паспорт, протест" : "Passport, protest"} onClick={onOccupy} hot />
-          ) : null}
-        </div>
-        <h2 className="mt-3 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "recent")}</h2>
+        {occupied(life) || life.place === "Russia" ? (
+          <button type="button" className="mb-2 w-full rounded-2xl bg-[#FFD500] px-3 py-2 text-left text-[15px] font-semibold text-[#0b2d5c] shadow-sm" onClick={onOccupy}>{ui(L, "occupation")}</button>
+        ) : null}
+        <h2 className="mt-1 text-xs font-semibold uppercase tracking-wider text-black/40">{ui(L, "recent")}</h2>
         <ul className="mt-2 space-y-2">
           {life.log.slice(0, 6).map((line, i) => (
             <li key={`${line.year}-${line.month}-${i}`} className="rounded-2xl bg-white px-4 py-3 text-[15px] leading-relaxed shadow-sm">
@@ -771,15 +746,6 @@ function LifeHome({ life, onSettings, onPlace, onStory, onNumbers, onWork, onStu
         </ul>
       </div>
     </>
-  );
-}
-
-function MenuRow({ title, detail, onClick, hot = false }: { title: string; detail: string; onClick: () => void; hot?: boolean }) {
-  return (
-    <button type="button" className={`min-w-0 rounded-2xl px-2.5 py-2 text-left shadow-sm active:scale-[0.98] ${hot ? "bg-[#FFD500] text-[#0b2d5c]" : "bg-white"}`} onClick={onClick}>
-      <span className="block truncate text-[14px] font-semibold leading-tight">{title}</span>
-      <span className={`mt-0.5 line-clamp-2 text-[11px] leading-snug ${hot ? "text-[#0b2d5c]/70" : "text-black/50"}`}>{detail}</span>
-    </button>
   );
 }
 
@@ -948,7 +914,7 @@ function JobScreen({ life, onBack, onLife }: { life: Life; onBack: () => void; o
           <div className="mt-2 grid grid-cols-1 gap-2">
             <button type="button" className="rounded-2xl bg-[#eef3fa] px-3 py-2 text-left text-[15px] font-semibold" onClick={() => onLife((s) => jobShift(s, "late"))}>{L === "uk" ? "Запізнитись" : "Be late"}</button>
             <button type="button" className="rounded-2xl bg-[#eef3fa] px-3 py-2 text-left text-[15px] font-semibold" onClick={() => onLife((s) => jobShift(s, "meet"))}>{L === "uk" ? "Відмовитись від політичних зборів" : "Refuse the political meeting"}</button>
-            <button type="button" className="rounded-2xl bg-[#eef3fa] px-3 py-2 text-left text-[15px] font-semibold" onClick={() => onLife((s) => jobShift(s, "raise"))}>{L === "uk" ? "Просити підвищення" : "Ask for a raise"}</button>
+            <button type="button" className="rounded-2xl bg-[#eef3fa] px-3 py-2 text-left text-[15px] font-semibold" onClick={() => onLife((s) => jobShift(s, "raise"))}>{L === "uk" ? "Просити підвищення · раз на рік" : "Ask for a raise · once a year"}</button>
           </div>
         </div>
       ) : null}
@@ -1375,15 +1341,20 @@ function Numbers({ lang, onBack }: { lang: Lang; onBack: () => void }) {
 
 function Stat({ label, word, value, light = false, compact = false }: { label: string; word: string; value: number; light?: boolean; compact?: boolean }) {
   return (
-    <div className={`rounded-xl px-2 py-1.5 ${light ? "bg-white/12" : "bg-[#eef3fa]"}`}>
-      <p className={`font-semibold uppercase tracking-wider ${light ? "text-white/60" : "text-black/40"} ${compact ? "text-[9px]" : "text-[10px]"}`}>{label}</p>
-      <p className={`font-semibold leading-tight ${light ? "text-white" : ""} ${compact ? "text-[12px]" : "text-[15px]"}`}>{compact ? word : word} <span className={`font-normal tabular-nums ${light ? "text-white/60" : "text-black/45"}`}>{Math.round(value)}%</span></p>
+    <div className={`rounded-xl px-1.5 py-1 ${light ? "bg-white/12" : "bg-[#eef3fa]"}`}>
+      {compact ? null : <p className={`font-semibold uppercase tracking-wider ${light ? "text-white/60" : "text-black/40"} text-[10px]`}>{label}</p>}
+      <p className={`truncate font-semibold leading-tight ${light ? "text-white" : ""} ${compact ? "text-[11px]" : "text-[15px]"}`}>{word} <span className={`font-normal tabular-nums ${light ? "text-white/60" : "text-black/45"}`}>{Math.round(value)}%</span></p>
       <div className={`mt-1 h-1 overflow-hidden rounded-full ${light ? "bg-white/20" : "bg-black/10"}`}><div className={`h-full ${light ? "bg-[#FFD500]" : "bg-[#0057B8]"}`} style={{ width: `${value}%` }} /></div>
     </div>
   );
 }
 function Shell({ children }: { children: ReactNode }) {
-  return <div className="min-h-dvh bg-[#c5d7ee] text-[#17241c]"><div className="relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-[#f3f6fb] shadow-2xl">{children}</div></div>;
+  return (
+    <div className="min-h-dvh bg-[#c5d7ee] text-[#17241c]">
+      <style>{`@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } } .rise { animation: rise .18s ease-out; }`}</style>
+      <div className="relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-[#f3f6fb] shadow-2xl">{children}</div>
+    </div>
+  );
 }
 function Sub({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
   return (
